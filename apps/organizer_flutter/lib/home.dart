@@ -683,7 +683,8 @@ class HomeCollectionCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         hasTarget
-                            ? 'of ${coordinationMoney(target)}${showingProviderTest(data) ? ' · Sandbox' : ''}'
+                            ? t('of {amount}', {'amount': coordinationMoney(target)}) +
+                                (showingProviderTest(data) ? ' · Sandbox' : '')
                             : showingProviderTest(data)
                                 ? t('collected · Sandbox')
                                 : t('collected · No target'),
