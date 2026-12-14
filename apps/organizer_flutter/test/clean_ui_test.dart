@@ -12,7 +12,7 @@ import 'package:sendoh_organizer/profile_edit.dart';
 Map<String, dynamic> personPayment(
         {required String direction,
         required String phase,
-        required String at,
+        required Object at,
         int amount = 5000}) =>
     {
       'id': 'o-$phase',
@@ -95,6 +95,15 @@ void main() {
       expect(items.first.inProgress, isTrue);
       expect(items.last.title, 'Payment to Brenda');
       expect(items.last.inProgress, isFalse);
+    });
+
+    test('person payments dated in Unix seconds land on the right day', () {
+      // The backend sends created_at as seconds for person payments and settlements.
+      final item = personItems([
+        personPayment(direction: 'SENT', phase: 'DELIVERED', at: 1796971404),
+      ]).single;
+      expect(item.at, DateTime.fromMillisecondsSinceEpoch(1796971404 * 1000));
+      expect(item.at!.year, 2026);
     });
 
     test('a contribution reads as who, which collection and how much', () {

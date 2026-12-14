@@ -515,6 +515,7 @@ const Map<String, String> frenchStrings = {
   'Orange Money': 'Orange Money',
   'Order changed.': 'L’ordre a changé.',
   'Organize money. Together.': 'Organisez l’argent. Ensemble.',
+  'of {amount}': 'sur {amount}',
   'Organized by {display_name}': 'Organisée par {display_name}',
   'Organized by {name}': 'Organisée par {name}',
   'Organized by {organizer_name}': 'Organisée par {organizer_name}',

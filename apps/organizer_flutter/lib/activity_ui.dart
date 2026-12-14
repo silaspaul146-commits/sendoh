@@ -32,8 +32,14 @@ class ActivityItem {
   final Map<String, dynamic> data;
 }
 
-DateTime? _time(dynamic raw) =>
-    raw == null ? null : DateTime.tryParse(raw.toString());
+/// Person payments and settlements send Unix seconds; other feeds send ISO text.
+DateTime? _time(dynamic raw) {
+  if (raw == null) return null;
+  final seconds = raw is num ? raw.toInt() : int.tryParse(raw.toString());
+  return seconds != null
+      ? DateTime.fromMillisecondsSinceEpoch(seconds * 1000)
+      : DateTime.tryParse(raw.toString());
+}
 
 /// Started person payments, sent and received.
 List<ActivityItem> personItems(List<dynamic> raw) => [

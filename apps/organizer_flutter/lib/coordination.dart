@@ -40,7 +40,7 @@ class CollectionProgress extends StatelessWidget {
               color: color, fontSize: 28, fontWeight: FontWeight.w700)),
       if (target != null && target > 0) ...[
         const SizedBox(height: 5),
-        Text('of ${coordinationMoney(target)}',
+        Text(t('of {amount}', {'amount': coordinationMoney(target)}),
             style: TextStyle(color: muted, fontSize: 12)),
         const SizedBox(height: 14),
         ClipRRect(

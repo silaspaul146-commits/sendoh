@@ -11,7 +11,7 @@ import uuid
 import pytest
 from sqlalchemy import select, func
 
-from app.models import Notification, Settlement
+from app.models import Activity, Notification, Settlement
 from app.settlement import run_due
 from test_collections import headers
 from test_invitations import bind_phone
@@ -148,6 +148,9 @@ def test_close_once_uncertain_payout_and_repeated_delivery(trip):
     with client.app.state.sessions() as db:
         assert db.scalar(select(func.count()).select_from(Notification)
                          .where(Notification.kind == 'SETTLEMENT_DELIVERED')) == 1
+        # Later re-checks of a delivered payout never repeat it in Activity.
+        assert db.scalar(select(func.count()).select_from(Activity)
+                         .where(Activity.message.like('%delivered to%'))) == 1
     # The payout does not move the group's progress.
     totals = client.get('/api/v1/collections/' + c['id'], headers=headers()).json()['totals']
     assert totals['raised_amount'] == 54000

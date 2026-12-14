@@ -199,7 +199,7 @@ def settlement_view(s):
                 environment='SANDBOX', created_at=s.created_at, updated_at=s.updated_at)
 
 
-def notify_settlement(db, s, c):
+def notify_settlement(db, s, c, newly_delivered=True):
     """Organizer and members hear about a settlement outcome exactly once."""
     if s.state == 'DELIVERED':
         receiver = s.beneficiary_id or s.organizer_id
@@ -215,8 +215,10 @@ def notify_settlement(db, s, c):
                        collection_id=c.id, participant_id=p.id, settlement_id=s.id)
         wallet = 'MTN MoMo' if s.method == 'MTN' else 'Orange Money'
         who = 'your' if receiver == s.organizer_id else f"{db.get(User, receiver).display_name}'s"
-        db.add(Activity(organizer_id=s.organizer_id, collection_id=c.id,
-            message=f'{money(s.payout_amount)} delivered to {who} {wallet} · Sandbox'))
+        # Delivered payouts are re-checked later; only the first delivery is recorded.
+        if newly_delivered:
+            db.add(Activity(organizer_id=s.organizer_id, collection_id=c.id,
+                message=f'{money(s.payout_amount)} delivered to {who} {wallet} · Sandbox'))
     elif s.state == 'REVIEW':
         notify(db, s.organizer_id, 'SETTLEMENT_REVIEW', f'settlement:{s.id}:REVIEW:{s.review_reason}',
                collection_id=c.id, settlement_id=s.id)
@@ -269,6 +271,7 @@ def reconcile(sessions, config, api, settlement_id):
         if s is None:
             return
         c = db.scalar(select(Collection).where(Collection.id == s.collection_id).with_for_update())
+        was_delivered = s.state == 'DELIVERED'
         s.attempts += 1
         s.updated_at = int(time.time())
         if reason is None and desired is not None:
@@ -298,7 +301,7 @@ def reconcile(sessions, config, api, settlement_id):
         s.next_check_at = s.updated_at + (min(3600, 15 * 2 ** min(s.attempts, 8))
                                           if s.payout_status == 'PENDING' else 86400)
         s.lease_until, s.lease_owner = 0, None
-        notify_settlement(db, s, c)
+        notify_settlement(db, s, c, newly_delivered=not was_delivered)
         db.commit()
 
 
