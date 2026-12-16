@@ -1,5 +1,4 @@
 import type {Metadata} from 'next';
-import {Bricolage_Grotesque, Figtree} from 'next/font/google';
 import './landing.css';
 import {Brand, Icon} from './components';
 import {LanguageSwitch} from './lang';
@@ -8,13 +7,11 @@ import {k} from './i18n';
 import {founder, supportEmail, supportWhatsApp} from './legal';
 import {Phone} from './landing/phone';
 import {Journey} from './landing/journey';
-import {Film, FullDemo} from './landing/film';
+import {landingFonts} from './fonts';
+import {Film} from './landing/film';
 import {androidUrl} from './landing/links';
 
 export const metadata: Metadata = {alternates: {canonical: '/'}, robots: {index: true, follow: true}};
-
-const display = Bricolage_Grotesque({subsets: ['latin'], variable: '--lp-display', display: 'swap'});
-const body = Figtree({subsets: ['latin'], variable: '--lp-body', display: 'swap'});
 
 /** One collection, start to finish, on the two phones involved. Screens are captures of the app. */
 const journey = [
@@ -71,13 +68,15 @@ const VOLUME_SOURCE = 'https://www.businessincameroon.com/public-management/0207
 export default async function Home() {
   const {lang, t, money} = await serverT();
   const wa = supportWhatsApp.replace(/[^0-9]/g, '');
-  const contact = wa ? `https://wa.me/${wa}` : supportEmail ? `mailto:${supportEmail}` : '';
+  const contact = wa ? `https://wa.me/${wa}` : `mailto:${supportEmail}`;
+  /** The quoted question in the headline gets the orange stroke. */
+  const headline = t('Never ask “who has paid?” again.').split(/(“[^”]+”|«[^»]+»)/);
   const shot = (name: string) => `/landing/${lang}-${name}.webp`;
   const friends = lang === 'fr' ? ['Junior', 'Kevin'] : ['Nadia', 'Christelle'];
   const n = (value: number) => new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en').format(value);
 
   return (
-    <div className={`lp ${display.variable} ${body.variable}`}>
+    <div className={`lp ${landingFonts}`}>
       <header className="lp-nav">
         <a href="/" aria-label={t('Sendoh home')}><Brand /></a>
         <nav aria-label={t('Sendoh information')}>
@@ -94,7 +93,7 @@ export default async function Home() {
       <main>
         <section className="lp-hero">
           <div className="lp-hero-copy">
-            <h1>{t('Never ask “who has paid?” again.')}</h1>
+            <h1>{headline.map((part, i) => (i % 2 ? <mark key={part}>{part}</mark> : part))}</h1>
             <p className="lp-lead">{t('Sendoh keeps track of money between people in Cameroon. Collect from a whole group with one link, ask a friend to pay you back, or pay the person next to you.')}</p>
             <div className="lp-actions">
               <a className="lp-btn" href="#app">{t('Get the Android app')}</a>
@@ -150,14 +149,12 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="lp-section lp-wrap lp-film" id="film">
-          <Film key={lang} />
-          <div>
-            <h2>{t('See it in 45 seconds.')}</h2>
-            <p>{t('A group chat, one link, a friend paying from her browser, and the payout arriving.')}</p>
-            <p>{t('Want every screen? The full demo runs for six minutes, in English and then in French.')}</p>
-            <div className="lp-actions"><FullDemo /></div>
+        <section className="lp-section lp-wrap" id="film">
+          <div className="lp-film-head">
+            <h2>{t('See it in 80 seconds.')}</h2>
+            <p>{t('A group chat, one link, a friend paying from her browser, and the payout arriving.')} <a href={`/demo?lang=${lang}`}>{t('Open the demo on its own page')}</a></p>
           </div>
+          <Film key={lang} lang={lang} />
         </section>
 
         <section className="lp-section lp-tint">
@@ -173,7 +170,10 @@ export default async function Home() {
         </section>
 
         <section className="lp-section lp-wrap">
-          <div className="lp-heading"><h2>{t('Wherever people put money together.')}</h2></div>
+          <div className="lp-people">
+            <h2>{t('Wherever people put money together.')}</h2>
+            <img src="/landing/people.webp" alt={t('Three friends using Sendoh together')} width={1200} height={716} loading="lazy" />
+          </div>
           <ul className="lp-moments">
             {moments.map(([title, text]) => <li key={title}><h3>{t(title)}</h3><p>{t(text)}</p></li>)}
           </ul>
@@ -196,9 +196,10 @@ export default async function Home() {
             </dl>
             <div className="lp-founder">
               <p>{t('Sendoh is founded and built in Cameroon by {founder}.', {founder})}</p>
-              {contact
-                ? <a className="lp-btn lp-btn-light" href={contact}>{t('Talk to the founder')}</a>
-                : <a className="lp-btn lp-btn-light" href="#film">{t('Watch the demo')}</a>}
+              <div className="lp-contact">
+                <a className="lp-btn lp-btn-light" href={contact}>{t('Talk to the founder')}</a>
+                <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+              </div>
             </div>
           </div>
         </section>

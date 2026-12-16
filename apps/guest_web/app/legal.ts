@@ -1,10 +1,10 @@
 import type {Lang} from './i18n';
 
-/** Who runs Sendoh and how to reach them. Set on the host; nothing personal is hard-coded. */
+/** Who runs Sendoh and how to reach them. These are the founder's public contacts; the host can override them. */
 export const founder='Ihimbru Kanyimi';
 export const operator=process.env.NEXT_PUBLIC_LEGAL_ENTITY||founder;
-export const supportEmail=process.env.NEXT_PUBLIC_SUPPORT_EMAIL||'';
-export const supportWhatsApp=process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP||'';
+export const supportEmail=process.env.NEXT_PUBLIC_SUPPORT_EMAIL||'kanihims25@gmail.com';
+export const supportWhatsApp=process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP||'+237 682 248 238';
 export const UPDATED='2026-11-27';
 
 export type Section={heading:string;body:string[]};
