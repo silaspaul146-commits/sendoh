@@ -5,8 +5,8 @@ import {getLang} from './server-lang';
 
 const siteUrl=process.env.NEXT_PUBLIC_SITE_URL??'https://sendoh.vercel.app';
 const copy={
- en:{title:'Sendoh · Organize money. Together.',description:'Sendoh coordinates money between people in Cameroon: requests, payments in person and group collections with MTN MoMo and Orange Money. Everyone sees who has paid and what is left.',social:'Money between people, finally coordinated. Individually, in person or in groups.'},
- fr:{title:'Sendoh · Organisez l’argent. Ensemble.',description:'Sendoh coordonne l’argent entre les personnes au Cameroun : demandes, paiements en personne et collectes de groupe avec MTN MoMo et Orange Money. Chacun voit qui a payé et ce qu’il reste.',social:'L’argent entre proches, enfin coordonné. Individuellement, en personne ou en groupe.'},
+ en:{title:'Sendoh · Organize money. Together.',description:'Collect from a group with one link, ask a friend to pay you back, or pay the person next to you. Sendoh keeps track of money between people in Cameroon, for MTN MoMo and Orange Money.',social:'Never ask “who has paid?” again. One link for the group, and a list that updates itself.'},
+ fr:{title:'Sendoh · Organisez l’argent. Ensemble.',description:'Collectez auprès d’un groupe avec un seul lien, demandez à un ami de vous rembourser ou payez la personne à côté de vous. Sendoh suit l’argent entre les personnes au Cameroun, pour MTN MoMo et Orange Money.',social:'Ne demandez plus jamais « qui a payé ? » Un lien pour le groupe, et une liste qui se met à jour toute seule.'},
 }
 export async function generateMetadata():Promise<Metadata>{
  const c=copy[await getLang()];
