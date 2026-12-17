@@ -1,4 +1,5 @@
 """Local development verification. SMS delivery is deliberately not simulated."""
+import logging
 import os
 import hashlib
 import secrets
@@ -10,7 +11,10 @@ from sqlalchemy.exc import IntegrityError
 from .models import User, PhoneIdentity, OtpChallenge, AuthSession, RefreshSession, PushDevice, uid
 from .avatars import sanitize_avatar
 from .config import Settings
-from .otp import deliver_otp, otp_directory, test_code
+from .otp import otp_directory, test_code
+from .sms import SmsLimit, send_code as send_sms_code
+
+logger = logging.getLogger('sendoh.auth')
 
 
 
@@ -107,7 +111,7 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
         try:
             # Always retain the explicitly enabled staging-log fallback.
             # Firebase is best effort and must not hold the HTTP response open.
-            delivery = deliver_otp(settings, data.phone, challenge_id, code)
+            delivery = send_sms_code(db, settings, data.phone, challenge_id, code, 'SIGN_IN')
             if settings.environment == 'staging' and settings.otp_provider == 'log' and os.getenv('SENDOH_STAGING_PUSH_OTP') == '1' and push_sender:
                 identity = db.get(PhoneIdentity, data.phone)
                 if identity:
@@ -120,12 +124,17 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
                         background_tasks.add_task(
                             _deliver_staging_push, push_sender, tokens, challenge_id, code, now + 300)
                         delivery = 'staging-push'
-        except Exception:
+        except Exception as error:
+            db.rollback()
             db.execute(update(OtpChallenge).where(
                 OtpChallenge.phone == data.phone,
                 OtpChallenge.challenge_id == challenge_id,
             ).values(expires_at=0, sent_at=now - 60))
             db.commit()
+            if isinstance(error, SmsLimit):
+                raise HTTPException(429, str(error)) from None
+            # The kind of failure only: never the number or the code.
+            logger.warning('Sign-in code not sent: %s', type(error).__name__)
             raise HTTPException(503, 'The verification message could not be sent. Please try again.')
         shown = test_code(settings, code)
         return {'challenge_id': challenge_id, 'expires_in': 300, 'resend_after': 60,

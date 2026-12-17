@@ -22,7 +22,8 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from .models import MoneyNumber, NumberChallenge, PhoneIdentity, ReceivingDestination, User
-from .otp import deliver_otp, test_code
+from .otp import test_code
+from .sms import SmsLimit, send_code
 from .providers.mesomb import local_phone
 
 LIMIT = 3
@@ -144,7 +145,10 @@ def router(database, actor, settings):
                                sent_at=now, expires_at=now + CODE_TTL, attempts=0))
         db.flush()
         try:
-            delivery = deliver_otp(settings, '+237' + phone, challenge_id, code)
+            delivery = send_code(db, settings, '+237' + phone, challenge_id, code, purpose)
+        except SmsLimit as error:
+            db.rollback()
+            raise HTTPException(429, str(error)) from None
         except Exception:
             db.rollback()
             raise HTTPException(503, 'The verification message could not be sent. Please try again.') from None

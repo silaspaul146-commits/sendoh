@@ -73,11 +73,11 @@ def test_push_otp_only_to_existing_live_bound_devices(tmp_path, monkeypatch):
         with sessions() as db:
             yield db
 
-    def log_otp(settings, phone, challenge_id, code):
+    def log_otp(settings, phone, challenge_id, code, receipt=None):
         fallback.append((phone, challenge_id, code))
         return "staging-log"
 
-    monkeypatch.setattr("app.auth.deliver_otp", log_otp)
+    monkeypatch.setattr("app.sms.deliver_otp", log_otp)
 
     settings = replace(
         load_settings("sqlite://"),

@@ -25,7 +25,40 @@ def otp_directory() -> Path:
     return Path(os.getenv('SENDOH_DEV_OTP_DIR', '.dev-otp'))
 
 
-def deliver_otp(settings: Settings, phone: str, challenge_id: str, code: str) -> str:
+# One short SMS in both languages, plain GSM characters only (no accents), so it
+# always fits a single 160-character message on every network.
+SMS_TEXT = 'Sendoh: {code} est votre code / is your code. Ne le partagez pas. Never share it.'
+CAMOO_URL = 'https://api.camoo.cm/v1/sms.json'
+
+
+def deliver_camoo(phone: str, challenge_id: str, code: str, receipt: dict | None) -> str:
+    """Camoo (Yaounde): one message on the premium route, so the sender reads "Sendoh"."""
+    response = httpx.post(
+        CAMOO_URL,
+        headers={'X-Api-Key': os.environ['SENDOH_SMS_API_KEY'],
+                 'X-Api-Secret': os.environ['SENDOH_SMS_API_SECRET'],
+                 'Accept': 'application/json'},
+        data={'from': os.getenv('SENDOH_SMS_SENDER', 'Sendoh'),
+              'to': phone.removeprefix('+'),
+              'message': SMS_TEXT.format(code=code),
+              'datacoding': 'plain',
+              'route': 'premium',
+              'validity': '300',
+              'reference': challenge_id.replace('-', '')[:32]},
+        timeout=10,
+    )
+    response.raise_for_status()
+    messages = ((response.json() or {}).get('sms') or {}).get('messages') or []
+    # HTTP 200 can still carry a rejected message: only status 0 is accepted.
+    if len(messages) != 1 or str(messages[0].get('status')) != '0':
+        raise RuntimeError('SMS provider did not accept this message.')
+    if receipt is not None:
+        receipt['provider_id'] = str(messages[0].get('message-id') or '')[:64] or None
+    return 'sms'
+
+
+def deliver_otp(settings: Settings, phone: str, challenge_id: str, code: str,
+                receipt: dict | None = None) -> str:
     if settings.otp_provider == 'local':
         directory = otp_directory()
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -40,6 +73,9 @@ def deliver_otp(settings: Settings, phone: str, challenge_id: str, code: str) ->
         # a secret variable, so remove this mode before inviting public users.
         logger.warning('SENDOH_STAGING_OTP challenge=%s phone=%s code=%s', challenge_id, phone, code)
         return 'staging-log'
+
+    if settings.otp_provider == 'camoo':
+        return deliver_camoo(phone, challenge_id, code, receipt)
 
     base_url = os.environ['INFOBIP_BASE_URL'].rstrip('/')
     response = httpx.post(

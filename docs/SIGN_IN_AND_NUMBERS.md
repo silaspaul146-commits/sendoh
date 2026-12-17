@@ -33,4 +33,4 @@ Sign-in codes, verifying a Mobile Money number, changing the sign-in number, and
 
 Set `SENDOH_SHOW_TEST_CODES=1` on the staging backend. Every code request then returns the code to the app, which shows "Testing: your code is 123456" with a **Use it** button. This works only when the server's stage is development or staging: a production server never returns a code, whatever this setting says. Remove the setting once SMS is live.
 
-Real SMS: set `OTP_PROVIDER=infobip` with `INFOBIP_BASE_URL`, `INFOBIP_API_KEY` and `INFOBIP_SENDER`.
+Real SMS: Camoo, set up as in `docs/DEPLOYMENT.md` section 6. Each number gets 8 codes a day; the service pauses above 300 codes an hour.

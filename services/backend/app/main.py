@@ -22,6 +22,7 @@ from .near import router as near_router
 from .home import router as home_router
 from .account import router as account_router
 from .money_numbers import router as money_numbers_router
+from .sms import router as sms_router
 from .push import configured_sender, lifespan_for
 from .payments import router as payment_router, enabled as test_payments_enabled
 from .people import router as people_router
@@ -172,6 +173,7 @@ def create_app(database_url=None):
     app.include_router(home_router(database, actor))
     app.include_router(account_router(database, actor))
     app.include_router(money_numbers_router(database, actor, settings))
+    app.include_router(sms_router(database))
     app.include_router(payout_probe_router(sessions, mesomb_config, settings.environment))
     return app
 

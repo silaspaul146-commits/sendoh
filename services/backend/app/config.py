@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 
 VALID_ENVIRONMENTS = {'development', 'staging', 'production'}
-VALID_OTP_PROVIDERS = {'local', 'log', 'infobip'}
+VALID_OTP_PROVIDERS = {'local', 'log', 'infobip', 'camoo'}
 
 
 def _csv(name: str) -> tuple[str, ...]:
@@ -45,15 +45,19 @@ def load_settings(database_url: str | None = None) -> Settings:
     ).strip().lower()
 
     if otp_provider not in VALID_OTP_PROVIDERS:
-        raise RuntimeError('OTP_PROVIDER must be local, log, or infobip.')
+        raise RuntimeError('OTP_PROVIDER must be local, log, camoo or infobip.')
     if environment != 'development' and database.startswith('sqlite'):
         raise RuntimeError('Staging and production require PostgreSQL; SQLite is local-only.')
     if environment != 'development' and urlparse(public_web_url).scheme != 'https':
         raise RuntimeError('PUBLIC_WEB_URL must use HTTPS outside development.')
-    if environment == 'production' and otp_provider != 'infobip':
-        raise RuntimeError('Production requires OTP_PROVIDER=infobip.')
+    if environment == 'production' and otp_provider not in ('camoo', 'infobip'):
+        raise RuntimeError('Production requires a real SMS provider: OTP_PROVIDER=camoo or infobip.')
     if environment == 'staging' and otp_provider == 'log' and os.getenv('ALLOW_STAGING_LOG_OTP') != '1':
         raise RuntimeError('Set ALLOW_STAGING_LOG_OTP=1 to acknowledge staging-only OTP logging.')
+    if otp_provider == 'camoo':
+        missing = [name for name in ('SENDOH_SMS_API_KEY', 'SENDOH_SMS_API_SECRET') if not os.getenv(name)]
+        if missing:
+            raise RuntimeError('Missing Camoo configuration: ' + ', '.join(missing))
     if otp_provider == 'infobip':
         missing = [name for name in ('INFOBIP_BASE_URL', 'INFOBIP_API_KEY', 'INFOBIP_SENDER') if not os.getenv(name)]
         if missing:

@@ -379,4 +379,6 @@ export const FR:Record<string,string>={
  'This invitation has changed. Open the latest link.':'Cette invitation a changé. Ouvrez le lien le plus récent.',
  'Confirm deletion to continue.':'Confirmez la suppression pour continuer.',
 
+ 'Too many codes for this number today. Try again tomorrow.':'Trop de codes pour ce numéro aujourd’hui. Réessayez demain.',
+ 'Sendoh is sending too many codes right now. Try again in a few minutes.':'Sendoh envoie trop de codes en ce moment. Réessayez dans quelques minutes.',
 };
