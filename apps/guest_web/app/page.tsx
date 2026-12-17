@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {after} from 'next/server';
 import './landing.css';
 import {Brand, Icon} from './components';
 import {LanguageSwitch} from './lang';
@@ -9,7 +10,8 @@ import {Phone} from './landing/phone';
 import {Journey} from './landing/journey';
 import {landingFonts} from './fonts';
 import {Film} from './landing/film';
-import {androidUrl} from './landing/links';
+import {androidUrl, demoCollectionUrl} from './landing/links';
+import {SANDBOX_PAYER} from './sandbox';
 
 export const metadata: Metadata = {alternates: {canonical: '/'}, robots: {index: true, follow: true}};
 
@@ -19,19 +21,19 @@ const journey = [
   {screen: 'guest', web: true, who: k('Brenda, friend'), title: k('Friends open the link from WhatsApp'), text: k('Brenda sees who is organizing, how much is raised and what her share is. She has nothing to install.'), alt: k('Sendoh in a browser: the collection total and a Contribute button')},
   {screen: 'review', web: true, who: k('Brenda, friend'), title: k('She sees every cost, then approves'), text: k('The amount, the fees and the total sit on one screen. She confirms with her Mobile Money PIN on her own phone, and Sendoh never sees that PIN.'), alt: k('Sendoh in a browser: contribution, fees and total before approval')},
   {screen: 'people', who: k('Mireille, organizer'), title: k('The list updates itself'), text: k('Paid, pending or not joined yet, next to each name. Money handed over in cash goes on the same list, marked as cash.'), alt: k('Sendoh app: each person with a Paid, Pending or Not joined label')},
-  {screen: 'settled', who: k('Mireille, organizer'), title: k('Close once, get paid once'), text: k('Mireille checks the full breakdown and closes the collection. One payout goes to her Mobile Money number, with a receipt.'), alt: k('Sendoh app: payout delivered to MTN MoMo with a full breakdown')},
+  {screen: 'settlement', who: k('Mireille, organizer'), title: k('Check every franc, then close'), text: k('Mireille reviews the total, the fees and what she will receive before closing. Sendoh calls a payout delivered only once MeSomb confirms it.'), alt: k('Sendoh app: the breakdown an organizer checks before closing a collection')},
 ];
 
 const ways = [
   {screen: 'detail', title: k('In a group'), text: k('One link collects from everyone. You follow it name by name.'), alt: k('Sendoh app: a collection with its total, progress and people')},
-  {screen: 'request', title: k('One to one'), text: k('Ask for an exact amount with the reason attached, or send money to a @username.'), alt: k('Sendoh app: a request for 3,000 FCFA with its reason')},
+  {screen: 'request', title: k('One to one'), text: k('Request and Pay asks for an exact amount, with the reason attached. Direct payments go to a @username.'), alt: k('Sendoh app: a request for 3,000 FCFA with its reason')},
   {screen: 'code', title: k('Face to face'), text: k('With Near2Pay, scan the code of the person beside you. Their name comes up before you pay.'), alt: k('Sendoh app: a personal QR code to get paid nearby')},
 ];
 
 const trust = [
   [k('A name before a number'), k('You see the person’s name and @username, and confirm it is them, before you pay.')],
   [k('Fees before approval'), k('The amount, the fee and the total are always shown first.')],
-  [k('Only confirmed money counts'), k('A payment joins the total once the Mobile Money operator confirms it. Until then it reads as pending.')],
+  [k('Confirmed and delivered are different'), k('A contribution is confirmed when the money is collected. A payout is delivered when the recipient’s account receives it. Sendoh shows each one only after MeSomb confirms it.')],
   [k('Cash stays cash'), k('Cash is recorded apart from Mobile Money. It carries no fee and is never paid out a second time.')],
   [k('One approval, one payment'), k('If the network drops halfway, Sendoh picks up the same payment instead of starting a new one.')],
 ];
@@ -49,8 +51,8 @@ const story = [
   [k('The gap'), k('Operators solved the transfer. Before it comes the asking and the chasing; after it comes the counting. Those still live in chats, screenshots and notebooks, for every trip, wedding, funeral and class fund.')],
   [k('Why it spreads'), k('A collection is a group activity. One organizer shares one link, and each person who contributes uses Sendoh before ever installing it. The next organizer is already in the group.')],
   [k('How it earns'), k('A small fee when a collection pays out or when money is sent between people, shown before approval. Recording cash is free.')],
-  [k('What is built'), k('The Android app, the browser flow for guests and the payment records behind them, in English and French. Collections, rounds, requests, sending and Near2Pay are all in the product today.')],
-  [k('What comes next'), k('Switching on live Mobile Money with our payment partner MeSomb, then releasing on Google Play.')],
+  [k('What is built'), k('The Android app, the browser flow for guests and the payment records behind them, in English and French. Contributions are verified in MeSomb’s sandbox. Payouts are built and covered by automated tests; MeSomb has not confirmed a delivery yet.')],
+  [k('What comes next'), k('Confirming payout delivery with our payment partner MeSomb, then live Mobile Money and Google Play.')],
 ];
 
 const faqs = [
@@ -67,6 +69,11 @@ const VOLUME_SOURCE = 'https://www.businessincameroon.com/public-management/0207
 
 export default async function Home() {
   const {lang, t, money} = await serverT();
+  // Wake the server while people read, so the demo opens quickly. The page never waits for it.
+  after(async () => {
+    const api = process.env.API_INTERNAL_URL;
+    if (api) await fetch(`${api}/health`, {cache: 'no-store', signal: AbortSignal.timeout(50000)}).catch(() => {});
+  });
   const wa = supportWhatsApp.replace(/[^0-9]/g, '');
   const contact = wa ? `https://wa.me/${wa}` : `mailto:${supportEmail}`;
   /** The quoted question in the headline gets the orange stroke. */
@@ -82,6 +89,7 @@ export default async function Home() {
         <nav aria-label={t('Sendoh information')}>
           <a href="#how">{t('How it works')}</a>
           <a href="#film">{t('Demo')}</a>
+          <a href="#try">{t('Try it')}</a>
           <a href="#investors">{t('Investors')}</a>
         </nav>
         <div className="lp-nav-end">
@@ -126,7 +134,7 @@ export default async function Home() {
 
         <section className="lp-section lp-wrap" id="how">
           <div className="lp-heading">
-            <h2>{t('One plan, one link, from first franc to payout.')}</h2>
+            <h2>{t('One plan, one link, one clear record.')}</h2>
             <p>{t('Follow one collection through the two phones involved. These are screens from the app, with example names and amounts.')}</p>
           </div>
           <Journey steps={journey.map(s => ({who: t(s.who), title: t(s.title), text: t(s.text), alt: t(s.alt), web: s.web, src: shot(s.screen)}))} />
@@ -152,7 +160,7 @@ export default async function Home() {
         <section className="lp-section lp-wrap" id="film">
           <div className="lp-film-head">
             <h2>{t('See it in 80 seconds.')}</h2>
-            <p>{t('A group chat, one link, a friend paying from her browser, and the payout arriving.')} <a href={`/demo?lang=${lang}`}>{t('Open the demo on its own page')}</a></p>
+            <p>{t('A group chat, one link, a friend paying from her browser, and a list that updates itself.')} <a href={`/demo?lang=${lang}`}>{t('Open the demo on its own page')}</a></p>
           </div>
           <Film key={lang} lang={lang} />
         </section>
@@ -165,7 +173,7 @@ export default async function Home() {
                 {trust.map(([title, text]) => <div key={title}><dt>{t(title)}</dt><dd>{t(text)}</dd></div>)}
               </dl>
             </div>
-            <Phone src={shot('settlement')} alt={t('Sendoh app: the breakdown an organizer checks before closing a collection')} />
+            <Phone src={shot('send')} alt={t('Sendoh app: who receives, the fees and the total before paying')} />
           </div>
         </section>
 
@@ -205,12 +213,28 @@ export default async function Home() {
         </section>
 
         <section className="lp-section lp-wrap" id="app">
+          <div className="lp-try" id="try">
+            <div>
+              <h2>{t('Try a sandbox payment')}</h2>
+              <p>{t('Sendoh is connected to MeSomb’s sandbox environment. You can explore the payment experience without transferring real money.')}</p>
+              <a className="lp-btn" href={demoCollectionUrl}>{t('Open the demo collection')}</a>
+            </div>
+            <dl>
+              <div><dt>{t('Payment method')}</dt><dd>MTN Mobile Money</dd></div>
+              <div><dt>{t('Test payment number')}</dt><dd className="lp-number">{SANDBOX_PAYER}</dd></div>
+              <div><dt>{t('Real money')}</dt><dd>{t('No real money moves.')}</dd></div>
+            </dl>
+            <ol>
+              <li><b>{t('Sign in')}</b>{t('Use your own phone number. Your code appears on the screen, with no SMS to wait for.')}</li>
+              <li><b>{t('Pay')}</b>{t('Enter {number} as the paying number only. MeSomb usually confirms within two minutes.', {number: SANDBOX_PAYER})}</li>
+              <li><b>{t('Explore the app')}</b>{t('First add {number} to your Mobile Money numbers in Profile. Then try Request and Pay, a direct payment to @sendoh_demo, or Near2Pay, which is under Send.', {number: SANDBOX_PAYER})}</li>
+            </ol>
+          </div>
           <div className="lp-get">
             <div>
               <h2>{t('Try Sendoh on your phone.')}</h2>
               <p>{t('The first Android release is ready to explore. Create a collection, invite someone and see both sides.')}</p>
               <a className="lp-btn" href={androidUrl} target="_blank" rel="noopener">{t('Download for Android')}</a>
-              <p className="lp-early"><Icon name="info" size={20} /><span>{t('This early release is for trying every step. Payments are simulated, so no real money moves.')}</span></p>
             </div>
             <div className="lp-qr">
               <img src="/landing/android-qr.svg" alt={t('QR code for the Android download')} width={168} height={168} loading="lazy" />

@@ -70,6 +70,8 @@ class Intent(BaseModel):
         return self
 
 
+# Shown when someone tries to pay with their own number while payments are in the sandbox.
+SANDBOX_PAYER = 'Use the MeSomb sandbox number 600000001 (MTN MoMo) to pay, not your own number.'
 APPROVAL_WINDOW = 120
 # A payment MeSomb has never acknowledged, still unknown to its lookup a day later
 # after repeated checks, never reached the provider: no money was taken. It is
@@ -341,7 +343,7 @@ def router(database, actor, sessions, config):
         contribution, payer fees and total. Creates nothing and charges nothing."""
         require_enabled()
         if data.payer_phone not in config.test_phones:
-            raise HTTPException(422, 'Use an approved MeSomb sandbox test number.')
+            raise HTTPException(422, SANDBOX_PAYER)
         target = Collection.id == data.collection_id if data.collection_id else Collection.public_token == data.collection_token
         c = db.scalar(select(Collection).where(target))
         if c is None or c.status != 'ACTIVE':
@@ -364,7 +366,7 @@ def router(database, actor, sessions, config):
                user=Depends(actor), db=Depends(database)):
         require_enabled()
         if data.payer_phone not in config.test_phones:
-            raise HTTPException(422, 'Use an approved MeSomb sandbox test number.')
+            raise HTTPException(422, SANDBOX_PAYER)
         db.scalar(select(User).where(User.id == user.id).with_for_update())
         digest = hashlib.sha256(json.dumps(data.model_dump(), sort_keys=True).encode()).hexdigest()
         existing = db.scalar(select(Payment).where(Payment.payer_id == user.id, Payment.request_key == idempotency_key))
