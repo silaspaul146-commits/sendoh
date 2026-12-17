@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {guestRequest} from './guest-identity';
 import {PaymentLogo,Row,Icon} from './components';
 import {useT} from './lang';
+import {SANDBOX_PAYER,paymentsLive} from './sandbox';
 import {FIRST_POLL_DELAY,nextPollDelay,SLOW_CONFIRMATION_SECONDS,personalContribution,pendingCopy,byRound,type ContributionSummary,type Phase} from './c/[token]/contribution-state';
 
 type Payment={id:string;round?:number;reference:string;amount:number;method:'MTN'|'ORANGE';status:'PENDING'|'SUCCEEDED'|'FAILED'|'REFUNDED';phase?:Phase;payer_masked?:string|null;mode:string;created_at:number;updated_at:number};
@@ -55,7 +56,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    const context=await guestRequest({action:'context',token});
    storageKey.current='sendoh-provider:'+context.user_id+':'+token;
    const saved=sessionStorage.getItem(storageKey.current);
-   if(!saved)setPhone(context.phone??'');
+   if(!saved&&paymentsLive)setPhone(context.phone??'');
    if(saved){
     const envelope=JSON.parse(saved) as Draft;
     if(envelope.token!==token || typeof envelope.request_key!=='string' ||
@@ -162,6 +163,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
     <label className="field">{t('Amount (FCFA)')}<input inputMode="numeric" value={amount} disabled={busy||!ready} onChange={e=>setAmount(e.target.value)} maxLength={10}/></label>
     <fieldset className="methods"><legend>{t('Pay with Mobile Money')}</legend>{(['MTN','ORANGE'] as const).map(m=><label className={`method ${method===m?'chosen':''}`} key={m}><input type="radio" name="method" checked={method===m} disabled={busy||!ready} onChange={()=>setMethod(m)}/><PaymentLogo method={m}/><strong>{methodName(m)}</strong></label>)}</fieldset>
     <label className="field">{t('Mobile Money number')}<input inputMode="tel" autoComplete="tel" value={phone} disabled={busy||!ready} onChange={e=>setPhone(e.target.value)} placeholder="+237" maxLength={13}/></label>
+    {!paymentsLive&&<p className="test-code"><span>{t('Sandbox: pay with {number} (MTN MoMo), not your own number.',{number:SANDBOX_PAYER})}</span> <button type="button" className="text-button" disabled={busy||!ready} onClick={()=>{setMethod('MTN');setPhone(SANDBOX_PAYER);}}>{t('Use it')}</button></p>}
     <button className="button" disabled={busy||!ready} onClick={review}>{t('Review contribution')}</button>
    </>}
    {stage==='review'&&<>
@@ -182,8 +184,8 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    </>}
    {stage==='pay'&&payment&&<>
     {(()=>{const copy=pendingCopy(payment,methodName(payment.method));return <>
-     <div className="center" aria-live="polite"><Icon name="info" size={40}/><h2>{t(copy.title)}</h2><p>{money(payment.amount)}{payment.payer_masked?` · ${methodName(payment.method)} ${payment.payer_masked}`:''}</p></div>
-     <p role="status">{t(copy.body,{method:copy.method})}</p>
+     <div className="center" aria-live="polite"><Icon name="info" size={40}/><h2>{t(!paymentsLive&&payment.phase==='AWAITING_APPROVAL'?'Confirming your payment':copy.title)}</h2><p>{money(payment.amount)}{payment.payer_masked?` · ${methodName(payment.method)} ${payment.payer_masked}`:''}</p></div>
+     <p role="status">{t(!paymentsLive&&payment.phase==='AWAITING_APPROVAL'?'In the sandbox there is no prompt to approve. MeSomb usually confirms within two minutes.':copy.body,{method:copy.method})}</p>
     </>;})()}
     <p className="helper">{t('You can return to this link to check your contribution.')}</p>
     <button className="button" disabled={busy} onClick={()=>void run(async()=>present(await guestRequest({action:'payment-refresh',id:payment.id})))}>{t('Check status')}</button>

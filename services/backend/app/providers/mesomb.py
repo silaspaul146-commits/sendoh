@@ -144,6 +144,22 @@ def safe_amount_evidence(transaction):
 
 
 
+def provider_code(response) -> str | None:
+    """MeSomb's published error code (such as subscriber-insufficient-balance), never its message."""
+    try:
+        code = response.json().get('code')
+    except (ValueError, AttributeError):
+        return None
+    return code if isinstance(code, str) and re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_-]{2,60}', code) else None
+
+
+def submission_reason(exc: Exception) -> str:
+    """Why a submission was not acknowledged, safe for the logs: a status and a code, no payer or credential."""
+    text = str(exc)
+    known = re.fullmatch(r'HTTP_STATUS:[1-5][0-9]{2}|TRANSPORT_OR_JSON_ERROR', text)
+    return (text if known else type(exc).__name__) + ':' + (getattr(exc, 'provider_code', None) or 'no-code')
+
+
 class MeSombClient:
     def __init__(self, credentials: Credentials, *, transport=None):
         self.credentials = credentials
@@ -177,7 +193,9 @@ class MeSombClient:
                               follow_redirects=False) as client:
                 response = client.request(method, url, headers=headers, content=content)
             if not 200 <= response.status_code < 300:
-                raise ReconciliationRequired('HTTP_STATUS:' + str(response.status_code))
+                error = ReconciliationRequired('HTTP_STATUS:' + str(response.status_code))
+                error.provider_code = provider_code(response)
+                raise error
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
             # Do not leak provider bodies, credentials or payer details to clients.

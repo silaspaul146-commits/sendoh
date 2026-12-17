@@ -4,6 +4,7 @@ A missing/uncertain provider result always means lookup, never repeat submission
 This increment verifies only zero-fee DEPOSIT evidence. Other payout contracts
 remain reviewable rather than being interpreted as successful delivery.
 """
+import logging
 import time
 import uuid
 from decimal import Decimal, InvalidOperation
@@ -14,11 +15,13 @@ from sqlalchemy.exc import IntegrityError
 
 from .models import (PersonExecution, PersonPaymentLeg, PersonOrder, PersonQuote,
     ReceivingDestination, User, MoneyRequest, Notification, PushDevice, PushDelivery)
-from .providers.mesomb import validate_transaction, collection_amounts, local_phone, ReconciliationRequired, payment_state
+from .providers.mesomb import validate_transaction, collection_amounts, local_phone, ReconciliationRequired, payment_state, submission_reason
 from .provider_claims import claim
 from .person_execution_state import enabled, request_execution
 from .receiving import current_destination, destination_current, identity_phone
 from .fee_quotes import configured_policy
+
+logger = logging.getLogger('sendoh.payouts')
 
 
 def delivery_evidence(t, leg):
@@ -133,7 +136,8 @@ def submit_once(sessions, api, leg_id):
             api.collect(**args, payer=phone, fees_included=True)
         else:
             api.deposit(**args, receiver=phone)
-    except Exception:
+    except Exception as exc:
+        logger.warning('PAYMENT_SUBMISSION leg=%s kind=%s reason=%s', leg_id, kind, submission_reason(exc))
         with sessions() as db:
             db.execute(update(PersonPaymentLeg).where(PersonPaymentLeg.id == leg_id,
                 PersonPaymentLeg.status == 'PENDING').values(review_reason='SUBMISSION_UNCERTAIN'))
@@ -328,7 +332,7 @@ def router(database, actor, sessions, config):
         if not can_pay_with(db, user.id, q.payer_phone) or not destination_current(db,d) or d.id != q.destination_id:
             raise HTTPException(409, 'Payment identities changed. Review a new quote.')
         if q.payer_phone not in config.test_phones or d.phone not in config.test_phones:
-            raise HTTPException(409, 'Use authorized sandbox payment identities.')
+            raise HTTPException(409, 'In the sandbox, both people must use 600000001 (MTN MoMo) as their Mobile Money number.')
         if q.amounts['delivery_fee'] != 0:
             raise HTTPException(409, 'This payout fee contract is not verified. No charge was submitted.')
         # Lock request and order with conditional writes before durable dispatch.

@@ -47,3 +47,14 @@ def test_ambiguous_deposit_is_not_automatically_repeated(outcome):
     with pytest.raises(ReconciliationRequired):
         deposit(api)
     assert len(calls) == 1
+
+
+def test_a_refused_payout_is_explained_without_private_details():
+    from app.providers.mesomb import submission_reason
+    body = {'code': 'subscriber-insufficient-balance', 'detail': 'Account 600000001 key access'}
+    api = MeSombClient(Credentials('app', 'access', 'secret'),
+                       transport=httpx.MockTransport(lambda r: httpx.Response(400, json=body)))
+    with pytest.raises(ReconciliationRequired) as refused:
+        deposit(api)
+    assert submission_reason(refused.value) == 'HTTP_STATUS:400:subscriber-insufficient-balance'
+    assert submission_reason(RuntimeError('key access 600000001')) == 'RuntimeError:no-code'

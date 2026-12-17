@@ -18,6 +18,7 @@ Money rules (same as person payments):
 """
 import hashlib
 import json
+import logging
 import os
 import time
 import uuid
@@ -34,8 +35,10 @@ from .models import (Activity, CashRecord, Collection, Participant, ProviderPaym
 from .contribution_state import money, current_round
 from .notifications import notify
 from .provider_claims import claim
-from .providers.mesomb import ReconciliationRequired
+from .providers.mesomb import ReconciliationRequired, submission_reason
 from .receiving import current_destination, destination_current
+
+logger = logging.getLogger('sendoh.payouts')
 
 FLAG = 'SENDOH_SANDBOX_SETTLEMENT_PAYOUTS'
 POLICY_ENV = 'SENDOH_SANDBOX_SETTLEMENT_FEE_POLICY'
@@ -47,7 +50,7 @@ BLOCKER_TEXT = {
     'NOTHING_TO_SEND': 'There is no confirmed Mobile Money to send.',
     'RECEIVING_DETAILS_NEEDED': 'Add where you receive Mobile Money.',
     'SETTLEMENT_NOT_AVAILABLE': 'Settlement is not available yet.',
-    'SANDBOX_RECEIVER_NOT_ALLOWED': 'Use an approved MeSomb sandbox test number to receive.',
+    'SANDBOX_RECEIVER_NOT_ALLOWED': 'To receive in the sandbox, add 600000001 (MTN MoMo) to your Mobile Money numbers.',
     'PAYOUT_FEE_CONTRACT_NOT_VERIFIED': 'Payout fees are not yet supported.',
     'FEES_EXCEED_PROCEEDS': 'Fees are larger than the confirmed Mobile Money.',
     'NOT_OPEN': 'This collection is already closed.',
@@ -231,8 +234,9 @@ def submit_once(sessions, api, settlement_id):
         args = dict(external_id=s.id, amount=s.payout_amount, receiver=s.phone, service=s.method)
     try:
         api.deposit(**args)
-    except Exception:
+    except Exception as exc:
         # Unknown outcome: never resend. Lookups decide.
+        logger.warning('PAYOUT_SUBMISSION settlement=%s reason=%s', settlement_id, submission_reason(exc))
         with sessions() as db:
             db.execute(update(Settlement).where(Settlement.id == settlement_id,
                 Settlement.payout_status == 'PENDING').values(review_reason='SUBMISSION_UNCERTAIN'))
