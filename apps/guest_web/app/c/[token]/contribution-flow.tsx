@@ -2,10 +2,10 @@
 import {useEffect,useRef,useState} from 'react';
 import GuestIdentity,{guestRequest,GuestRequestError} from '../../guest-identity';
 import ProviderCheckout from '../../test-checkout';
-import {GuestChrome} from '../../components';
+import {GuestChrome,Avatar} from '../../components';
 import {useT} from '../../lang';
 import {personalContribution,collectionTotals,type ContributionSummary,type Totals} from './contribution-state';
-export type CollectionData={name:string;description:string;organizer_name:string;currency:string;target_amount:number|null;collected_amount:number;sandbox_collected_amount?:number;totals?:Totals;expected_amount:number|null;mode:string;deadline_at:string|null;status:string;recurring?:boolean;round?:number};
+export type CollectionData={name:string;description:string;organizer_name:string;currency:string;target_amount:number|null;collected_amount:number;sandbox_collected_amount?:number;totals?:Totals;expected_amount:number|null;mode:string;deadline_at:string|null;status:string;recurring?:boolean;round?:number;members_see_status?:boolean};
 /** The member's earlier round, from the record taken when it closed. */
 type PreviousRound={round:number;state:string;confirmed:number;cash:number;expected:number|null;delivered:boolean};
 export default function ContributionFlow({collection,token}:{collection:CollectionData;token?:string}) {
@@ -73,16 +73,17 @@ export default function ContributionFlow({collection,token}:{collection:Collecti
     {verified&&summary&&<div className="personal-contribution" aria-live="polite">{recurring&&round>1&&<p className="helper">{t('Round {round} · Your share',{round})}</p>}<strong>{shareTitle}</strong><p>{shareBody}</p>{previous&&<p className="previous-round">{previousLine(previous)}</p>}</div>}
     {c.description&&<details className="guest-details"><summary>{t('About this collection')}</summary><p>{c.description}</p></details>}
     {c.deadline_at&&<p className="helper">{t('Due {date}',{date:new Date(c.deadline_at).toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{timeZone:'Africa/Douala'})})}</p>}
-    {!summary&&expected!==null&&<p>{c.mode==='MINIMUM_TOTAL'?t('Minimum contribution: {amount}',{amount:money(expected)}):t('Expected contribution: {amount}',{amount:money(expected)})}</p>}
+    {!summary&&expected!==null&&<p>{c.mode==='MINIMUM_TOTAL'?t('Minimum contribution: {amount}',{amount:money(expected)}):t('Your share: {amount}',{amount:money(expected)})}</p>}
     <div className="screen-actions">
      <button className="button" disabled={busy||c.status!=='ACTIVE'||!token} onClick={()=>void continueContribution()}>{personal.pending?t('Check contribution'):personal.fulfilled?t('Your contributions'):t('Contribute')}</button>
      <p className="helper center">{verified?t('Contributing as {name}',{name}):t('No app download needed')}</p>
+     {c.members_see_status&&<p className="helper center">{t('People in this collection see who has paid. Amounts stay private.')}</p>}
      {verified&&<button className="text-button" disabled={busy} onClick={()=>setStep('identity')}>{t('Use another number')}</button>}
      {!token&&<p>{t('Visual preview. Open a collection link to contribute.')}</p>}
     </div>
    </>}
    {step==='identity'&&(!verified?<GuestIdentity onVerified={async()=>{await identityReady();}}/>:<>
-    <div className="contribution-context"><span className="avatar" aria-hidden="true">{name.slice(0,1).toUpperCase()}</span><div><h2>{name}</h2><p>{phone}</p></div></div>
+    <div className="contribution-context"><Avatar name={name}/><div><h2>{name}</h2><p>{phone}</p></div></div>
     <p>{t('Your contribution will be recorded under this profile.')}</p>
     <button className="button" disabled={busy} onClick={join}>{busy?t('Opening…'):t('Join and continue')}</button>
     <button className="text-button" disabled={busy} onClick={async()=>{try{await guestRequest({action:'logout'});forgetIdentity();}catch(e){fail(e,'Please retry.');}}}>{t('Use another number')}</button>

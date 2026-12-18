@@ -1,5 +1,5 @@
 import pytest
-from app.providers.mesomb import validate_transaction, ReconciliationRequired, safe_amount_evidence
+from app.payments.providers.mesomb import validate_transaction, ReconciliationRequired, safe_amount_evidence
 
 def tx(**changes):
     return dict(pk='provider-1', amount=1000, currency='XAF', country='CM',

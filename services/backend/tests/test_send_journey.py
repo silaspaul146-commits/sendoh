@@ -8,7 +8,7 @@ import json
 import pytest
 from sqlalchemy import select, func, update
 
-from app.models import NearCode, Notification, PersonOrder, User
+from app.core.models import NearCode, Notification, PersonOrder, User
 from test_collections import headers
 from test_mesomb_lifecycle import client  # noqa: F401
 from test_person_orders import prepared, POLICY  # noqa: F401

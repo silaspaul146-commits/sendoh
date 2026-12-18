@@ -2,6 +2,7 @@ import './style.css';
 import type {Metadata, Viewport} from 'next';
 import {LangProvider} from './lang';
 import {getLang} from './server-lang';
+import {landingFonts} from './fonts';
 
 const siteUrl=process.env.NEXT_PUBLIC_SITE_URL??'https://sendoh.vercel.app';
 const copy={
@@ -26,5 +27,5 @@ export async function generateMetadata():Promise<Metadata>{
 export const viewport:Viewport={width:'device-width',initialScale:1,themeColor:'#FBF9F6'};
 export default async function Layout({children}:{children:React.ReactNode}){
  const lang=await getLang();
- return <html lang={lang}><body><LangProvider lang={lang}>{children}</LangProvider></body></html>;
+ return <html lang={lang}><body className={landingFonts}><LangProvider lang={lang}>{children}</LangProvider></body></html>;
 }

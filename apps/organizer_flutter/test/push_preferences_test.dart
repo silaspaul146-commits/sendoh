@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/push_service.dart';
+import 'package:sendoh_organizer/core/push_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

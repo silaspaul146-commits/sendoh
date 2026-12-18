@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, func
 from app.main import create_app
-from app.models import Base, User, ProviderPayment, ProviderPaymentEvent, MeSombWebhook
-from app.mesomb_payments import reconcile, run_due
-from app.providers.mesomb import ReconciliationRequired
+from app.core.models import Base, User, ProviderPayment, ProviderPaymentEvent, MeSombWebhook
+from app.payments.mesomb_payments import reconcile, run_due
+from app.payments.providers.mesomb import ReconciliationRequired
 from test_collections import headers
 from test_invitations import collection, bind_phone
 
@@ -230,7 +230,7 @@ def test_active_lease_prevents_parallel_reconciliation(client):
 
 
 def test_sandbox_requires_explicit_settings(client,monkeypatch):
-    from app.mesomb_payments import configuration
+    from app.payments.mesomb_payments import configuration
     settings=client.app.state.settings
     monkeypatch.setenv('SENDOH_MESOMB_MODE','live')
     with pytest.raises(RuntimeError):configuration(settings)
@@ -288,3 +288,9 @@ def test_joined_and_organizer_read_same_provider_contribution(client):
     due(client, pid)
     joined = client.get('/api/v1/me/joined-collections', headers=headers('bob')).json()
     assert joined[0]['contribution_summary']['sandbox_paid_amount'] == 0
+
+
+@pytest.fixture(autouse=True)
+def _pre_pricing_collections(monkeypatch):
+    """These tests cover collections created before pricing (payer pays exactly the share)."""
+    monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")

@@ -7,29 +7,31 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import create_engine, select, text, event
 from sqlalchemy.orm import sessionmaker
-from .payout_probe import router as payout_probe_router
-from .models import User, Collection, Activity, AuthSession
-from .auth import router, profile
-from .schemas import CollectionInput
-from .service import create_collection, serialize, Conflict
-from .config import load_settings
-from .request_limits import RequestSizeLimit
-from .invitations import router as invitation_router
-from .notifications import router as notification_router
-from .collection_reminders import router as collection_reminders_router
-from .settlement import router as settlement_router
-from .near import router as near_router
-from .home import router as home_router
-from .account import router as account_router
-from .money_numbers import router as money_numbers_router
-from .push import configured_sender, lifespan_for
-from .payments import router as payment_router, enabled as test_payments_enabled
-from .people import router as people_router
-from .receiving import router as receiving_router
-from .person_orders import router as person_orders_router
-from .person_execution import router as person_execution_router
-from .mesomb_payments import configuration, router as mesomb_router, lifespan_with_payments
-from .providers.mesomb import MeSombClient
+from app.payments.payout_probe import router as payout_probe_router
+from app.payments.pricing_api import router as pricing_router
+from app.core.models import User, Collection, Activity, AuthSession
+from app.identity.auth import router, profile
+from app.core.schemas import CollectionInput
+from app.collections.service import create_collection, serialize, Conflict
+from app.core.config import load_settings
+from app.core.request_limits import RequestSizeLimit
+from app.collections.invitations import router as invitation_router
+from app.notifications.inbox import router as notification_router
+from app.collections.collection_reminders import router as collection_reminders_router
+from app.collections.settlement import router as settlement_router
+from app.payments.near import router as near_router
+from app.collections.home import router as home_router
+from app.identity.account import router as account_router
+from app.identity.money_numbers import router as money_numbers_router
+from app.identity.sms import router as sms_router
+from app.notifications.push import configured_sender, lifespan_for
+from app.payments.simulator import router as payment_router, enabled as test_payments_enabled
+from app.identity.people import router as people_router
+from app.payments.receiving import router as receiving_router
+from app.payments.person_orders import router as person_orders_router
+from app.payments.person_execution import router as person_execution_router
+from app.payments.mesomb_payments import configuration, router as mesomb_router, lifespan_with_payments
+from app.payments.providers.mesomb import MeSombClient
 
 
 def create_app(database_url=None):
@@ -73,7 +75,7 @@ def create_app(database_url=None):
             yield db
 
     def actor(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db=Depends(database)):
-        if not credentials: raise HTTPException(401, 'Authentication required')
+        if not credentials: raise HTTPException(401, 'Please sign in to continue.')
         digest = hashlib.sha256(credentials.credentials.encode()).hexdigest()
         # Legacy developer tokens must never authenticate a cloud deployment.
         user = db.scalar(select(User).where(User.token_hash == digest)) if settings.environment == 'development' else None
@@ -81,7 +83,7 @@ def create_app(database_url=None):
             session = db.get(AuthSession, digest)
             if session and session.expires_at > int(time.time()):
                 user = db.get(User, session.user_id)
-        if not user: raise HTTPException(401, 'Session expired or invalid. Sign in again.')
+        if not user: raise HTTPException(401, 'For your security, please sign in again.')
         return user
 
     @app.middleware('http')
@@ -105,7 +107,7 @@ def create_app(database_url=None):
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):
-        return JSONResponse(status_code=422, content={'error': {'code': 'VALIDATION_ERROR', 'message': 'Please check the supplied fields.', 'fields': [{'path': '.'.join(map(str,e['loc'])), 'message': e['msg']} for e in exc.errors()], 'request_id': request.state.request_id}})
+        return JSONResponse(status_code=422, content={'error': {'code': 'VALIDATION_ERROR', 'message': 'Some details need a second look.', 'fields': [{'path': '.'.join(map(str,e['loc'])), 'message': e['msg']} for e in exc.errors()], 'request_id': request.state.request_id}})
 
     @app.get('/health')
     def health(db=Depends(database)):
@@ -141,14 +143,14 @@ def create_app(database_url=None):
     @app.get('/api/v1/collections/{collection_id}')
     def detail(collection_id: str, user=Depends(actor), db=Depends(database)):
         c=db.scalar(select(Collection).where(Collection.id==collection_id,Collection.organizer_id==user.id))
-        if not c: raise HTTPException(404, 'Collection not found')
+        if not c: raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         return serialize(db,c,web_url)
 
     @app.get('/api/v1/public/collections/{token}')
     def public(token: str, db=Depends(database)):
         # Closed and settled stay readable so contributors can see their contribution counted.
         c=db.scalar(select(Collection).where(Collection.public_token==token,Collection.status.in_(('ACTIVE','CLOSED','SETTLED'))))
-        if not c: raise HTTPException(404, 'Collection not found')
+        if not c: raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         return serialize(db,c,web_url,public=True)
 
     @app.get('/api/v1/me/activity')
@@ -163,6 +165,7 @@ def create_app(database_url=None):
     app.include_router(notification_router(database, actor, bearer, settings, sender is not None))
     app.include_router(payment_router(database, actor, settings))
     app.include_router(people_router(database, actor))
+    app.include_router(pricing_router())
     app.include_router(receiving_router(database, actor, mesomb_config))
     app.include_router(person_orders_router(database, actor, mesomb_config))
     app.include_router(person_execution_router(database, actor, sessions, mesomb_config))
@@ -172,6 +175,7 @@ def create_app(database_url=None):
     app.include_router(home_router(database, actor))
     app.include_router(account_router(database, actor))
     app.include_router(money_numbers_router(database, actor, settings))
+    app.include_router(sms_router(database))
     app.include_router(payout_probe_router(sessions, mesomb_config, settings.environment))
     return app
 

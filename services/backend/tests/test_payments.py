@@ -2,8 +2,8 @@
 import pytest
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-from app.models import TestPayment as Payment, Activity, Notification
-from app.payments import enabled
+from app.core.models import TestPayment as Payment, Activity, Notification
+from app.payments.simulator import enabled
 from dataclasses import replace
 from test_collections import client, headers
 from test_invitations import collection, bind_phone

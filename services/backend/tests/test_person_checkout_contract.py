@@ -1,6 +1,6 @@
 import time
 from sqlalchemy.orm import Session
-from app.models import PersonQuote
+from app.core.models import PersonQuote
 from test_person_execution import flow
 from test_person_orders import prepared
 from test_mesomb_lifecycle import client

@@ -6,7 +6,7 @@ pending total, blocked settlement and stopped the payer from paying again.
 """
 from sqlalchemy import select
 
-from app.models import Activity, ProviderPayment
+from app.core.models import Activity, ProviderPayment
 from test_collections import headers
 from test_mesomb_lifecycle import client, create, due, result, setup  # noqa: F401
 

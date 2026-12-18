@@ -48,7 +48,7 @@ def main():
     try:
         value = prepare(raw)
     except (ValueError, TypeError):
-        raise SystemExit('Invalid push build configuration. Use the public client JSON described in docs/NOTIFICATIONS_UPDATE.md.')
+        raise SystemExit('Invalid push build configuration. Use the public client JSON described in docs/history/NOTIFICATIONS_UPDATE.md.')
     destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(value), encoding='utf-8')

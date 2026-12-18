@@ -58,7 +58,28 @@ The MeSomb fees come from one sandbox payment: 20 FCFA on 1,000 FCFA. They are n
 
 The payout cost stays 0. A non-zero payout cost is refused until MeSomb's payout fee contract is verified. In sandbox, the organizer's receiving number must be one of `MESOMB_TEST_PHONES`.
 
-### Request and Pay fee policy (same Sendoh rule)
+### Pricing from December 2026 (replaces the policies below)
+
+Fees now come from the versioned table in `services/backend/app/payments/pricing.py`.
+New collections save the version they were created with.
+
+- **Collections.** The contributor pays share + Mobile Money 2% + Sendoh 0.8%
+  (minimum 25, maximum 10,000, a flat 20 under 1,000). At settlement only
+  Mobile Money's 1% payout fee leaves the pot. Shares are raised about 1% to
+  cover it, so the organizer receives at least what they set.
+  200,000 from 20 people: share 10,102, approve 10,386, organizer gets 200,019.
+- **Person payments** (Near2Pay, direct, Request and Pay). The recipient gets
+  exactly the amount. The payer covers 2% + 1% + the Sendoh fee:
+  1,500 → approve 1,570.
+- MeSomb's 2% on the whole debit is confirmed from sandbox transactions.
+  Mobile Money keeps a few francs more than the 2% shown; that comes out of
+  Sendoh's fee. The 1% payout rate is still to confirm.
+
+On deploy, **remove `SENDOH_SANDBOX_PERSON_FEE_POLICY`** from the server, or it
+overrides the table. `SENDOH_SANDBOX_SETTLEMENT_FEE_POLICY` only applies to
+collections created before pricing.
+
+### Request and Pay fee policy (same Sendoh rule) (before December 2026)
 
 ```
 SENDOH_SANDBOX_PERSON_PAYMENTS=1

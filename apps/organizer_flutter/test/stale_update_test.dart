@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/design.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/design/design.dart';
 import 'package:sendoh_organizer/main.dart';
 
 /// Regression: a confirmed payment must reach the organizer even with no push.
@@ -68,7 +68,7 @@ void main() {
         home: CollectionDetail(api: api, data: api.collection())));
     await tester.pumpAndSettle();
     expect(find.text('5,000 FCFA awaiting confirmation'), findsWidgets);
-    expect(find.text('Pending'), findsWidgets);
+    expect(find.text('Confirming'), findsWidgets);
     // The provider confirms; no push arrives.
     api.confirmed = true;
     final before = api.reads;

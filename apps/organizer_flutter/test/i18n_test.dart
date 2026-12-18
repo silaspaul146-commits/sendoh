@@ -3,20 +3,20 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/account.dart';
-import 'package:sendoh_organizer/coordination.dart';
-import 'package:sendoh_organizer/design.dart';
-import 'package:sendoh_organizer/i18n.dart';
-import 'package:sendoh_organizer/i18n_fr.dart';
-import 'package:sendoh_organizer/settings_ui.dart';
-import 'package:sendoh_organizer/settlement.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/features/account/account.dart';
+import 'package:sendoh_organizer/features/collections/coordination.dart';
+import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/core/i18n.dart';
+import 'package:sendoh_organizer/core/i18n_fr.dart';
+import 'package:sendoh_organizer/design/settings_ui.dart';
+import 'package:sendoh_organizer/features/collections/settlement.dart';
 
 /// Literal English passed to t('...') anywhere in the app.
 Set<String> shownStrings() {
   final found = <String>{};
   final call = RegExp(r"\bt\(\s*'((?:[^'\\]|\\.)*)'");
-  for (final file in Directory('lib').listSync().whereType<File>()) {
+  for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
     if (!file.path.endsWith('.dart') || file.path.contains('i18n')) continue;
     for (final m in call.allMatches(file.readAsStringSync())) {
       found.add(m.group(1)!.replaceAll(r"\'", "'"));

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/design.dart';
-import 'package:sendoh_organizer/home.dart';
+import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/features/home/home.dart';
 
 /// "Family trip" after Marie's verified 5,000 FCFA: what Alain sees on Home.
 Map<String, dynamic> familyTrip({int confirmed = 5000, int pending = 0}) => {

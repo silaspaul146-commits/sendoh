@@ -1,8 +1,8 @@
 """Near2Pay codes identify a person for a short time; they never move money."""
 from sqlalchemy import select, func, update
 
-from app.models import NearCode, PersonOrder, ProviderPayment
-from app.near import MAX_FAILURES
+from app.core.models import NearCode, PersonOrder, ProviderPayment
+from app.payments.near import MAX_FAILURES
 from test_collections import headers
 from test_mesomb_lifecycle import client  # noqa: F401
 

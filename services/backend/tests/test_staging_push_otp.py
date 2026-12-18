@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.auth import router
-from app.config import load_settings
-from app.models import Base, User, PhoneIdentity, PushDevice, RefreshSession
+from app.identity.auth import router
+from app.core.config import load_settings
+from app.core.models import Base, User, PhoneIdentity, PushDevice, RefreshSession
 
 
 def test_push_otp_only_to_existing_live_bound_devices(tmp_path, monkeypatch):
@@ -73,11 +73,11 @@ def test_push_otp_only_to_existing_live_bound_devices(tmp_path, monkeypatch):
         with sessions() as db:
             yield db
 
-    def log_otp(settings, phone, challenge_id, code):
+    def log_otp(settings, phone, challenge_id, code, receipt=None):
         fallback.append((phone, challenge_id, code))
         return "staging-log"
 
-    monkeypatch.setattr("app.auth.deliver_otp", log_otp)
+    monkeypatch.setattr("app.identity.sms.deliver_otp", log_otp)
 
     settings = replace(
         load_settings("sqlite://"),

@@ -4,8 +4,8 @@ import time
 import pytest
 from PIL import Image
 from sqlalchemy.orm import Session
-from app.auth import digest
-from app.models import RefreshSession
+from app.identity.auth import digest
+from app.core.models import RefreshSession
 from test_auth import client, login, issue
 
 def headers(result):
@@ -118,8 +118,8 @@ def test_upload_limit(client):
 # import pytest
 # from PIL import Image
 # from sqlalchemy.orm import Session
-# from app.auth import digest
-# from app.models import RefreshSession
+# from app.identity.auth import digest
+# from app.core.models import RefreshSession
 # from test_auth import client, login, issue
 
 # def headers(result):

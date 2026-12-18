@@ -2,7 +2,7 @@
 import json
 import httpx
 import pytest
-from app.providers.mesomb import (
+from app.payments.providers.mesomb import (
     Credentials, MeSombClient, ReconciliationRequired, payment_state,
     validate_transaction,
 )

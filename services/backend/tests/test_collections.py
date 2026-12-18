@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
 from app.main import create_app
-from app.models import Base, User, Collection, Activity
+from app.core.models import Base, User, Collection, Activity
 
 @pytest.fixture
 def client(tmp_path):

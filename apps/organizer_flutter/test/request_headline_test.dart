@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/money_requests.dart';
-import 'package:sendoh_organizer/person_payments.dart';
+import 'package:sendoh_organizer/features/people/money_requests.dart';
+import 'package:sendoh_organizer/features/people/person_payments.dart';
 
 Map<String, dynamic> request(String direction, String status,
         {String? phase}) =>

@@ -6,7 +6,7 @@ Alain received the money until delivery is verified.
 """
 from sqlalchemy import select, func
 
-from app.models import Notification
+from app.core.models import Notification
 from test_collections import headers
 from test_mesomb_lifecycle import client  # noqa: F401
 from test_person_orders import prepared, quote, accept  # noqa: F401

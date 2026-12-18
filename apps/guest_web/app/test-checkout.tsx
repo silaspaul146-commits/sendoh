@@ -1,14 +1,14 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {guestRequest} from './guest-identity';
-import {PaymentLogo,Row,Icon} from './components';
+import {PaymentLogo,Row,Icon,Avatar} from './components';
 import {useT} from './lang';
 import {SANDBOX_PAYER,paymentsLive} from './sandbox';
 import {FIRST_POLL_DELAY,nextPollDelay,SLOW_CONFIRMATION_SECONDS,personalContribution,pendingCopy,byRound,type ContributionSummary,type Phase} from './c/[token]/contribution-state';
 
 type Payment={id:string;round?:number;reference:string;amount:number;method:'MTN'|'ORANGE';status:'PENDING'|'SUCCEEDED'|'FAILED'|'REFUNDED';phase?:Phase;payer_masked?:string|null;mode:string;created_at:number;updated_at:number};
 /** The backend's review terms: nothing is created or charged by a quote. */
-type Quote={credited_to:{name:string;collection:string;organizer:string};method:'MTN'|'ORANGE';payer_masked:string;contribution:number;payer_fees:number;total:number;fees_from:string};
+type Quote={credited_to:{name:string;collection:string;organizer:string};method:'MTN'|'ORANGE';payer_masked:string;contribution:number;payer_fees:number;total:number;fees_from:string;fees?:{mobile_money:number;sendoh:number}};
 type Stage='amount'|'review'|'pay'|'result'|'receipt'|'history';
 type Draft={action:'payment-create';token:string;amount:number;method:'MTN'|'ORANGE';payer_phone:string;request_key:string;id?:string};
 export default function ProviderCheckout({token,name,collection,round,expected,start,onBack}:{token:string;name:string;collection:string;round?:number;expected:number|null;start?:'history';onBack:()=>void}) {
@@ -153,7 +153,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
  return <>
   <header className="screen-header"><h1 ref={heading} tabIndex={-1}>{title}</h1><span className="badge">{t('Sandbox')}</span></header>
   <div className="screen-content">
-   <div className="contribution-context"><span className="avatar" aria-hidden="true">{name.slice(0,1).toUpperCase()}</span><p><strong>{collection}</strong>{round?<> · {t('Round {round}',{round})}</>:null}<br/>{t('Contributing as {name}',{name})}</p></div>
+   <div className="contribution-context"><Avatar name={name}/><p><strong>{collection}</strong>{round?<> · {t('Round {round}',{round})}</>:null}<br/>{t('Contributing as {name}',{name})}</p></div>
    {busy&&<p role="status">{t('Checking your contribution…')}</p>}
    {error&&<p className="error" role="alert">{error}</p>}
    {!ready&&!busy&&<button className="button" onClick={()=>void restore()}>{t('Reconnect')}</button>}
@@ -168,15 +168,13 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    </>}
    {stage==='review'&&<>
     {quote?<>
-     <div className="review-amount">{money(quote.total)}</div>
+     <p className="for-line">{t('For {organizer}',{organizer:quote.credited_to.organizer})}</p>
      <div className="summary">
-      <Row label={t('Credited to')}>{quote.credited_to.name} · {quote.credited_to.collection}</Row>
-      <Row label={t('Organizer')}>{quote.credited_to.organizer}</Row>
-      <Row label={t('Pay with')}>{methodName(quote.method)} {quote.payer_masked}</Row>
-      <Row label={t('Contribution')}>{money(quote.contribution)}</Row>
-      <Row label={t('Fees')}>{money(quote.payer_fees)}</Row>
-      <Row label={t('Total to approve')} strong>{money(quote.total)}</Row>
+      <Row label={t('Your share')}>{money(quote.contribution)}</Row>
+      {quote.fees?<><Row label={t('Mobile Money fee')}>{money(quote.fees.mobile_money)}</Row><Row label={t('Sendoh fee')}>{money(quote.fees.sendoh)}</Row></>:<Row label={t('Fees')}>{money(quote.payer_fees)}</Row>}
      </div>
+     <div className="approve-total"><span>{t('Total to approve')}</span><strong aria-live="polite">{money(quote.total)}</strong></div>
+     <div className="pay-with"><PaymentLogo method={quote.method}/><span>{methodName(quote.method)} {quote.payer_masked}</span></div>
      {quote.fees_from==='COLLECTION_PROCEEDS'&&<p className="helper">{t('MeSomb’s processing fee is taken from the collection, not added to your total.')}</p>}
     </>:<p role="status">{t('Getting your payment details…')}</p>}
     <button className="button" disabled={busy||!ready||!quote} onClick={submit}>{locked?t('Recover this contribution'):quote?t('Approve {amount}',{amount:money(quote.total)}):t('Approve')}</button>
@@ -191,10 +189,11 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
     <button className="button" disabled={busy} onClick={()=>void run(async()=>present(await guestRequest({action:'payment-refresh',id:payment.id})))}>{t('Check status')}</button>
    </>}
    {stage==='result'&&payment&&<>
-    <div className="center"><Icon name={payment.status==='SUCCEEDED'?'check':'info'} size={48}/><h2>{t(payment.status==='SUCCEEDED'?'Contribution confirmed':payment.status==='REFUNDED'?'Contribution refunded':'Payment unsuccessful')}</h2><p>{money(payment.amount)}</p>{payment.status==='SUCCEEDED'&&standing&&<p><strong>{standing}</strong></p>}</div>
+    <div className="center"><Icon name={payment.status==='SUCCEEDED'?'check':'info'} size={48}/><h2>{t(payment.status==='SUCCEEDED'?'Paid. Thank you!':payment.status==='REFUNDED'?'Contribution refunded':'Payment unsuccessful')}</h2><p>{money(payment.amount)}</p>{payment.status==='SUCCEEDED'&&standing&&<p><strong>{standing}</strong></p>}</div>
     <p>{t(payment.status==='SUCCEEDED'?'Your contribution is recorded in the collection.':payment.status==='REFUNDED'?'This contribution no longer counts toward the collection.':'This attempt has not increased the collection total.')}</p>
     {payment.status==='SUCCEEDED'?<button className="button" disabled={busy} onClick={()=>void detail(payment.id,true)}>{t('View receipt')}</button>:<button className="button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
     {payment.status==='SUCCEEDED'&&<button className="text-button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
+    {payment.status==='SUCCEEDED'&&<div className="start-own"><Icon name="people"/><p>{t('Collecting money for something? Start your own collection.')}</p><a className="text-button" href="/#app">{t('Start')}</a></div>}
    </>}
    {stage==='receipt'&&payment&&<>
     <h2>{money(payment.amount)}</h2>
@@ -206,7 +205,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
     {!rows.length&&<p>{t('No contributions yet.')}</p>}
     {byRound(rows).map(g=><div className="round-group" key={g.round}>
      {round&&<h3>{t('Round {round}',{round:g.round})}</h3>}
-     {g.items.map(p=><button className="button secondary" key={p.id} disabled={busy} onClick={()=>void detail(p.id,p.status==='SUCCEEDED')}>{money(p.amount)} · {t({PENDING:'Confirming',SUCCEEDED:'Confirmed',FAILED:'Unsuccessful',REFUNDED:'Refunded'}[p.status])} · {methodName(p.method)}</button>)}
+     {g.items.map(p=><button className="button secondary" key={p.id} disabled={busy} onClick={()=>void detail(p.id,p.status==='SUCCEEDED')}>{money(p.amount)} · {t({PENDING:'Confirming',SUCCEEDED:'Confirmed',FAILED:'Didn’t go through',REFUNDED:'Refunded'}[p.status])} · {methodName(p.method)}</button>)}
     </div>)}
     {cursor&&<button className="text-button" disabled={busy} onClick={()=>void history(true)}>{t('Load older contributions')}</button>}
     {locked&&!payment&&<button className="button" disabled={busy} onClick={()=>setStage('review')}>{t('Recover saved contribution')}</button>}

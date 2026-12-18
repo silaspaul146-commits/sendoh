@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/coordination.dart';
-import 'package:sendoh_organizer/design.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/features/collections/coordination.dart';
+import 'package:sendoh_organizer/design/design.dart';
 import 'package:sendoh_organizer/main.dart';
 
 class ReminderApi extends SendohApi {
@@ -89,11 +89,11 @@ void main() {
         theme: sendohTheme(),
         home: CollectionDetail(data: api.collection(), api: api)));
     await tester.pumpAndSettle();
-    expect(find.text('0 paid · 1 outstanding'), findsOneWidget);
+    expect(find.text('0 of 1 paid · 1 left'), findsOneWidget);
     await tester.scrollUntilVisible(
-        find.text('Remind outstanding members'), 200,
+        find.text('Remind 1 person'), 200,
         scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Remind outstanding members'));
+    await tester.tap(find.text('Remind 1 person'));
     await tester.pumpAndSettle();
     expect(find.text('Remind 1 person?'), findsOneWidget);
     expect(api.reminders, 0);
@@ -119,7 +119,7 @@ void main() {
         findsOneWidget);
     expect(
         find.descendant(
-            of: find.byType(BottomSheet), matching: find.text('Unpaid')),
+            of: find.byType(BottomSheet), matching: find.text('Not yet')),
         findsNothing);
     expect(find.text('No contributions recorded yet.'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -131,9 +131,9 @@ void main() {
         home: CollectionDetail(data: api.collection(), api: api)));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-        find.text('Remind outstanding members'), 200,
+        find.text('Remind 1 person'), 200,
         scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Remind outstanding members'));
+    await tester.tap(find.text('Remind 1 person'));
     await tester.pumpAndSettle();
     expect(api.reminders, 0);
     expect(find.text('Send reminders'), findsNothing);

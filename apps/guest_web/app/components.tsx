@@ -23,6 +23,18 @@ export function SiteFooter(){
  const {t}=useT();
  return <footer className="site-footer"><a href="/">{t('About Sendoh')}</a><span>·</span><a href="/support">{t('Help')}</a><span>·</span><a href="/privacy">{t('Privacy')}</a><span>·</span><a href="/terms">{t('Terms')}</a></footer>;
 }
+/** Up to two initials, "Nadia Mbarga" → "NM". Empty when a name has no letters (a phone number). */
+export function initialsOf(name?:string|null){
+ const words=(name??'').trim().split(/\s+/).map(w=>w.replace(/^[^\p{L}]+/u,'')).filter(Boolean);
+ if(!words.length) return '';
+ const picked=words.length===1?[words[0]]:[words[0],words[words.length-1]];
+ return picked.map(w=>Array.from(w)[0].toUpperCase()).join('');
+}
+/** A person without a photo: their initials, or a person outline when there is no usable name. */
+export function Avatar({name}:{name?:string|null}){
+ const letters=initialsOf(name);
+ return <span className="avatar" aria-hidden="true">{letters||<Icon name="person"/>}</span>;
+}
 export function CollectionIcon(){return <span className="collection-icon"><Icon name="people"/></span>}
 /** English formatting; screens use money from useT() for the reader's language. */
 export const money=(n:number)=>`${new Intl.NumberFormat('en').format(n)} FCFA`;

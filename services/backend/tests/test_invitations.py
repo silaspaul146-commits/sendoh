@@ -3,7 +3,7 @@ import uuid
 import pytest
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-from app.models import Participant, User, PhoneIdentity, Activity, InvitationRate
+from app.core.models import Participant, User, PhoneIdentity, Activity, InvitationRate
 from test_collections import client, headers
 
 

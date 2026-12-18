@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/person_payments.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/features/people/person_payments.dart';
 
 class PersonApi extends SendohApi {
   PersonApi() : super('https://example.invalid', 'session');
@@ -100,21 +100,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Review keeps total visible and discloses fee breakdown',
+  testWidgets('Review lists every fee and the total to approve',
       (tester) async {
     await open(tester, PersonApi());
-    expect(find.text('Fees'), findsOneWidget);
-    expect(find.text('179 FCFA'), findsOneWidget);
-    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('Total to approve'), findsOneWidget);
     expect(find.text('5,179 FCFA'), findsOneWidget);
-    expect(find.text('Processing fee'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Fee breakdown'), 100,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Fee breakdown'));
-    await tester.pumpAndSettle();
-    expect(find.text('Processing fee'), findsOneWidget);
+    expect(find.text('Mobile Money fee'), findsOneWidget);
     expect(find.text('104 FCFA'), findsOneWidget);
+    expect(find.text('Sendoh fee'), findsOneWidget);
     expect(find.text('75 FCFA'), findsOneWidget);
+    expect(find.text('Fee breakdown'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets('Delivery details never offer a receipt before confirmation',
@@ -225,7 +220,7 @@ void main() {
     final api = PersonApi();
     await open(tester, api);
     expect(find.text('For Saturday dinner'), findsOneWidget);
-    expect(find.text('Alice receives on'), findsOneWidget);
+    expect(find.text('Paid to'), findsOneWidget);
     expect(find.text('MTN MoMo ••• 123'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Pay 5,179 FCFA'), 200,
         scrollable: find.byType(Scrollable).first);

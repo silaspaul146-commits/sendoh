@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from app.main import create_app
-from app.models import Base, OtpChallenge, AuthSession
+from app.core.models import Base, OtpChallenge, AuthSession
 
 PHONE = '+237670123456'
 
@@ -74,7 +74,7 @@ def test_expired_code_and_session(client):
     assert client.post('/api/v1/auth/verify', json=payload).status_code == 400
     result = client.post('/api/v1/auth/verify', json=issue(client, '+237690123456')).json()
     with Session(client.app.state.engine) as db:
-        from app.auth import digest
+        from app.identity.auth import digest
         db.get(AuthSession, digest(result['access_token'])).expires_at = 0
         db.commit()
     assert client.get('/api/v1/me', headers={'Authorization':'Bearer '+result['access_token']}).status_code == 401

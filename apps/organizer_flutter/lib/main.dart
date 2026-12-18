@@ -1,31 +1,31 @@
-import 'i18n.dart';
-import 'person_payments.dart';
-import 'home.dart';
-import 'coordination.dart';
+import 'package:sendoh_organizer/core/i18n.dart';
+import 'package:sendoh_organizer/features/people/person_payments.dart';
+import 'package:sendoh_organizer/features/home/home.dart';
+import 'package:sendoh_organizer/features/collections/coordination.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:async';
-import 'dart:convert';
-import 'session_store.dart';
-import 'device_lock.dart';
-import 'profile_edit.dart';
+import 'package:sendoh_organizer/core/session_store.dart';
+import 'package:sendoh_organizer/core/device_lock.dart';
+import 'package:sendoh_organizer/features/onboarding/profile_edit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'api.dart';
-import 'config.dart';
-import 'onboarding.dart';
-import 'create_collection.dart';
-import 'design.dart';
-import 'invitations.dart';
-import 'notifications.dart';
-import 'contribution_checkout.dart';
-import 'push_service.dart';
-import 'money_requests.dart';
-import 'settlement.dart';
-import 'near2pay.dart';
-import 'account.dart';
-import 'settings_ui.dart';
-import 'activity_ui.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/core/config.dart';
+import 'package:sendoh_organizer/features/onboarding/onboarding.dart';
+import 'package:sendoh_organizer/features/collections/create_collection.dart';
+import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/features/collections/invitations.dart';
+import 'package:sendoh_organizer/features/home/notifications.dart';
+import 'package:sendoh_organizer/features/collections/contribution_checkout.dart';
+import 'package:sendoh_organizer/core/push_service.dart';
+import 'package:sendoh_organizer/features/people/money_requests.dart';
+import 'package:sendoh_organizer/features/collections/settlement.dart';
+import 'package:sendoh_organizer/features/people/near2pay.dart';
+import 'package:sendoh_organizer/features/account/account.dart';
+import 'package:sendoh_organizer/design/settings_ui.dart';
+import 'package:sendoh_organizer/features/home/activity_ui.dart';
 
 final apiProvider =
     Provider<SendohApi>((ref) => throw StateError(t('Session required')));
@@ -519,7 +519,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                           child: Text(t('Couldn’t load collections. Retry')));
                     }
                     if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const SkeletonRows();
                     }
                     if (snapshot.data!.isEmpty) {
                       return Text(t('Your collections will appear here.'));
@@ -549,12 +549,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                   }),
             ]),
       );
-  Widget accountAvatar(double radius) => account['avatar'] == null
-      ? PersonAvatar(displayName, radius: radius)
-      : CircleAvatar(
-          radius: radius,
-          backgroundImage:
-              MemoryImage(base64Decode(account['avatar'] as String)));
+  Widget accountAvatar(double radius) => PersonAvatar(displayName,
+      radius: radius, photo: account['avatar'] as String?);
   Future<void> signOut() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -628,8 +624,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           ]),
           const SizedBox(height: 20),
           TextButton(
-              style: TextButton.styleFrom(
-                  foregroundColor: SendohColors.secondary),
+              style:
+                  TextButton.styleFrom(foregroundColor: SendohColors.secondary),
               onPressed: signOut,
               child: Text(t('Sign out'))),
         ]);
@@ -907,6 +903,56 @@ class _CollectionDetailState extends State<CollectionDetail> {
         builder: (_) => CashRecordsScreen(api: widget.api, data: data)));
     if (mounted && saved == true) {
       await refresh();
+    }
+  }
+
+  /// The group lives on WhatsApp: one tap opens it with the link ready to send.
+  Future<void> shareOnWhatsApp() async {
+    final url = data['share_url'] as String;
+    final each = data['expected_amount'] as num?;
+    final message = each == null
+        ? t('{name}: give what you can here {url}',
+            {'name': data['name'], 'url': url})
+        : t('{name}: your share is {amount}. Pay here {url}',
+            {'name': data['name'], 'amount': money(each.toInt()), 'url': url});
+    final uri =
+        Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw StateError('no app');
+      }
+    } catch (_) {
+      if (mounted) copyCollectionLink(context, url);
+    }
+  }
+
+  /// Members see names and who has paid; amounts stay private.
+  Future<void> setMembersSeeStatus(bool enabled) async {
+    if (busy) {
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.api.request(
+          '/collections/${data['id']}/members-see-status',
+          body: {'enabled': enabled});
+      if (mounted) {
+        setState(() => data = {
+              ...data,
+              'members_see_status': result['members_see_status'] == true
+            });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => error = '$e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
     }
   }
 
@@ -1188,6 +1234,12 @@ class _CollectionDetailState extends State<CollectionDetail> {
         .where((p) => ['Unpaid', 'Partial'].contains(
             collectionMemberPaymentStatus(Map<String, dynamic>.from(p))))
         .length;
+    final confirmingCount = people
+        .where((p) =>
+            collectionMemberPaymentStatus(Map<String, dynamic>.from(p)) ==
+            'Pending')
+        .length;
+    final anyAmount = data['mode'] == 'ANY_AMOUNT';
     return Scaffold(
         appBar: AppBar(title: Text(data['name']), actions: [
           if (data['status'] == 'ACTIVE')
@@ -1213,10 +1265,20 @@ class _CollectionDetailState extends State<CollectionDetail> {
                       onNextRound: busy ? null : startNextRound),
                   const SizedBox(height: 16),
                   Text(
-                      t('{paidCount} paid · {outstandingCount} outstanding', {
-                        'paidCount': paidCount,
-                        'outstandingCount': outstandingCount
-                      }),
+                      anyAmount
+                          ? (paidCount == 1
+                              ? t('1 person has given')
+                              : t('{count} people have given',
+                                  {'count': paidCount}))
+                          : people.isEmpty
+                              ? t('No one has joined yet')
+                              : t('{paid} of {total} paid · {left} left', {
+                                  'paid': paidCount,
+                                  'total': paidCount +
+                                      outstandingCount +
+                                      confirmingCount,
+                                  'left': outstandingCount + confirmingCount,
+                                }),
                       style: SendohTextStyles.bodyMedium),
                   const SizedBox(height: 12),
                   Row(children: [
@@ -1278,6 +1340,18 @@ class _CollectionDetailState extends State<CollectionDetail> {
                                               color: SendohColors.teal))))))
                           .toList()),
                   const SizedBox(height: 18),
+                  if (tab == 1 && data['status'] == 'ACTIVE') ...[
+                    SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: data['members_see_status'] == true,
+                        onChanged: busy ? null : setMembersSeeStatus,
+                        title: Text(t('Members see who has paid'),
+                            style: const TextStyle(fontSize: 14)),
+                        subtitle: Text(
+                            t('Names and paid or not yet. Amounts stay private.'),
+                            style: const TextStyle(fontSize: 12))),
+                    const SizedBox(height: 8),
+                  ],
                   if (tab == 0) ...[
                     if ((data['description'] as String).isNotEmpty) ...[
                       Text(data['description'],
@@ -1301,6 +1375,11 @@ class _CollectionDetailState extends State<CollectionDetail> {
                               ? null
                               : () => openPayments(contribute: true),
                           child: Text(t('Contribute'))),
+                  ] else if (people.isEmpty) ...[
+                    EmptyState(
+                        title: t('No one here yet'),
+                        message: t(
+                            'Share the link and people will appear here as they join.')),
                   ] else ...[
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
@@ -1315,7 +1394,7 @@ class _CollectionDetailState extends State<CollectionDetail> {
                                 .map((v) => Padding(
                                     padding: const EdgeInsets.only(right: 8),
                                     child: ChoiceChip(
-                                        label: Text(t(v),
+                                        label: Text(t(statusLabel(v)),
                                             style:
                                                 const TextStyle(fontSize: 12)),
                                         selected: filter == v,
@@ -1348,17 +1427,19 @@ class _CollectionDetailState extends State<CollectionDetail> {
                   ],
                   if (tab == 1 && data['status'] == 'ACTIVE') ...[
                     const SizedBox(height: 20),
-                    if (outstandingCount > 0)
-                      FilledButton(
-                          onPressed: busy ? null : remindMembers,
-                          child: Text(t('Remind outstanding members'))),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
+                    FilledButton.icon(
+                        icon: const Icon(Icons.chat_outlined),
                         onPressed: data['share_url'] == null
                             ? null
-                            : () =>
-                                copyCollectionLink(context, data['share_url']),
-                        child: Text(t('Copy collection link'))),
+                            : () => shareOnWhatsApp(),
+                        label: Text(t('Share on WhatsApp'))),
+                    if (!anyAmount && outstandingCount > 0)
+                      TextButton(
+                          onPressed: busy ? null : remindMembers,
+                          child: Text(outstandingCount == 1
+                              ? t('Remind 1 person')
+                              : t('Remind {count} people',
+                                  {'count': outstandingCount}))),
                   ],
                   if (error != null)
                     Text(error!,

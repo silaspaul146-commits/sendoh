@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/design.dart';
-import 'package:sendoh_organizer/settlement.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/features/collections/settlement.dart';
 
 class SettlementApi extends SendohApi {
   SettlementApi() : super('https://example.invalid', 'session');
@@ -66,6 +66,7 @@ class SettlementApi extends SendohApi {
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  pricedTests();
 
   testWidgets('Review leads with what reaches the phone, then sends once',
       (tester) async {
@@ -104,7 +105,7 @@ void main() {
     expect(
         find.text('Collection closed · no new contributions'), findsOneWidget);
     expect(find.text('Payout sending'), findsOneWidget);
-    expect(find.text('Number ending in 123'), findsOneWidget);
+    expect(find.text('MTN MoMo ••• 123'), findsOneWidget);
     // No second Send while the payout is unresolved.
     expect(find.text('Close and send'), findsNothing);
     expect(api.posts.where((p) => p.endsWith('/settlement')).length, 1);
@@ -210,5 +211,49 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Sending to Aïcha'), findsOneWidget);
+  });
+}
+
+/// A collection priced with the 2026-12 model: only the payout fee is left.
+class PricedSettlementApi extends SettlementApi {
+  @override
+  Map<String, dynamic> overview() => {
+        ...super.overview(),
+        'raised': {
+          'mobile_money': 202040,
+          'cash': 0,
+          'total': 202040,
+          'target': 202040,
+          'target_reached': true,
+          'pending_count': 0
+        },
+        'quote': {
+          'mobile_money': 202040,
+          'payout_provider_fee': 2021,
+          'payout_sendoh_fee': 0,
+          'fees_total': 2021,
+          'payout_amount': 200019,
+          'cash': 0,
+          'pricing_version': '2026-12-v1'
+        },
+      };
+}
+
+void pricedTests() {
+  testWidgets('Priced collection: only the payout fee, organizer made whole',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(MaterialApp(
+        theme: sendohTheme(),
+        home: SettlementScreen(
+            api: PricedSettlementApi(),
+            collectionId: 'c1',
+            collectionName: 'Kribi trip')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('200,019 FCFA'), findsWidgets);
+    expect(find.text('Mobile Money fee for sending'), findsOneWidget);
+    expect(find.text('− 2,021 FCFA'), findsOneWidget);
+    expect(find.text('Sendoh settlement fee'), findsNothing);
   });
 }
