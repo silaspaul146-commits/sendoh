@@ -674,6 +674,7 @@ class _Label extends StatelessWidget {
 class _AmountField extends StatelessWidget {
   const _AmountField(
       {required this.controller, required this.onChanged, this.required = false});
+  // Optional amounts show no placeholder number; "0" reads like a value.
   final TextEditingController controller;
   final VoidCallback onChanged;
   final bool required;
@@ -690,7 +691,8 @@ class _AmountField extends StatelessWidget {
           fontSize: 22,
           fontWeight: FontWeight.w600,
           fontFeatures: [FontFeature.tabularFigures()]),
-      decoration: const InputDecoration(hintText: '0', suffixText: 'FCFA'),
+      decoration: InputDecoration(
+          hintText: required ? '0' : null, suffixText: 'FCFA'),
       validator: (v) {
         final n = int.tryParse((v ?? '').trim());
         if ((v ?? '').trim().isEmpty) return required ? t('Enter an amount') : null;

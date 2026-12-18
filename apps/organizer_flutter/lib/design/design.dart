@@ -336,8 +336,12 @@ class SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
+      // Label on the left, amount against the right edge, both wrap if long.
+      child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+        Flexible(
             child: Text(label,
                 style: TextStyle(
                     fontSize: 13,

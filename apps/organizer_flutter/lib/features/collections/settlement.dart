@@ -512,10 +512,12 @@ class _SettlementScreenState extends State<SettlementScreen> {
         const Divider(),
         // The arithmetic, from the backend's accounting records and fee quote.
         SummaryRow(t('Group total'), coordinationMoney(raised['total'])),
-        SummaryRow(
-            t('Cash already with you'), coordinationMoney(raised['cash'])),
-        Text(t('Not sent again. No fee on cash.'),
-            style: SendohTextStyles.caption),
+        if (((raised['cash'] as num?) ?? 0) > 0) ...[
+          SummaryRow(
+              t('Cash already with you'), coordinationMoney(raised['cash'])),
+          Text(t('Not sent again. No fee on cash.'),
+              style: SendohTextStyles.caption),
+        ],
         SummaryRow(t('Confirmed Mobile Money'),
             coordinationMoney(quote['mobile_money'])),
         if (quote.containsKey('payout_provider_fee'))
@@ -623,37 +625,6 @@ class _SettlementScreenState extends State<SettlementScreen> {
         Map<String, dynamic>.from((s['amounts'] as Map?) ?? const {});
     final delivered = state == 'DELIVERED';
     return [
-      // Two separate events: the collection closed; the payout delivered.
-      SurfaceCard(
-          child: Column(children: [
-        Row(children: [
-          const Icon(Icons.check_circle, color: SendohColors.teal, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text(
-                  s['round'] != null && overview?['recurring'] == true
-                      ? t('Round {round} closed · no new contributions',
-                          {'round': s['round']})
-                      : t('Collection closed · no new contributions'),
-                  style: SendohTextStyles.bodyMedium)),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Icon(delivered ? Icons.check_circle : Icons.schedule,
-              color: delivered ? SendohColors.teal : SendohColors.secondary,
-              size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text(
-                  delivered
-                      ? t('Payout delivered')
-                      : state == 'REVIEW'
-                          ? t('Payout needs attention')
-                          : t('Payout sending'),
-                  style: SendohTextStyles.bodyMedium)),
-        ]),
-      ])),
-      const SizedBox(height: 20),
       // One focal point: where the money is going and how much.
       Semantics(
         liveRegion: true,
@@ -702,6 +673,37 @@ class _SettlementScreenState extends State<SettlementScreen> {
         ),
       ),
       const SizedBox(height: 16),
+      // Two separate events: the collection closed; the payout delivered.
+      SurfaceCard(
+          child: Column(children: [
+        Row(children: [
+          const Icon(Icons.check_circle, color: SendohColors.teal, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(
+                  s['round'] != null && overview?['recurring'] == true
+                      ? t('Round {round} closed · no new contributions',
+                          {'round': s['round']})
+                      : t('Collection closed · no new contributions'),
+                  style: SendohTextStyles.bodyMedium)),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Icon(delivered ? Icons.check_circle : Icons.schedule,
+              color: delivered ? SendohColors.teal : SendohColors.secondary,
+              size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(
+                  delivered
+                      ? t('Payout delivered')
+                      : state == 'REVIEW'
+                          ? t('Payout needs attention')
+                          : t('Payout sending'),
+                  style: SendohTextStyles.bodyMedium)),
+        ]),
+      ])),
+      const SizedBox(height: 16),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(delivered ? Icons.check_circle_outline : Icons.schedule,
             size: 20, color: SendohColors.secondary),
@@ -715,8 +717,9 @@ class _SettlementScreenState extends State<SettlementScreen> {
             coordinationMoney(amounts['raised_total'] ??
                 ((amounts['mobile_money'] as num? ?? 0) +
                     (amounts['cash'] as num? ?? 0)))),
-        SummaryRow(t('Cash already with organizer'),
-            coordinationMoney(amounts['cash'])),
+        if (((amounts['cash'] as num?) ?? 0) > 0)
+          SummaryRow(t('Cash already with organizer'),
+              coordinationMoney(amounts['cash'])),
         SummaryRow(t('Confirmed Mobile Money'),
             coordinationMoney(amounts['mobile_money'])),
         SummaryRow(t('Fees'), '− ${coordinationMoney(amounts['fees_total'])}'),
