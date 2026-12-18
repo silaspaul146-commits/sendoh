@@ -8,6 +8,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import create_engine, select, text, event
 from sqlalchemy.orm import sessionmaker
 from app.payments.payout_probe import router as payout_probe_router
+from app.payments.pricing_api import router as pricing_router
 from app.core.models import User, Collection, Activity, AuthSession
 from app.identity.auth import router, profile
 from app.core.schemas import CollectionInput
@@ -164,6 +165,7 @@ def create_app(database_url=None):
     app.include_router(notification_router(database, actor, bearer, settings, sender is not None))
     app.include_router(payment_router(database, actor, settings))
     app.include_router(people_router(database, actor))
+    app.include_router(pricing_router())
     app.include_router(receiving_router(database, actor, mesomb_config))
     app.include_router(person_orders_router(database, actor, mesomb_config))
     app.include_router(person_execution_router(database, actor, sessions, mesomb_config))

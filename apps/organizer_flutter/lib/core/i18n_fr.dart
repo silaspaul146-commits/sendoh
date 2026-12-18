@@ -1328,4 +1328,6 @@ const Map<String, String> frenchStrings = {
       'Ce paiement a été annulé ou a expiré. Recommencez, s’il vous plaît.',
   'Sendoh is taking longer than usual. Please try again. If you asked for a code, wait a minute before asking again.':
       'Sendoh met plus de temps que d’habitude. Réessayez. Si vous avez demandé un code, attendez une minute avant d’en redemander un.',
+  'Something changed while this was being created. Please start again.':
+      'Quelque chose a changé pendant la création. Recommencez, s’il vous plaît.',
 };

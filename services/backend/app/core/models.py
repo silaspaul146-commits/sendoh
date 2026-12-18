@@ -44,6 +44,9 @@ class Collection(Base):
     round: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
     # Who receives this round's payout (a joined member). None: the organizer.
     beneficiary_participant_id: Mapped[str | None] = mapped_column(String(36))
+    # The pricing table version this collection was created with (app.payments.pricing).
+    # None: created before pricing existed; treated as the first version.
+    pricing: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 class Participant(Base):

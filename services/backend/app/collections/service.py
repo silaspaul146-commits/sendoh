@@ -2,6 +2,7 @@ import hashlib, json, secrets, time
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from app.core.models import Collection, Participant, Activity, Idempotency, User, TestPayment
+from app.payments import pricing
 
 class Conflict(Exception): pass
 
@@ -48,6 +49,7 @@ def serialize(db, collection, web_url, public=False):
     result['totals'] = collection_totals(db, collection)
     result['recurring'] = bool(collection.recurring)
     result['round'] = collection.round
+    result['pricing'] = pricing.for_collection(collection.pricing).snapshot()
     result['test_collected_amount'] = int(db.scalar(select(func.coalesce(func.sum(TestPayment.amount), 0)).where(TestPayment.collection_id == collection.id, TestPayment.status == 'SUCCEEDED')))
     if public:
         organizer = db.get(User, collection.organizer_id)
@@ -65,7 +67,7 @@ def create_collection(db, actor, key, data, web_url):
     def existing():
         record = db.scalar(select(Idempotency).where(Idempotency.actor_id == actor, Idempotency.key == key))
         if record:
-            if record.fingerprint != fingerprint: raise Conflict('Idempotency key already used with different input')
+            if record.fingerprint != fingerprint: raise Conflict('Something changed while this was being created. Please start again.')
             return record.response
     cached = existing()
     if cached is not None: return cached
@@ -79,7 +81,8 @@ def create_collection(db, actor, key, data, web_url):
         if cached is not None: return cached
         raise
     collection = Collection(organizer_id=actor, public_token=secrets.token_urlsafe(24),
-        **data.model_dump(exclude={'participants', 'publish'}), status='ACTIVE' if data.publish else 'DRAFT')
+        **data.model_dump(exclude={'participants', 'publish'}), status='ACTIVE' if data.publish else 'DRAFT',
+        pricing=pricing.CURRENT.snapshot())
     db.add(collection)
     db.flush()
     for participant in data.participants:
