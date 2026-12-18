@@ -20,7 +20,11 @@ class ActivityItem {
       this.subtitle,
       this.amount,
       this.inProgress = false,
+      this.person,
       this.data = const {}});
+
+  /// The other person, for their initials or photo; null for collections.
+  final String? person;
   final ActivityKind kind;
   final String title;
   final String? subtitle;
@@ -54,6 +58,7 @@ List<ActivityItem> personItems(List<dynamic> raw) => [
           final phase = item['phase'] as String?;
           return ActivityItem(
               kind: ActivityKind.person,
+              person: other,
               title: sent
                   ? t('Payment to {name}', {'name': other})
                   : t('Payment from {name}', {'name': other}),
@@ -132,8 +137,8 @@ String dayHeading(DateTime at, DateTime now) {
 /// Newest first, grouped under day headings.
 List<(String, List<ActivityItem>)> byDay(
     List<ActivityItem> items, DateTime now) {
-  final sorted = [...items]..sort((a, b) =>
-      (b.at ?? DateTime(0)).compareTo(a.at ?? DateTime(0)));
+  final sorted = [...items]
+    ..sort((a, b) => (b.at ?? DateTime(0)).compareTo(a.at ?? DateTime(0)));
   final groups = <(String, List<ActivityItem>)>[];
   for (final item in sorted) {
     final heading = item.at == null ? t('Earlier') : dayHeading(item.at!, now);
@@ -156,12 +161,13 @@ class ActivityRow extends StatelessWidget {
       child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
           child: Row(children: [
-            Icon(
-                item.kind == ActivityKind.person
-                    ? Icons.person_outline
-                    : Icons.groups_outlined,
-                size: 28,
-                color: SendohColors.ink),
+            item.kind == ActivityKind.person
+                ? PersonAvatar(item.person, radius: 20)
+                : const CircleAvatar(
+                    radius: 20,
+                    backgroundColor: SendohColors.tealSoft,
+                    child: Icon(Icons.groups_outlined,
+                        size: 22, color: SendohColors.teal)),
             const SizedBox(width: 16),
             Expanded(
                 child: Column(
@@ -296,8 +302,8 @@ class _ActivityViewState extends ConsumerState<ActivityView> {
       builder: (context, snapshot) {
         final all = snapshot.data ?? const <ActivityItem>[];
         final moving = all.where((i) => i.inProgress).toList();
-        final history = byDay(
-            all.where((i) => !i.inProgress).toList(), DateTime.now());
+        final history =
+            byDay(all.where((i) => !i.inProgress).toList(), DateTime.now());
         return RefreshIndicator(
             onRefresh: () async {
               onUpdate();

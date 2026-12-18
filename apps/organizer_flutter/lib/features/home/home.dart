@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:sendoh_organizer/features/collections/coordination.dart';
 import 'package:sendoh_organizer/design/design.dart';
 import 'package:sendoh_organizer/features/people/people_flows.dart';
-import 'package:sendoh_organizer/features/collections/settlement.dart' show previousRoundLine;
+import 'package:sendoh_organizer/features/collections/settlement.dart'
+    show previousRoundLine;
 
 /// Presentation only. Shell retains fetching, identity and navigation ownership.
 class CoordinationHome extends StatefulWidget {
@@ -116,6 +117,10 @@ class _CoordinationHomeState extends State<CoordinationHome> {
               isRequest ? pending.first : invitations.first,
             );
             final total = pending.length + invitations.length;
+            final Map? from =
+                isRequest ? item['requester'] : item['collection'];
+            final fromName =
+                from?[isRequest ? 'name' : 'organizer_name']?.toString();
             return Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 8),
               child: Column(
@@ -124,12 +129,10 @@ class _CoordinationHomeState extends State<CoordinationHome> {
                   _SectionTitle(title: t('Needs your attention'), count: total),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(
-                      backgroundColor: SendohColors.tealSoft,
-                      child: Icon(
-                        Icons.notifications_outlined,
-                        color: SendohColors.teal,
-                      ),
+                    // Who it's from, not a generic bell.
+                    leading: PersonAvatar(
+                      fromName,
+                      radius: 20,
                     ),
                     title: Text(
                       isRequest
@@ -386,7 +389,7 @@ class MonthSummaryCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF0B5D4F),
+                color: SendohColors.teal,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -426,7 +429,7 @@ class MonthSummaryCard extends StatelessWidget {
                                           : t('Across {groups} collections',
                                               {'groups': groups}),
                           style: const TextStyle(
-                              color: Color(0xFFCFE3DE), fontSize: 13),
+                              color: SendohColors.tealSoft, fontSize: 13),
                         ),
                       ],
                     ),
@@ -628,7 +631,7 @@ class HomeCollectionCard extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F0EC),
+                        color: SendohColors.tealSoft,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(Icons.groups_outlined,
@@ -646,7 +649,7 @@ class HomeCollectionCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE8F0EC),
+                              color: SendohColors.tealSoft,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child:
@@ -683,7 +686,8 @@ class HomeCollectionCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         hasTarget
-                            ? t('of {amount}', {'amount': coordinationMoney(target)}) +
+                            ? t('of {amount}',
+                                    {'amount': coordinationMoney(target)}) +
                                 (showingProviderTest(data) ? ' · Sandbox' : '')
                             : showingProviderTest(data)
                                 ? t('collected · Sandbox')
@@ -810,7 +814,10 @@ class HomeJoinedCircle extends StatelessWidget {
                 child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PersonAvatar(name, radius: 20),
+                      // The person who invited you, not the collection's name.
+                      PersonAvatar(
+                          collection['organizer_name']?.toString() ?? name,
+                          radius: 20),
                       const SizedBox(width: 12),
                       Expanded(
                           child: Column(
@@ -880,8 +887,10 @@ class HomeActionBar extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  // Three tiles of one height, even when a label wraps.
+  Widget build(BuildContext context) => IntrinsicHeight(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Action(
             icon: Icons.add,
@@ -903,7 +912,7 @@ class HomeActionBar extends StatelessWidget {
             planned: gateway == null,
           ),
         ],
-      );
+      ));
 }
 
 class _Action extends StatelessWidget {
@@ -925,7 +934,7 @@ class _Action extends StatelessWidget {
               ? t('{label}, view availability details', {'label': label})
               : label,
           child: Material(
-            color: const Color(0xFFE8F0EC),
+            color: SendohColors.tealSoft,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               onTap: onTap,
@@ -937,7 +946,7 @@ class _Action extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 22,
-                      backgroundColor: const Color(0xFF0B5D4F),
+                      backgroundColor: SendohColors.teal,
                       child: Icon(icon, color: Colors.white, size: 22),
                     ),
                     const SizedBox(height: 8),
@@ -1239,17 +1248,17 @@ class RequestSummary extends StatelessWidget {
               leading: const Icon(Icons.swap_horiz, color: SendohColors.teal),
               title: Text(
                 people == 1
-                        ? t('Waiting on 1 person')
-                        : t('Waiting on {people} people', {'people': people}),
+                    ? t('Waiting on 1 person')
+                    : t('Waiting on {people} people', {'people': people}),
                 style: SendohTextStyles.bodyMedium,
               ),
               subtitle: Text(
-                          (snapshot.data?.length ?? 0) >= 100
-                              ? t('{amount} outstanding · recent requests',
-                                  {'amount': coordinationMoney(total)})
-                              : t('{amount} outstanding',
-                                  {'amount': coordinationMoney(total)}),
-                        ),
+                (snapshot.data?.length ?? 0) >= 100
+                    ? t('{amount} outstanding · recent requests',
+                        {'amount': coordinationMoney(total)})
+                    : t('{amount} outstanding',
+                        {'amount': coordinationMoney(total)}),
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: onOpen,
             ),
