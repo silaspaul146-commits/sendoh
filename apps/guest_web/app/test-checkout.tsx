@@ -205,7 +205,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
     {!rows.length&&<p>{t('No contributions yet.')}</p>}
     {byRound(rows).map(g=><div className="round-group" key={g.round}>
      {round&&<h3>{t('Round {round}',{round:g.round})}</h3>}
-     {g.items.map(p=><button className="button secondary" key={p.id} disabled={busy} onClick={()=>void detail(p.id,p.status==='SUCCEEDED')}>{money(p.amount)} · {t({PENDING:'Confirming',SUCCEEDED:'Confirmed',FAILED:'Unsuccessful',REFUNDED:'Refunded'}[p.status])} · {methodName(p.method)}</button>)}
+     {g.items.map(p=><button className="button secondary" key={p.id} disabled={busy} onClick={()=>void detail(p.id,p.status==='SUCCEEDED')}>{money(p.amount)} · {t({PENDING:'Confirming',SUCCEEDED:'Confirmed',FAILED:'Didn’t go through',REFUNDED:'Refunded'}[p.status])} · {methodName(p.method)}</button>)}
     </div>)}
     {cursor&&<button className="text-button" disabled={busy} onClick={()=>void history(true)}>{t('Load older contributions')}</button>}
     {locked&&!payment&&<button className="button" disabled={busy} onClick={()=>setStage('review')}>{t('Recover saved contribution')}</button>}

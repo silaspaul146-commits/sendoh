@@ -73,7 +73,7 @@ export default function ContributionFlow({collection,token}:{collection:Collecti
     {verified&&summary&&<div className="personal-contribution" aria-live="polite">{recurring&&round>1&&<p className="helper">{t('Round {round} · Your share',{round})}</p>}<strong>{shareTitle}</strong><p>{shareBody}</p>{previous&&<p className="previous-round">{previousLine(previous)}</p>}</div>}
     {c.description&&<details className="guest-details"><summary>{t('About this collection')}</summary><p>{c.description}</p></details>}
     {c.deadline_at&&<p className="helper">{t('Due {date}',{date:new Date(c.deadline_at).toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{timeZone:'Africa/Douala'})})}</p>}
-    {!summary&&expected!==null&&<p>{c.mode==='MINIMUM_TOTAL'?t('Minimum contribution: {amount}',{amount:money(expected)}):t('Expected contribution: {amount}',{amount:money(expected)})}</p>}
+    {!summary&&expected!==null&&<p>{c.mode==='MINIMUM_TOTAL'?t('Minimum contribution: {amount}',{amount:money(expected)}):t('Your share: {amount}',{amount:money(expected)})}</p>}
     <div className="screen-actions">
      <button className="button" disabled={busy||c.status!=='ACTIVE'||!token} onClick={()=>void continueContribution()}>{personal.pending?t('Check contribution'):personal.fulfilled?t('Your contributions'):t('Contribute')}</button>
      <p className="helper center">{verified?t('Contributing as {name}',{name}):t('No app download needed')}</p>
