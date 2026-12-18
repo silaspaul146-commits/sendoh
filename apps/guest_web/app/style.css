@@ -62,3 +62,7 @@
 .test-code .text-button{margin:0}
 
 .fee-lines .summary-row{padding:2px 0 6px 14px;font-size:12px;color:var(--muted)}.fee-lines .summary-row>span:last-child{font-weight:500;color:var(--secondary)}
+.for-line{font-size:13px;color:var(--muted);margin-top:-8px}
+.approve-total{display:flex;flex-direction:column;gap:4px}.approve-total span{font-size:12px;color:var(--secondary)}.approve-total strong{font-size:30px;line-height:1.15;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pay-with{display:flex;align-items:center;gap:10px;font-size:14px}.pay-with .provider-logo{width:30px;height:30px}
+.start-own{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--canvas);color:var(--teal)}.start-own p{flex:1;color:var(--ink);font-size:13px;line-height:1.5}

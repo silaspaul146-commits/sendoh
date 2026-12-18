@@ -168,16 +168,13 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    </>}
    {stage==='review'&&<>
     {quote?<>
-     <div className="review-amount">{money(quote.total)}</div>
+     <p className="for-line">{t('For {organizer}',{organizer:quote.credited_to.organizer})}</p>
      <div className="summary">
-      <Row label={t('Credited to')}>{quote.credited_to.name} · {quote.credited_to.collection}</Row>
-      <Row label={t('Organizer')}>{quote.credited_to.organizer}</Row>
-      <Row label={t('Pay with')}>{methodName(quote.method)} {quote.payer_masked}</Row>
-      <Row label={t('Contribution')}>{money(quote.contribution)}</Row>
-      <Row label={t('Fees')}>{money(quote.payer_fees)}</Row>
-      {quote.fees&&<div className="fee-lines"><Row label={t('Mobile Money fee')}>{money(quote.fees.mobile_money)}</Row><Row label={t('Sendoh fee')}>{money(quote.fees.sendoh)}</Row></div>}
-      <Row label={t('Total to approve')} strong>{money(quote.total)}</Row>
+      <Row label={t('Your share')}>{money(quote.contribution)}</Row>
+      {quote.fees?<><Row label={t('Mobile Money fee')}>{money(quote.fees.mobile_money)}</Row><Row label={t('Sendoh fee')}>{money(quote.fees.sendoh)}</Row></>:<Row label={t('Fees')}>{money(quote.payer_fees)}</Row>}
      </div>
+     <div className="approve-total"><span>{t('Total to approve')}</span><strong aria-live="polite">{money(quote.total)}</strong></div>
+     <div className="pay-with"><PaymentLogo method={quote.method}/><span>{methodName(quote.method)} {quote.payer_masked}</span></div>
      {quote.fees_from==='COLLECTION_PROCEEDS'&&<p className="helper">{t('MeSomb’s processing fee is taken from the collection, not added to your total.')}</p>}
     </>:<p role="status">{t('Getting your payment details…')}</p>}
     <button className="button" disabled={busy||!ready||!quote} onClick={submit}>{locked?t('Recover this contribution'):quote?t('Approve {amount}',{amount:money(quote.total)}):t('Approve')}</button>
@@ -192,10 +189,11 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
     <button className="button" disabled={busy} onClick={()=>void run(async()=>present(await guestRequest({action:'payment-refresh',id:payment.id})))}>{t('Check status')}</button>
    </>}
    {stage==='result'&&payment&&<>
-    <div className="center"><Icon name={payment.status==='SUCCEEDED'?'check':'info'} size={48}/><h2>{t(payment.status==='SUCCEEDED'?'Contribution confirmed':payment.status==='REFUNDED'?'Contribution refunded':'Payment unsuccessful')}</h2><p>{money(payment.amount)}</p>{payment.status==='SUCCEEDED'&&standing&&<p><strong>{standing}</strong></p>}</div>
+    <div className="center"><Icon name={payment.status==='SUCCEEDED'?'check':'info'} size={48}/><h2>{t(payment.status==='SUCCEEDED'?'Paid. Thank you!':payment.status==='REFUNDED'?'Contribution refunded':'Payment unsuccessful')}</h2><p>{money(payment.amount)}</p>{payment.status==='SUCCEEDED'&&standing&&<p><strong>{standing}</strong></p>}</div>
     <p>{t(payment.status==='SUCCEEDED'?'Your contribution is recorded in the collection.':payment.status==='REFUNDED'?'This contribution no longer counts toward the collection.':'This attempt has not increased the collection total.')}</p>
     {payment.status==='SUCCEEDED'?<button className="button" disabled={busy} onClick={()=>void detail(payment.id,true)}>{t('View receipt')}</button>:<button className="button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
     {payment.status==='SUCCEEDED'&&<button className="text-button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
+    {payment.status==='SUCCEEDED'&&<div className="start-own"><Icon name="people"/><p>{t('Collecting money for something? Start your own collection.')}</p><a className="text-button" href="/#app">{t('Start')}</a></div>}
    </>}
    {stage==='receipt'&&payment&&<>
     <h2>{money(payment.amount)}</h2>

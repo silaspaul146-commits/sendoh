@@ -398,28 +398,41 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
         ],
         if (step == 2) ...[
           if (quote != null) ...[
-            Text(coordinationMoney(quote!['total']),
-                style: SendohTextStyles.displayLarge),
-            const SizedBox(height: 8),
-            SummaryRow(t('Credited to'),
-                '${quote!['credited_to']['name']} · ${quote!['credited_to']['collection']}'),
-            SummaryRow(t('Organizer'), '${quote!['credited_to']['organizer']}'),
-            SummaryRow(t('Pay with'),
-                '${quote!['method'] == 'MTN' ? 'MTN MoMo' : 'Orange Money'} ${quote!['payer_masked']}'),
-            SummaryRow(
-                t('Contribution'), coordinationMoney(quote!['contribution'])),
-            SummaryRow(t('Fees'), coordinationMoney(quote!['payer_fees'])),
+            // What, for whom, how much, which charges, what I approve: in that order.
+            Text(t('For {organizer}', {'organizer': quote!['credited_to']['organizer']}),
+                style: SendohTextStyles.caption),
+            const SizedBox(height: 12),
+            SummaryRow(t('Your share'), coordinationMoney(quote!['contribution'])),
             if (quote!['fees'] is Map) ...[
-              _FeeLine(t('Mobile Money fee'), quote!['fees']['mobile_money']),
-              _FeeLine(t('Sendoh fee'), quote!['fees']['sendoh']),
-            ],
-            SummaryRow(
-                t('Total to approve'), coordinationMoney(quote!['total']),
-                bold: true),
+              SummaryRow(t('Mobile Money fee'),
+                  coordinationMoney(quote!['fees']['mobile_money'])),
+              SummaryRow(t('Sendoh fee'), coordinationMoney(quote!['fees']['sendoh'])),
+            ] else
+              SummaryRow(t('Fees'), coordinationMoney(quote!['payer_fees'])),
+            const Divider(),
+            Text(t('Total to approve'), style: SendohTextStyles.caption),
+            const SizedBox(height: 4),
+            Semantics(
+                liveRegion: true,
+                child: Text(coordinationMoney(quote!['total']),
+                    style: SendohTextStyles.displayLarge.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()]))),
+            const SizedBox(height: 16),
+            Row(children: [
+              const Icon(Icons.account_balance_wallet_outlined,
+                  size: 20, color: SendohColors.teal),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(
+                      '${quote!['method'] == 'MTN' ? 'MTN MoMo' : 'Orange Money'} ${quote!['payer_masked']}',
+                      style: SendohTextStyles.bodyMedium)),
+            ]),
             if (quote!['fees_from'] == 'COLLECTION_PROCEEDS')
-              Text(
-                  t('MeSomb’s processing fee is taken from the collection, not added to your total.'),
-                  style: SendohTextStyles.caption),
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                      t('MeSomb’s processing fee is taken from the collection, not added to your total.'),
+                      style: SendohTextStyles.caption)),
           ] else
             Text(t('Getting your payment details…')),
           const SizedBox(height: 16),
@@ -461,11 +474,16 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
               child: Text(t('Refresh payment status'))),
         ],
         if (step == 4) ...[
-          Icon(success ? Icons.check_circle : Icons.info_outline,
-              color: SendohColors.teal, size: 64),
+          Center(
+              child: CircleAvatar(
+                  radius: 36,
+                  backgroundColor: SendohColors.tealSoft,
+                  child: Icon(success ? Icons.check : Icons.info_outline,
+                      color: SendohColors.teal, size: 40))),
+          const SizedBox(height: 16),
           Text(
               success
-                  ? t('Contribution confirmed')
+                  ? t('Paid. Thank you!')
                   : t('Contribution {status}',
                       {'status': payment!['status'].toString().toLowerCase()}),
               textAlign: TextAlign.center,
@@ -489,7 +507,8 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
                       ? () => reload(receipt: true)
                       : restart,
               child:
-                  Text(success ? t('View record') : t('Start a new attempt'))),
+                  Text(success ? t('View receipt') : t('Start a new attempt'))),
+          if (success) const _StartYourOwn(),
         ],
         if (step == 5) ...[
           Text(t('Sandbox contribution record'),
@@ -691,16 +710,26 @@ String methodLabel(Object? method) =>
     method == 'MTN' ? t('MTN Mobile Money') : t('Orange Money');
 
 
-/// One part of the fees, indented under "Fees" so the total stays the focus.
-class _FeeLine extends StatelessWidget {
-  const _FeeLine(this.label, this.amount);
-  final String label;
-  final dynamic amount;
+/// After paying, the moment people are most open to it: invite them to run
+/// their own collection. The growth loop from the go-to-market plan.
+class _StartYourOwn extends StatelessWidget {
+  const _StartYourOwn();
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(left: 14, bottom: 4),
-      child: Row(children: [
-        Expanded(child: Text(label, style: SendohTextStyles.caption)),
-        Text(coordinationMoney(amount), style: SendohTextStyles.caption),
-      ]));
+        padding: const EdgeInsets.only(top: 20),
+        child: SurfaceCard(
+          color: SendohColors.canvas,
+          child: Row(children: [
+            const Icon(Icons.groups_outlined, color: SendohColors.teal),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(t('Collecting money for something? Start your own collection.'),
+                    style: SendohTextStyles.bodyMedium)),
+            TextButton(
+                onPressed: () => Navigator.of(context)
+                    .popUntil((route) => route.isFirst),
+                child: Text(t('Start'))),
+          ]),
+        ),
+      );
 }

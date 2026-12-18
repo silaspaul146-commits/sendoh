@@ -1419,4 +1419,12 @@ const Map<String, String> frenchStrings = {
       'Chacun paie sa part plus {fees} de frais : Mobile Money {momo} et Sendoh {sendoh}.',
   'The share includes about 1% so that, after Mobile Money’s fee for sending it to you, you still get the full amount.':
       'La part inclut environ 1 % pour que, après les frais Mobile Money de l’envoi, vous receviez le montant complet.',
+  'For {organizer}':
+      'Pour {organizer}',
+  'Paid. Thank you!':
+      'Payé. Merci !',
+  'Collecting money for something? Start your own collection.':
+      'Vous collectez de l’argent ? Lancez votre propre collecte.',
+  'Start':
+      'Commencer',
 };

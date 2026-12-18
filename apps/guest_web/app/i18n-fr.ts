@@ -404,4 +404,8 @@ export const FR:Record<string,string>={
  'Something changed while this was being created. Please start again.':'Quelque chose a changé pendant la création. Recommencez, s’il vous plaît.',
  'Mobile Money fee':'Frais Mobile Money',
  'Sendoh fee':'Frais Sendoh',
+ 'For {organizer}':'Pour {organizer}',
+ 'Your share':'Votre part',
+ 'Paid. Thank you!':'Payé. Merci !',
+ 'Collecting money for something? Start your own collection.':'Vous collectez de l’argent ? Lancez votre propre collecte.',
 };

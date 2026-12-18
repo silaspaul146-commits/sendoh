@@ -84,7 +84,7 @@ void main() {
     await tester.tap(find.text('Review contribution'));
     await tester.pumpAndSettle();
     // The review shows the backend quote before anything is charged.
-    expect(find.text('Sam · Birthday'), findsOneWidget);
+    expect(find.text('For Ada'), findsOneWidget);
     expect(find.text('MTN MoMo 6•••••001'), findsOneWidget);
     expect(find.text('Total to approve'), findsOneWidget);
     await tester.ensureVisible(find.text('Approve 1,000 FCFA'));
@@ -97,14 +97,14 @@ void main() {
     final api = CheckoutApi();
     await open(tester, api);
     await submit(tester);
-    expect(find.text('Contribution confirmed'), findsNothing);
+    expect(find.text('Paid. Thank you!'), findsNothing);
     expect(find.text('Simulate successful payment'), findsNothing);
     expect(find.text('Confirming your payment'), findsOneWidget);
     expect(api.keys.length, 1);
     api.outcome = 'SUCCEEDED';
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
-    expect(find.text('Contribution confirmed'), findsOneWidget);
+    expect(find.text('Paid. Thank you!'), findsOneWidget);
     expect(api.keys.length, 1);
     await tester.pumpWidget(const SizedBox());
   });
@@ -129,7 +129,7 @@ void main() {
     final api = CheckoutApi()..outcome = 'FAILED';
     await open(tester, api);
     await submit(tester);
-    expect(find.text('Contribution confirmed'), findsNothing);
+    expect(find.text('Paid. Thank you!'), findsNothing);
     expect(find.text('Contribution failed'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
