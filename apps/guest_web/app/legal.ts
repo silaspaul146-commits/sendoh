@@ -5,7 +5,7 @@ export const founder='Ihimbru Kanyimi';
 export const operator=process.env.NEXT_PUBLIC_LEGAL_ENTITY||founder;
 export const supportEmail=process.env.NEXT_PUBLIC_SUPPORT_EMAIL||'kanihims25@gmail.com';
 export const supportWhatsApp=process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP||'+237 682 248 238';
-export const UPDATED='2026-11-27';
+export const UPDATED='2026-12-18';
 
 export type Section={heading:string;body:string[]};
 export type LegalDoc={title:string;intro:string;sections:Section[]};
@@ -25,7 +25,8 @@ const privacy:Record<Lang,LegalDoc>={
    'To prevent double payments, fraud and misuse, and to investigate problems.',
    'To send notifications you have allowed, such as a confirmed contribution.']},
   {heading:'Who sees your information',body:[
-   'The organizer of a collection you join sees your name, your contributions and your status. Other members do not see your contributions.',
+   'The organizer of a collection you join sees your name, your contributions and your status.',
+   'If the organizer turns on "Members see who has paid", the other people who joined that collection see your name and whether you have paid (paid, partly paid, confirming or not yet). They never see your amounts, your phone number or your receipts. The setting is on by default for collections created from 18 December 2026; for older collections it stays off unless the organizer turns it on. Organizers can turn it off at any time.',
    'People you send money to or request money from see your name and @username.',
    'We share payment details with our payment partner MeSomb and with MTN Mobile Money or Orange Money, only to process your payments.',
    'We use service providers to send sign-in codes, deliver notifications (Google Firebase) and host the service. They act on our instructions.',
@@ -56,7 +57,8 @@ const privacy:Record<Lang,LegalDoc>={
    'Pour éviter les doubles paiements, la fraude et les abus, et pour examiner les problèmes.',
    'Pour envoyer les notifications que vous avez autorisées, par exemple une contribution confirmée.']},
   {heading:'Qui voit vos informations',body:[
-   'L’organisateur d’une collecte que vous rejoignez voit votre nom, vos contributions et votre statut. Les autres membres ne voient pas vos contributions.',
+   'L’organisateur d’une collecte que vous rejoignez voit votre nom, vos contributions et votre statut.',
+   'Si l’organisateur active « Les membres voient qui a payé », les autres personnes qui ont rejoint cette collecte voient votre nom et si vous avez payé (payé, payé en partie, en confirmation ou pas encore). Elles ne voient jamais vos montants, votre numéro ni vos reçus. Ce réglage est activé par défaut pour les collectes créées à partir du 18 décembre 2026 ; pour les collectes plus anciennes, il reste désactivé sauf si l’organisateur l’active. L’organisateur peut le désactiver à tout moment.',
    'Les personnes à qui vous envoyez ou demandez de l’argent voient votre nom et votre @nom d’utilisateur.',
    'Nous partageons les données de paiement avec notre partenaire de paiement MeSomb et avec MTN Mobile Money ou Orange Money, uniquement pour traiter vos paiements.',
    'Nous faisons appel à des prestataires pour envoyer les codes de connexion, délivrer les notifications (Google Firebase) et héberger le service. Ils agissent selon nos instructions.',

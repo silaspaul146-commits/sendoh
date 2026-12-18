@@ -41,6 +41,7 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
   /// Same for everyone: true when the organizer types the total they want,
   /// false when they type what each person gives.
   bool byTotal = true;
+  bool membersSeeStatus = true;
   int headcount = 10;
   DateTime? deadline;
   int step = 0;
@@ -148,6 +149,7 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
       'participants': people.map((n) => {'name': n}).toList(),
       'publish': true,
       'recurring': kind == GivingKind.njangi,
+      'members_see_status': membersSeeStatus,
     };
     if (kind == GivingKind.custom) {
       final asks = (customPreview!['asks'] as List).cast<num>().map((n) => n.toInt()).toList();
@@ -627,7 +629,16 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
           SummaryRow(t('People added'), '${people.length}'),
         ]),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 8),
+      SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: membersSeeStatus,
+          onChanged: (v) => setState(() => membersSeeStatus = v),
+          title: Text(t('Members see who has paid'),
+              style: const TextStyle(fontSize: 14)),
+          subtitle: Text(t('Names and paid or not yet. Amounts stay private.'),
+              style: const TextStyle(fontSize: 12))),
+      const SizedBox(height: 8),
       Text(t('Creating a collection is free. Anyone with the link can join.'),
           style: SendohTextStyles.caption),
     ];

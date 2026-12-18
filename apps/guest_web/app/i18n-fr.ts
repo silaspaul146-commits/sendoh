@@ -203,6 +203,7 @@ export const FR:Record<string,string>={
  'Minimum contribution: {amount}':'Contribution minimale : {amount}',
  'Expected contribution: {amount}':'Contribution attendue : {amount}',
  'Your share: {amount}':'Votre part : {amount}',
+ 'People in this collection see who has paid. Amounts stay private.':'Les membres de cette collecte voient qui a payé. Les montants restent privés.',
  'Check contribution':'Vérifier la contribution',
  'Your contributions':'Vos contributions',
  'Contribute':'Contribuer',

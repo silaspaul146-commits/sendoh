@@ -19,6 +19,7 @@ class CollectionInput(BaseModel):
     participants: list[ParticipantInput] = Field(default_factory=list, max_length=200)
     publish: bool = True
     recurring: bool = False  # Runs in rounds (njangi, tontine); each round settles separately.
+    members_see_status: bool = True  # Members see who has paid; amounts stay private.
 
     @model_validator(mode='after')
     def contribution_policy(self):

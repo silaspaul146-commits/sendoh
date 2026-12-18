@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.models import User, PhoneIdentity, Participant, Collection, Activity, Idempotency, InvitationRate
 from app.core.schemas import Money
 from app.collections.service import participant_state, participant_summary, serialize
+from app.collections.contribution_state import member_position
 from app.notifications.inbox import emit
 
 class InviteInput(BaseModel):
@@ -62,6 +63,11 @@ def consume_rate(db, user):
             db.rollback()
             raise HTTPException(429, 'Please wait a minute before sending more invitations.')
     db.commit()
+
+class VisibilityInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    enabled: bool
+
 
 def invitation_view(db, p, c, web_url):
     # Recipient view contains only their own participant row, never the roster.
@@ -237,6 +243,45 @@ def router(database, actor, web_url):
             .where(Participant.user_id == user.id, Participant.invitation_state == 'ACCEPTED')
             .order_by(Participant.invited_at.desc()).limit(200)).all()
         return [invitation_view(db, p, c, web_url) for p, c in rows]
+
+    @routes.get('/me/joined-collections/{collection_id}/members')
+    def members(collection_id: str, user=Depends(actor), db=Depends(database)):
+        """Who has paid, for people in the collection. Names and status only:
+        never amounts, phone numbers or people who haven't joined."""
+        me = db.scalar(select(Participant).where(Participant.collection_id == collection_id,
+            Participant.user_id == user.id, Participant.invitation_state == 'ACCEPTED'))
+        c = db.get(Collection, collection_id) if me else None
+        if not c:
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
+        if not c.members_see_status:
+            raise HTTPException(403, 'The organizer keeps this list private.')
+        rows = db.scalars(select(Participant).where(Participant.collection_id == c.id,
+            Participant.invitation_state == 'ACCEPTED').order_by(Participant.invited_at)).all()
+        out = []
+        for p in rows:
+            state = member_position(db, p, 'ACCEPTED')['state']
+            member = db.get(User, p.user_id) if p.user_id else None
+            out.append(dict(
+                name=(member.display_name if member else None) or p.name,
+                status={'FULFILLED': 'PAID', 'CONTRIBUTED': 'PAID', 'PARTIAL': 'PARTIAL',
+                        'CONFIRMING': 'CONFIRMING'}.get(state, 'NOT_YET'),
+                you=p.id == me.id))
+        return dict(collection=c.name, members=out)
+
+    @routes.post('/collections/{collection_id}/members-see-status')
+    def set_members_see_status(collection_id: str, data: VisibilityInput,
+                               user=Depends(actor), db=Depends(database)):
+        c = db.scalar(select(Collection).where(Collection.id == collection_id,
+            Collection.organizer_id == user.id).with_for_update())
+        if not c:
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
+        if bool(c.members_see_status) != data.enabled:
+            c.members_see_status = data.enabled
+            db.add(Activity(organizer_id=user.id, collection_id=c.id,
+                message='Members can now see who has paid' if data.enabled
+                else 'Who has paid is now visible only to you'))
+            db.commit()
+        return dict(members_see_status=bool(c.members_see_status))
 
     @routes.post('/collections/{collection_id}/invitations/{invitation_id}/cancel')
     def cancel(collection_id: str, invitation_id: str, user=Depends(actor), db=Depends(database)):

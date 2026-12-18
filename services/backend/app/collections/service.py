@@ -56,6 +56,7 @@ def serialize(db, collection, web_url, public=False):
     result['totals'] = collection_totals(db, collection)
     result['recurring'] = bool(collection.recurring)
     result['round'] = collection.round
+    result['members_see_status'] = bool(collection.members_see_status)
     result['pricing'] = pricing.for_collection(collection.pricing).snapshot()
     result['test_collected_amount'] = int(db.scalar(select(func.coalesce(func.sum(TestPayment.amount), 0)).where(TestPayment.collection_id == collection.id, TestPayment.status == 'SUCCEEDED')))
     if public:

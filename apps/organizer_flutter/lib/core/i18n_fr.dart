@@ -1474,4 +1474,12 @@ const Map<String, String> frenchStrings = {
   'No one has joined yet': 'Personne n’a encore rejoint',
   'No one here yet': 'Personne pour l’instant',
   'Share the link and people will appear here as they join.': 'Partagez le lien : les personnes apparaîtront ici dès qu’elles rejoignent.',
+  'Who has paid': 'Qui a payé',
+  '{paid} of {total}': '{paid} sur {total}',
+  'Everyone here sees names and who has paid. Amounts stay private.': 'Chacun ici voit les noms et qui a payé. Les montants restent privés.',
+  'Couldn’t load who has paid.': 'Impossible de charger qui a payé.',
+  '{name} (you)': '{name} (vous)',
+  'Members see who has paid': 'Les membres voient qui a payé',
+  'Names and paid or not yet. Amounts stay private.': 'Les noms, et payé ou pas encore. Les montants restent privés.',
+  'The organizer keeps this list private.': 'L’organisateur garde cette liste privée.',
 };

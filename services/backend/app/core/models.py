@@ -47,6 +47,9 @@ class Collection(Base):
     # The pricing table version this collection was created with (app.payments.pricing).
     # None: created before pricing existed; treated as the first version.
     pricing: Mapped[dict | None] = mapped_column(JSON)
+    # Members see who has paid (names and status, never amounts or numbers).
+    # Off for collections made before this existed, until the organizer turns it on.
+    members_see_status: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 class Participant(Base):

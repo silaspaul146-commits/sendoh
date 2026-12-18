@@ -926,6 +926,36 @@ class _CollectionDetailState extends State<CollectionDetail> {
     }
   }
 
+  /// Members see names and who has paid; amounts stay private.
+  Future<void> setMembersSeeStatus(bool enabled) async {
+    if (busy) {
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.api.request(
+          '/collections/${data['id']}/members-see-status',
+          body: {'enabled': enabled});
+      if (mounted) {
+        setState(() => data = {
+              ...data,
+              'members_see_status': result['members_see_status'] == true
+            });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => error = '$e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
+  }
+
   Future<void> remindMembers() async {
     if (busy) {
       return;
@@ -1310,6 +1340,18 @@ class _CollectionDetailState extends State<CollectionDetail> {
                                               color: SendohColors.teal))))))
                           .toList()),
                   const SizedBox(height: 18),
+                  if (tab == 1 && data['status'] == 'ACTIVE') ...[
+                    SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: data['members_see_status'] == true,
+                        onChanged: busy ? null : setMembersSeeStatus,
+                        title: Text(t('Members see who has paid'),
+                            style: const TextStyle(fontSize: 14)),
+                        subtitle: Text(
+                            t('Names and paid or not yet. Amounts stay private.'),
+                            style: const TextStyle(fontSize: 12))),
+                    const SizedBox(height: 8),
+                  ],
                   if (tab == 0) ...[
                     if ((data['description'] as String).isNotEmpty) ...[
                       Text(data['description'],

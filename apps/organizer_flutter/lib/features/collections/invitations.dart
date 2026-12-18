@@ -6,7 +6,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:sendoh_organizer/core/api.dart';
 import 'package:sendoh_organizer/design/design.dart';
-import 'package:sendoh_organizer/features/collections/settlement.dart' show MemberShareCard;
+import 'package:sendoh_organizer/features/collections/settlement.dart'
+    show MemberShareCard;
 
 String invitationLabel(dynamic value) => switch (value) {
       'PENDING' => t('Invited'),
@@ -499,6 +500,10 @@ class _InvitationDetailState extends State<InvitationDetail> {
         if (item['invitation_state'] == 'ACCEPTED') ...[
           MemberShareCard(api: widget.api, item: item),
           const SizedBox(height: 16),
+          if (c['members_see_status'] == true) ...[
+            WhoHasPaid(api: widget.api, collectionId: item['collection_id']),
+            const SizedBox(height: 16),
+          ],
         ],
         SurfaceCard(
             child: Column(children: [
@@ -550,4 +555,88 @@ class _InvitationDetailState extends State<InvitationDetail> {
       ]),
     );
   }
+}
+
+/// Who has paid, as members see it: names and status, never amounts.
+/// Shown only when the organizer lets members see it.
+class WhoHasPaid extends StatefulWidget {
+  const WhoHasPaid({super.key, required this.api, required this.collectionId});
+  final SendohApi api;
+  final String collectionId;
+  @override
+  State<WhoHasPaid> createState() => _WhoHasPaidState();
+}
+
+class _WhoHasPaidState extends State<WhoHasPaid> {
+  late Future<dynamic> list = load();
+  Future<dynamic> load() => widget.api
+      .request('/me/joined-collections/${widget.collectionId}/members');
+
+  static String _status(dynamic s) => switch (s) {
+        'PAID' => 'Paid',
+        'PARTIAL' => 'Partial',
+        'CONFIRMING' => 'Pending',
+        _ => 'Unpaid',
+      };
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<dynamic>(
+      future: list,
+      builder: (context, snap) {
+        // The organizer turned it off since this screen opened: show nothing.
+        if (snap.error is ApiException &&
+            (snap.error as ApiException).status == 403) {
+          return const SizedBox.shrink();
+        }
+        final members = snap.data is Map
+            ? List<Map<String, dynamic>>.from(
+                ((snap.data as Map)['members'] as List)
+                    .map((m) => Map<String, dynamic>.from(m as Map)))
+            : const <Map<String, dynamic>>[];
+        final paid = members.where((m) => m['status'] == 'PAID').length;
+        return SurfaceCard(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                child: Text(t('Who has paid'),
+                    style: SendohTextStyles.titleSmall)),
+            if (snap.hasData)
+              Text(
+                  t('{paid} of {total}',
+                      {'paid': paid, 'total': members.length}),
+                  style: SendohTextStyles.caption),
+          ]),
+          const SizedBox(height: 4),
+          Text(
+              t('Everyone here sees names and who has paid. Amounts stay private.'),
+              style: SendohTextStyles.caption),
+          const SizedBox(height: 8),
+          if (snap.hasError)
+            Row(children: [
+              Expanded(child: Text(t('Couldn’t load who has paid.'))),
+              TextButton(
+                  onPressed: () => setState(() => list = load()),
+                  child: Text(t('Try again'))),
+            ])
+          else if (!snap.hasData)
+            const SkeletonRows(count: 2)
+          else
+            for (final m in members)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(children: [
+                    PersonAvatar(m['name']?.toString(), radius: 16),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text(
+                            m['you'] == true
+                                ? t('{name} (you)', {'name': m['name']})
+                                : '${m['name']}',
+                            style: const TextStyle(fontSize: 14))),
+                    StatusBadge(_status(m['status']),
+                        pending: m['status'] != 'PAID'),
+                  ])),
+        ]));
+      });
 }

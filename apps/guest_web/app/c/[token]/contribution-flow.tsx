@@ -5,7 +5,7 @@ import ProviderCheckout from '../../test-checkout';
 import {GuestChrome,Avatar} from '../../components';
 import {useT} from '../../lang';
 import {personalContribution,collectionTotals,type ContributionSummary,type Totals} from './contribution-state';
-export type CollectionData={name:string;description:string;organizer_name:string;currency:string;target_amount:number|null;collected_amount:number;sandbox_collected_amount?:number;totals?:Totals;expected_amount:number|null;mode:string;deadline_at:string|null;status:string;recurring?:boolean;round?:number};
+export type CollectionData={name:string;description:string;organizer_name:string;currency:string;target_amount:number|null;collected_amount:number;sandbox_collected_amount?:number;totals?:Totals;expected_amount:number|null;mode:string;deadline_at:string|null;status:string;recurring?:boolean;round?:number;members_see_status?:boolean};
 /** The member's earlier round, from the record taken when it closed. */
 type PreviousRound={round:number;state:string;confirmed:number;cash:number;expected:number|null;delivered:boolean};
 export default function ContributionFlow({collection,token}:{collection:CollectionData;token?:string}) {
@@ -77,6 +77,7 @@ export default function ContributionFlow({collection,token}:{collection:Collecti
     <div className="screen-actions">
      <button className="button" disabled={busy||c.status!=='ACTIVE'||!token} onClick={()=>void continueContribution()}>{personal.pending?t('Check contribution'):personal.fulfilled?t('Your contributions'):t('Contribute')}</button>
      <p className="helper center">{verified?t('Contributing as {name}',{name}):t('No app download needed')}</p>
+     {c.members_see_status&&<p className="helper center">{t('People in this collection see who has paid. Amounts stay private.')}</p>}
      {verified&&<button className="text-button" disabled={busy} onClick={()=>setStep('identity')}>{t('Use another number')}</button>}
      {!token&&<p>{t('Visual preview. Open a collection link to contribute.')}</p>}
     </div>
