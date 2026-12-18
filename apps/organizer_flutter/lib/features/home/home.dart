@@ -416,14 +416,23 @@ class MonthSummaryCard extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            amount == null ? '—' : coordinationMoney(amount),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                          child: amount == null && !snapshot.hasError
+                              ? const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 8),
+                                  child: SkeletonBox(
+                                      width: 150,
+                                      height: 24,
+                                      color: Colors.white24))
+                              : Text(
+                                  amount == null
+                                      ? '—'
+                                      : coordinationMoney(amount),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -570,11 +579,37 @@ class _SectionMessage extends StatelessWidget {
 class _LoadingSection extends StatelessWidget {
   const _LoadingSection();
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: 30),
-        child: Center(
-          child: CircularProgressIndicator(
-              semanticsLabel: t('Loading collections')),
+  // The outline of a collection card, so nothing jumps when it arrives.
+  Widget build(BuildContext context) => Semantics(
+        label: t('Loading collections'),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: SendohColors.surface,
+            border: Border.all(color: SendohColors.border),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                SkeletonBox(width: 40, height: 40, radius: 20),
+                SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      SkeletonBox(width: 140),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 70, height: 10),
+                    ])),
+              ]),
+              SizedBox(height: 20),
+              SkeletonBox(width: 120, height: 22),
+              SizedBox(height: 14),
+              SkeletonBox(height: 7),
+            ],
+          ),
         ),
       );
 }

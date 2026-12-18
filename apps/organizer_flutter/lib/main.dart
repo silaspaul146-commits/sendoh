@@ -519,7 +519,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                           child: Text(t('Couldn’t load collections. Retry')));
                     }
                     if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const SkeletonRows();
                     }
                     if (snapshot.data!.isEmpty) {
                       return Text(t('Your collections will appear here.'));

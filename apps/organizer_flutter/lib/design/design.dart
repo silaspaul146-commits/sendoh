@@ -341,21 +341,21 @@ class SummaryRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-        Flexible(
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 13,
-                    color: SendohColors.secondary,
-                    fontWeight: bold ? FontWeight.w600 : null))),
-        const SizedBox(width: 16),
-        Flexible(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: 13,
-                    color: bold ? SendohColors.teal : SendohColors.ink,
-                    fontWeight: FontWeight.w600)))
-      ]));
+            Flexible(
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: SendohColors.secondary,
+                        fontWeight: bold ? FontWeight.w600 : null))),
+            const SizedBox(width: 16),
+            Flexible(
+                child: Text(value,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                        fontSize: 13,
+                        color: bold ? SendohColors.teal : SendohColors.ink,
+                        fontWeight: FontWeight.w600)))
+          ]));
 }
 
 class EmptyState extends StatelessWidget {
@@ -452,4 +452,48 @@ abstract final class SendohTextStyles {
       height: 1,
       fontWeight: FontWeight.w700,
       color: SendohColors.teal);
+}
+
+/// A still placeholder the shape of the content that is coming. No shimmer:
+/// calm, and it never keeps a test or a slow phone busy animating.
+class SkeletonBox extends StatelessWidget {
+  const SkeletonBox(
+      {super.key,
+      this.width,
+      this.height = 14,
+      this.radius = 7,
+      this.color = const Color(0xFFEDEAE4)});
+  final double? width;
+  final double height, radius;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+          color: color, borderRadius: BorderRadius.circular(radius)));
+}
+
+/// Placeholder rows for a list that is still loading: avatar, name, detail.
+class SkeletonRows extends StatelessWidget {
+  const SkeletonRows({super.key, this.count = 3});
+  final int count;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (var i = 0; i < count; i++)
+          const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Row(children: [
+                SkeletonBox(width: 40, height: 40, radius: 20),
+                SizedBox(width: 14),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      SkeletonBox(width: 160),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 90, height: 10),
+                    ])),
+              ])),
+      ]);
 }
