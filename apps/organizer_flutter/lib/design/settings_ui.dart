@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:sendoh_organizer/features/account/account.dart' show DeleteAccountScreen, openSendohPage;
+import 'package:sendoh_organizer/features/account/account.dart'
+    show DeleteAccountScreen, openSendohPage;
 import 'package:sendoh_organizer/core/api.dart';
 import 'package:sendoh_organizer/design/design.dart';
 import 'package:sendoh_organizer/core/device_lock.dart';
@@ -60,28 +61,34 @@ class ProfileHeaderCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                         Text(name,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: 21,
+                                height: 1.2,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white)),
-                        if (username != null)
+                        if (username != null) ...[
+                          const SizedBox(height: 2),
                           Text('@$username',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.white.withValues(alpha: .85))),
+                                  fontSize: 15,
+                                  color: Colors.white.withValues(alpha: .8))),
+                        ],
                       ])),
-                  TextButton.icon(
-                      style:
-                          TextButton.styleFrom(foregroundColor: Colors.white),
-                      onPressed: onEdit,
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                      label: Text(t('Edit'),
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700))),
+                  const SizedBox(width: 8),
+                  Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                          tooltip: t('Edit'),
+                          onPressed: onEdit,
+                          style: IconButton.styleFrom(
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: .14),
+                              foregroundColor: Colors.white),
+                          icon: const Icon(Icons.edit_outlined, size: 20))),
                 ])),
           ])));
 }
@@ -248,8 +255,7 @@ class _DeviceUnlockRowState extends State<DeviceUnlockRow> {
       title: t('Device unlock'),
       onTap: on == null ? null : toggle,
       trailing: Switch(
-          value: on ?? false,
-          onChanged: on == null ? null : (_) => toggle()));
+          value: on ?? false, onChanged: on == null ? null : (_) => toggle()));
 }
 
 /// Language: the current one, changed from a short sheet.
@@ -298,30 +304,33 @@ class HelpLegalScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: Text(t('Help & legal'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
-        SettingsSection(children: [
-          SettingsRow(
-              icon: Icons.help_outline,
-              title: t('Help'),
-              trailing: const Icon(Icons.open_in_new, size: 18),
-              onTap: () => openSendohPage('/support')),
-          SettingsRow(
-              icon: Icons.privacy_tip_outlined,
-              title: t('Privacy'),
-              trailing: const Icon(Icons.open_in_new, size: 18),
-              onTap: () => openSendohPage('/privacy')),
-          SettingsRow(
-              icon: Icons.description_outlined,
-              title: t('Terms of use'),
-              trailing: const Icon(Icons.open_in_new, size: 18),
-              onTap: () => openSendohPage('/terms')),
-        ]),
-        const SizedBox(height: 24),
-        TextButton(
-            style: TextButton.styleFrom(foregroundColor: SendohColors.red),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) =>
-                    DeleteAccountScreen(api: api, onDeleted: onDeleted))),
-            child: Text(t('Delete account'))),
-      ]));
+      body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          children: [
+            SettingsSection(children: [
+              SettingsRow(
+                  icon: Icons.help_outline,
+                  title: t('Help'),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => openSendohPage('/support')),
+              SettingsRow(
+                  icon: Icons.privacy_tip_outlined,
+                  title: t('Privacy'),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => openSendohPage('/privacy')),
+              SettingsRow(
+                  icon: Icons.description_outlined,
+                  title: t('Terms of use'),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => openSendohPage('/terms')),
+            ]),
+            const SizedBox(height: 24),
+            TextButton(
+                style: TextButton.styleFrom(foregroundColor: SendohColors.red),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => DeleteAccountScreen(
+                            api: api, onDeleted: onDeleted))),
+                child: Text(t('Delete account'))),
+          ]));
 }
