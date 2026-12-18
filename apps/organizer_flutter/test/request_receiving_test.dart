@@ -43,7 +43,7 @@ void main() {
     await open(tester, ReceivingApi(null));
     expect(find.text('Choose where you receive money first'), findsOneWidget);
     final send = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Send or check request'));
+        find.widgetWithText(FilledButton, 'Send request'));
     expect(send.onPressed, isNull);
   });
 
@@ -52,7 +52,7 @@ void main() {
         tester, ReceivingApi({'method': 'MTN', 'identity_current': true}));
     expect(find.text('Choose where you receive money first'), findsNothing);
     final send = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Send or check request'));
+        find.widgetWithText(FilledButton, 'Send request'));
     expect(send.onPressed, isNotNull);
   });
 }

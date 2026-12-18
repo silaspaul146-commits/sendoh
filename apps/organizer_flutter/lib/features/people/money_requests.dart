@@ -251,73 +251,102 @@ class _RequestSendState extends State<RequestSend> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(
-          title:
-              Text(result == null ? t('Review and send') : t('Request saved'))),
-      body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(24), children: [
-        if (busy) const LinearProgressIndicator(),
-        if (envelope != null && result == null) ...[
-          Text(
-              t('Request from {name}',
-                  {'name': envelope!['name'] ?? t('this person')}),
-              style:
-                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 24),
-          Text('${envelope!['body']['amount']} FCFA',
-              style:
-                  const TextStyle(fontSize: 30, fontWeight: FontWeight.w600)),
-          Text(envelope!['body']['reason']),
-          Text(envelope!['body']['expires_at'] == null
-              ? t('No expiry')
-              : t('Expires: {body}', {
-                  'body': DateTime.fromMillisecondsSinceEpoch(
-                          (envelope!['body']['expires_at'] as int) * 1000)
-                      .toLocal()
-                })),
-          const SizedBox(height: 24),
-          Text(t(
-              'Sending a request does not charge anyone. If an earlier submission was interrupted, this continues that same request.')),
-          const SizedBox(height: 24),
-          if (receivingReady == false) ...[
-            SurfaceCard(
-                color: SendohColors.amberSoft,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t('Choose where you receive money first'),
-                          style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      Text(t(
-                          'Then the person you ask can pay you straight away.')),
-                      TextButton(
-                          onPressed: setUpReceiving,
-                          child: Text(t('Set receiving details'))),
-                    ])),
-            const SizedBox(height: 16),
-          ],
-          FilledButton(
-              onPressed: busy || receivingReady != true ? null : send,
-              child: Text(t('Send or check request'))),
-        ],
-        if (!busy && envelope == null) Text(t('No saved request to resume.')),
-        if (result != null) ...[
-          const Icon(Icons.check_circle_outline, size: 40),
-          const SizedBox(height: 16),
-          Text(requestStatus(result!['status'])),
-          Text(t('Your request has been sent. Track the response here.')),
-          TextButton(
-              onPressed: () => Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute<void>(
-                      builder: (_) => MoneyRequestDetail(
-                          api: widget.api, id: result!['id']))),
-              child: Text(t('View request'))),
-        ],
-        if (error != null)
-          Text(error!, style: const TextStyle(color: SendohColors.red)),
-      ])));
+  Widget build(BuildContext context) {
+    final name = '${envelope?['name'] ?? t('this person')}';
+    final reviewing = envelope != null && result == null;
+    return Scaffold(
+        appBar: AppBar(
+            title: Text(
+                result == null ? t('Review and send') : t('Request sent'))),
+        bottomNavigationBar: reviewing
+            ? _actions([
+                FilledButton(
+                    onPressed: busy || receivingReady != true ? null : send,
+                    child: Text(t('Send request'))),
+              ])
+            : result != null
+                ? _actions([
+                    FilledButton(
+                        onPressed: () => Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute<void>(
+                                builder: (_) => MoneyRequestDetail(
+                                    api: widget.api, id: result!['id']))),
+                        child: Text(t('View request'))),
+                  ])
+                : null,
+        body: Column(children: [
+          if (busy) const LinearProgressIndicator(),
+          Expanded(
+              child: _centered([
+            if (reviewing) ...[
+              _RequestHero(
+                  name: name,
+                  line: t('You’re asking them for'),
+                  amount: personMoney(envelope!['body']['amount']),
+                  reason: envelope!['body']['reason']?.toString()),
+              const SizedBox(height: 24),
+              SurfaceCard(
+                  child: Column(children: [
+                SummaryRow(
+                    t('Expires'),
+                    envelope!['body']['expires_at'] == null
+                        ? t('No expiry')
+                        : expiryDate(envelope!['body']['expires_at'])),
+                SummaryRow(t('Cost to send'), t('Free')),
+              ])),
+              const SizedBox(height: 14),
+              Text(
+                  t('{name} sees it and chooses whether to pay. Nobody is charged by a request.',
+                      {'name': name}),
+                  textAlign: TextAlign.center,
+                  style: SendohTextStyles.caption),
+              if (receivingReady == false) ...[
+                const SizedBox(height: 16),
+                SurfaceCard(
+                    color: SendohColors.amberSoft,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(t('Choose where you receive money first'),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 6),
+                          Text(t(
+                              'Then the person you ask can pay you straight away.')),
+                          TextButton(
+                              onPressed: setUpReceiving,
+                              child: Text(t('Set receiving details'))),
+                        ])),
+              ],
+            ],
+            if (!busy && envelope == null)
+              Text(t('No saved request to resume.'),
+                  textAlign: TextAlign.center),
+            if (result != null) ...[
+              const Center(
+                  child: CircleAvatar(
+                      radius: 40,
+                      backgroundColor: SendohColors.tealSoft,
+                      child: Icon(Icons.check,
+                          size: 44, color: SendohColors.teal))),
+              const SizedBox(height: 18),
+              Text(t('Request sent'),
+                  textAlign: TextAlign.center,
+                  style: SendohTextStyles.headingMedium),
+              const SizedBox(height: 8),
+              Text(t('We’ll let you know when they pay or decline.'),
+                  textAlign: TextAlign.center, style: SendohTextStyles.caption),
+            ],
+            if (error != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: SendohColors.red))),
+          ])),
+        ]));
+  }
 }
 
 class MoneyRequestInbox extends StatefulWidget {
@@ -425,7 +454,16 @@ class _MoneyRequestDetailState extends State<MoneyRequestDetail> {
     try {
       final r = await widget.api.request('/money-requests/${widget.id}');
       if (mounted) {
+        final first = data == null;
         setState(() => data = Map<String, dynamic>.from(r));
+        if (first && data!['status'] == 'PENDING') {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Row(children: [
+            const Icon(Icons.schedule, color: SendohColors.tealSoft, size: 20),
+            const SizedBox(width: 12),
+            Expanded(child: Text(requestHeadline(data!))),
+          ])));
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -479,90 +517,170 @@ class _MoneyRequestDetailState extends State<MoneyRequestDetail> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text(t('Money request')), actions: [
-        IconButton(
-            tooltip: t('Refresh'),
-            onPressed: busy ? null : load,
-            icon: const Icon(Icons.refresh))
-      ]),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
-        if (busy) const LinearProgressIndicator(),
-        if (data != null) ...[
-          Row(children: [
-            PersonAvatar(
-                data!['direction'] == 'RECEIVED'
-                    ? '${data!['requester']['name']}'
-                    : '${data!['recipient']['name']}',
-                radius: 22),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(
-                    data!['direction'] == 'RECEIVED'
-                        ? t('{name} asked you for',
-                            {'name': data!['requester']['name']})
-                        : t('You asked {name} for',
-                            {'name': data!['recipient']['name']}),
-                    style: SendohTextStyles.titleSmall)),
-          ]),
-          const SizedBox(height: 16),
-          Text(personMoney(data!['amount']),
-              style: SendohTextStyles.displayLarge),
-          Text(t('For {reason}', {'reason': data!['reason']}),
-              style: SendohTextStyles.bodyMedium),
-          const SizedBox(height: 20),
-          Semantics(
-              liveRegion: true,
-              child: StatusBadge(requestHeadline(data!),
-                  pending: data!['status'] != 'PAID')),
-          if (data!['payment_order_id'] != null)
-            TextButton(
-                onPressed: () async {
-                  await Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                          builder: (_) => PersonCheckout(
-                              api: widget.api,
-                              orderId: data!['payment_order_id'])));
-                  if (mounted) {
-                    load();
-                  }
-                },
-                child: Text(data!['status'] == 'PAID'
-                    ? t('View receipt')
-                    : t('View payment'))),
-          if (data!['expires_at'] != null)
-            Text(t('Expires: {expires_at}', {
-              'expires_at': DateTime.fromMillisecondsSinceEpoch(
-                      (data!['expires_at'] as int) * 1000)
-                  .toLocal()
-            })),
-          const SizedBox(height: 24),
-          if (data!['status'] == 'PENDING') ...[
-            if (data!['direction'] == 'RECEIVED')
-              FilledButton(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          await Navigator.push(
-                              context,
-                              MaterialPageRoute<void>(
-                                  builder: (_) => PersonCheckout(
-                                      api: widget.api,
-                                      target: {'request_id': widget.id})));
-                          if (mounted) {
-                            load();
-                          }
-                        },
-                  child: Text(t('Review payment'))),
-            OutlinedButton(
-                onPressed: busy ? null : respond,
-                child: Text(data!['direction'] == 'SENT'
-                    ? t('Cancel request')
-                    : t('Decline request'))),
-          ],
-        ],
-        if (error != null)
-          Text(error!, style: const TextStyle(color: SendohColors.red)),
-      ]));
+  Widget build(BuildContext context) {
+    final d = data;
+    final received = d?['direction'] == 'RECEIVED';
+    final pending = d?['status'] == 'PENDING';
+    final other = d == null
+        ? ''
+        : '${received ? d['requester']['name'] : d['recipient']['name']}';
+    return Scaffold(
+        appBar: AppBar(title: Text(t('Money request')), actions: [
+          IconButton(
+              tooltip: t('Refresh'),
+              onPressed: busy ? null : load,
+              icon: const Icon(Icons.refresh))
+        ]),
+        bottomNavigationBar: d == null
+            ? null
+            : pending
+                ? _actions([
+                    if (received)
+                      FilledButton(
+                          onPressed: busy ? null : pay,
+                          child: Text(t('Review payment'))),
+                    const SizedBox(height: 4),
+                    TextButton(
+                        onPressed: busy ? null : respond,
+                        child: Text(received
+                            ? t('Decline request')
+                            : t('Cancel request'))),
+                  ])
+                : d['payment_order_id'] != null
+                    ? _actions([
+                        OutlinedButton(
+                            onPressed: openPayment,
+                            child: Text(d['status'] == 'PAID'
+                                ? t('View receipt')
+                                : t('View payment'))),
+                      ])
+                    : null,
+        body: Column(children: [
+          if (busy) const LinearProgressIndicator(),
+          Expanded(
+              child: _centered([
+            if (d != null) ...[
+              _RequestHero(
+                  name: other,
+                  line: received ? t('asked you for') : t('You asked them for'),
+                  amount: personMoney(d['amount']),
+                  reason: d['reason']?.toString()),
+              // Waiting is said once, in a popup; final states stay on screen.
+              if (!pending) ...[
+                const SizedBox(height: 18),
+                Center(
+                    child: Semantics(
+                        liveRegion: true,
+                        child: StatusBadge(requestHeadline(d),
+                            pending: d['status'] != 'PAID'))),
+              ],
+              const SizedBox(height: 24),
+              SurfaceCard(
+                  child: Column(children: [
+                SummaryRow(
+                    t('Expires'),
+                    d['expires_at'] == null
+                        ? t('No expiry')
+                        : expiryDate(d['expires_at'])),
+              ])),
+              if (received && pending) ...[
+                const SizedBox(height: 14),
+                Text(t('You’ll see the fees before you approve.'),
+                    textAlign: TextAlign.center,
+                    style: SendohTextStyles.caption),
+              ],
+            ],
+            if (error != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: SendohColors.red))),
+          ])),
+        ]));
+  }
+
+  Future<void> pay() async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+            builder: (_) => PersonCheckout(
+                api: widget.api, target: {'request_id': widget.id})));
+    if (mounted) load();
+  }
+
+  Future<void> openPayment() async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+            builder: (_) => PersonCheckout(
+                api: widget.api, orderId: data!['payment_order_id'])));
+    if (mounted) load();
+  }
 }
+
+/// "25 Dec 2026" from the server's Unix seconds.
+String expiryDate(dynamic seconds) => displayDate(
+    DateTime.fromMillisecondsSinceEpoch((seconds as num).toInt() * 1000)
+        .toIso8601String());
+
+/// The centered top of a request: who, how much, what for.
+class _RequestHero extends StatelessWidget {
+  const _RequestHero(
+      {required this.name,
+      required this.line,
+      required this.amount,
+      this.reason});
+  final String name, line, amount;
+  final String? reason;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        PersonAvatar(name, radius: 36),
+        const SizedBox(height: 14),
+        Text(name,
+            textAlign: TextAlign.center, style: SendohTextStyles.titleSmall),
+        const SizedBox(height: 2),
+        Text(line,
+            textAlign: TextAlign.center, style: SendohTextStyles.caption),
+        const SizedBox(height: 18),
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(amount, style: SendohTextStyles.displayLarge)),
+        if (reason != null && reason!.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(
+                  color: SendohColors.tealSoft,
+                  borderRadius: BorderRadius.circular(20)),
+              child: Text(reason!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: SendohColors.teal,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600))),
+        ],
+      ]);
+}
+
+/// Content centered in the space above the pinned actions; scrolls if tall.
+Widget _centered(List<Widget> children) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+        child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight - 32),
+            child: Center(
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children))))));
+
+/// Buttons held at the bottom, above the system bar.
+Widget _actions(List<Widget> buttons) => SafeArea(
+    minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+    child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: buttons));

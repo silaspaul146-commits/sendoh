@@ -36,6 +36,16 @@ ThemeData sendohTheme() {
           surface: SendohColors.canvas,
           error: SendohColors.red));
   return base.copyWith(
+    // One calm popup style everywhere: ink, rounded, floating above content.
+    snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: SendohColors.ink,
+        elevation: 2,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        contentTextStyle:
+            const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
+        actionTextColor: SendohColors.tealSoft),
     textTheme: base.textTheme
         .apply(bodyColor: SendohColors.ink, displayColor: SendohColors.ink),
     appBarTheme: const AppBarTheme(
