@@ -12,11 +12,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:sendoh_organizer/core/api.dart';
-import 'package:sendoh_organizer/features/collections/contribution_checkout.dart' show paymentKey;
-import 'package:sendoh_organizer/features/collections/coordination.dart' show coordinationMoney;
+import 'package:sendoh_organizer/features/collections/contribution_checkout.dart'
+    show paymentKey;
+import 'package:sendoh_organizer/features/collections/coordination.dart'
+    show coordinationMoney;
 import 'package:sendoh_organizer/design/design.dart';
 import 'package:sendoh_organizer/features/collections/payment_state.dart';
-import 'package:sendoh_organizer/features/people/person_payments.dart' show ReceivingDetails;
+import 'package:sendoh_organizer/features/people/person_payments.dart'
+    show ReceivingDetails;
 
 String walletName(Object? method) =>
     method == 'ORANGE' ? t('Orange Money') : 'MTN MoMo';
@@ -72,7 +75,7 @@ class SettlementSummary extends StatelessWidget {
                       value: totals.progress,
                       minHeight: 7,
                       color: SendohColors.orange,
-                      backgroundColor: const Color(0xFF316260))),
+                      backgroundColor: Colors.white24)),
             ],
             if (totals.pending > 0) ...[
               const SizedBox(height: 10),
@@ -84,8 +87,11 @@ class SettlementSummary extends StatelessWidget {
             ],
           ])),
       const SizedBox(height: 8),
-      SummaryRow(t('Mobile Money'), coordinationMoney(totals.confirmed)),
-      SummaryRow(t('Cash recorded'), coordinationMoney(totals.cash)),
+      // Rows of zeros say nothing; show each source once it has money.
+      if (totals.confirmed > 0 || totals.cash > 0)
+        SummaryRow(t('Mobile Money'), coordinationMoney(totals.confirmed)),
+      if (totals.cash > 0)
+        SummaryRow(t('Cash recorded'), coordinationMoney(totals.cash)),
       if (open && totals.targetReached)
         Padding(
             padding: EdgeInsets.only(top: 4),
@@ -96,14 +102,20 @@ class SettlementSummary extends StatelessWidget {
         Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-                onPressed: onEditCash, child: Text(t('Edit cash records')))),
+                onPressed: onEditCash,
+                child: Text(totals.cash > 0
+                    ? t('Edit cash records')
+                    : t('Record cash')))),
       const SizedBox(height: 4),
       if (recurring && status == 'SETTLED') ...[
         FilledButton(
             onPressed: onNextRound, child: Text(t('Start next round'))),
         const SizedBox(height: 8),
         OutlinedButton(onPressed: onReview, child: Text(t('View settlement'))),
-      ] else
+      ] else if (open && totals.raised == 0)
+        // Nothing to settle yet: still reachable, but not the main action.
+        OutlinedButton(onPressed: onReview, child: Text(t('Review settlement')))
+      else
         FilledButton(
             onPressed: onReview,
             child: Text(open ? t('Review settlement') : t('View settlement'))),
@@ -631,13 +643,15 @@ class _SettlementScreenState extends State<SettlementScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           decoration: BoxDecoration(
-              color: state == 'REVIEW' ? const Color(0xFFFCEBE9) : SendohColors.teal,
+              color: state == 'REVIEW'
+                  ? const Color(0xFFFCEBE9)
+                  : SendohColors.teal,
               borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Icon(icon,
-                  size: 20,
-                  color: state == 'REVIEW' ? color : Colors.white),
+                  size: 20, color: state == 'REVIEW' ? color : Colors.white),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(heading,
@@ -657,13 +671,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
                       fontSize: 32,
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()],
-                      color: state == 'REVIEW'
-                          ? SendohColors.ink
-                          : Colors.white)),
+                      color:
+                          state == 'REVIEW' ? SendohColors.ink : Colors.white)),
             ),
             const SizedBox(height: 4),
-            Text(
-                '${walletName(s['method'])} ••• $last3',
+            Text('${walletName(s['method'])} ••• $last3',
                 style: TextStyle(
                     fontSize: 14,
                     color: state == 'REVIEW'

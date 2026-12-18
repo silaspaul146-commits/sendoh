@@ -624,8 +624,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           ]),
           const SizedBox(height: 20),
           TextButton(
-              style: TextButton.styleFrom(
-                  foregroundColor: SendohColors.secondary),
+              style:
+                  TextButton.styleFrom(foregroundColor: SendohColors.secondary),
               onPressed: signOut,
               child: Text(t('Sign out'))),
         ]);
@@ -1240,12 +1240,15 @@ class _CollectionDetailState extends State<CollectionDetail> {
                               ? t('1 person has given')
                               : t('{count} people have given',
                                   {'count': paidCount}))
-                          : t('{paid} of {total} paid · {left} left', {
-                              'paid': paidCount,
-                              'total':
-                                  paidCount + outstandingCount + confirmingCount,
-                              'left': outstandingCount + confirmingCount,
-                            }),
+                          : people.isEmpty
+                              ? t('No one has joined yet')
+                              : t('{paid} of {total} paid · {left} left', {
+                                  'paid': paidCount,
+                                  'total': paidCount +
+                                      outstandingCount +
+                                      confirmingCount,
+                                  'left': outstandingCount + confirmingCount,
+                                }),
                       style: SendohTextStyles.bodyMedium),
                   const SizedBox(height: 12),
                   Row(children: [
@@ -1330,6 +1333,11 @@ class _CollectionDetailState extends State<CollectionDetail> {
                               ? null
                               : () => openPayments(contribute: true),
                           child: Text(t('Contribute'))),
+                  ] else if (people.isEmpty) ...[
+                    EmptyState(
+                        title: t('No one here yet'),
+                        message: t(
+                            'Share the link and people will appear here as they join.')),
                   ] else ...[
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal,

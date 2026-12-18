@@ -1471,4 +1471,7 @@ const Map<String, String> frenchStrings = {
   'Total approved': 'Total approuvé',
   'Paid to': 'Payé à',
   'Create a collection': 'Créer une collecte',
+  'No one has joined yet': 'Personne n’a encore rejoint',
+  'No one here yet': 'Personne pour l’instant',
+  'Share the link and people will appear here as they join.': 'Partagez le lien : les personnes apparaîtront ici dès qu’elles rejoignent.',
 };
