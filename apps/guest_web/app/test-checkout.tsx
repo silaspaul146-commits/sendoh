@@ -8,7 +8,7 @@ import {FIRST_POLL_DELAY,nextPollDelay,SLOW_CONFIRMATION_SECONDS,personalContrib
 
 type Payment={id:string;round?:number;reference:string;amount:number;method:'MTN'|'ORANGE';status:'PENDING'|'SUCCEEDED'|'FAILED'|'REFUNDED';phase?:Phase;payer_masked?:string|null;mode:string;created_at:number;updated_at:number};
 /** The backend's review terms: nothing is created or charged by a quote. */
-type Quote={credited_to:{name:string;collection:string;organizer:string};method:'MTN'|'ORANGE';payer_masked:string;contribution:number;payer_fees:number;total:number;fees_from:string};
+type Quote={credited_to:{name:string;collection:string;organizer:string};method:'MTN'|'ORANGE';payer_masked:string;contribution:number;payer_fees:number;total:number;fees_from:string;fees?:{mobile_money:number;sendoh:number}};
 type Stage='amount'|'review'|'pay'|'result'|'receipt'|'history';
 type Draft={action:'payment-create';token:string;amount:number;method:'MTN'|'ORANGE';payer_phone:string;request_key:string;id?:string};
 export default function ProviderCheckout({token,name,collection,round,expected,start,onBack}:{token:string;name:string;collection:string;round?:number;expected:number|null;start?:'history';onBack:()=>void}) {
@@ -175,6 +175,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
       <Row label={t('Pay with')}>{methodName(quote.method)} {quote.payer_masked}</Row>
       <Row label={t('Contribution')}>{money(quote.contribution)}</Row>
       <Row label={t('Fees')}>{money(quote.payer_fees)}</Row>
+      {quote.fees&&<div className="fee-lines"><Row label={t('Mobile Money fee')}>{money(quote.fees.mobile_money)}</Row><Row label={t('Sendoh fee')}>{money(quote.fees.sendoh)}</Row></div>}
       <Row label={t('Total to approve')} strong>{money(quote.total)}</Row>
      </div>
      {quote.fees_from==='COLLECTION_PROCEEDS'&&<p className="helper">{t('MeSomb’s processing fee is taken from the collection, not added to your total.')}</p>}

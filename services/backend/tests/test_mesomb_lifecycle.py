@@ -288,3 +288,9 @@ def test_joined_and_organizer_read_same_provider_contribution(client):
     due(client, pid)
     joined = client.get('/api/v1/me/joined-collections', headers=headers('bob')).json()
     assert joined[0]['contribution_summary']['sandbox_paid_amount'] == 0
+
+
+@pytest.fixture(autouse=True)
+def _pre_pricing_collections(monkeypatch):
+    """These tests cover collections created before pricing (payer pays exactly the share)."""
+    monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")

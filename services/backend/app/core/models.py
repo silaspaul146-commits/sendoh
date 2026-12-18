@@ -237,6 +237,13 @@ class ProviderPayment(Base):
     status: Mapped[str] = mapped_column(String(12), default='PENDING')
     provider_id: Mapped[str | None] = mapped_column(String(120))
     provider_status: Mapped[str | None] = mapped_column(String(40))
+    # Priced collections: `amount` is the share that counts toward the collection;
+    # the payer is charged `charged_amount` = share + collection_fee + sendoh_fee.
+    # None on payments from before pricing (charged exactly `amount`).
+    charged_amount: Mapped[int | None] = mapped_column(BigInteger)
+    collection_fee: Mapped[int | None] = mapped_column(BigInteger)
+    sendoh_fee: Mapped[int | None] = mapped_column(BigInteger)
+    pricing_version: Mapped[str | None] = mapped_column(String(60))
     confirmed_gross: Mapped[Decimal | None] = mapped_column(Numeric(20, 6))
     confirmed_provider_fee: Mapped[Decimal | None] = mapped_column(Numeric(20, 6))
     confirmed_net: Mapped[Decimal | None] = mapped_column(Numeric(20, 6))

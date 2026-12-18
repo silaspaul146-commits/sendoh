@@ -6,6 +6,13 @@ from app.payments import pricing
 
 class Conflict(Exception): pass
 
+
+def pricing_on_create():
+    """New collections are priced. SENDOH_COLLECTION_PRICING=0 creates collections on the
+    pre-pricing rules (payer pays exactly the contribution), kept for older records and tests."""
+    import os
+    return os.getenv('SENDOH_COLLECTION_PRICING', '1') != '0'
+
 from app.collections.contribution_state import member_position, collection_totals, current_round
 
 def participant_state(p):
@@ -82,7 +89,7 @@ def create_collection(db, actor, key, data, web_url):
         raise
     collection = Collection(organizer_id=actor, public_token=secrets.token_urlsafe(24),
         **data.model_dump(exclude={'participants', 'publish'}), status='ACTIVE' if data.publish else 'DRAFT',
-        pricing=pricing.CURRENT.snapshot())
+        pricing=pricing.CURRENT.snapshot() if pricing_on_create() else None)
     db.add(collection)
     db.flush()
     for participant in data.participants:

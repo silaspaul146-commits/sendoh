@@ -304,3 +304,9 @@ def test_next_round_can_name_who_receives(ready):
     assert r.json()['round'] == 2 and r.json()['beneficiary']['participant_id'] == bob['id']
     # Round 1's settlement still records the organizer as its recipient.
     assert r.json()['history'][0]['beneficiary_id'] != bob['user_id']
+
+
+@pytest.fixture(autouse=True)
+def _pre_pricing_collections(monkeypatch):
+    """These tests cover collections created before pricing (payer pays exactly the share)."""
+    monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")

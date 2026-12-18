@@ -4,6 +4,7 @@ Alain (alice) organizes "Family trip" (60,000 goal, 5,000 share). Marie (bob)
 joins from the link and contributes. Each step checks what BOTH people see:
 Marie's own position, Alain's group totals, contributors, activity and Home.
 """
+import pytest
 import time
 import uuid
 
@@ -146,3 +147,9 @@ def test_failure_and_unknown_outcomes(client):
     assert alain(client, c)['totals']['confirmed_amount'] == 0
     assert marie(client)['contribution_summary']['position']['state'] == 'NOT_STARTED'
     assert pay(client, token, 5000, 'journey-retry-1').status_code == 201
+
+
+@pytest.fixture(autouse=True)
+def _pre_pricing_collections(monkeypatch):
+    """These tests cover collections created before pricing (payer pays exactly the share)."""
+    monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")

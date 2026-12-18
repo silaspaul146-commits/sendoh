@@ -72,3 +72,9 @@ def test_legacy_success_does_not_invent_zero_fees(client):
 def test_invalid_accounting_rejected(details):
     with pytest.raises(ReconciliationRequired):
         collection_amounts(details, amount=1000)
+
+
+@pytest.fixture(autouse=True)
+def _pre_pricing_collections(monkeypatch):
+    """These tests cover collections created before pricing (payer pays exactly the share)."""
+    monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")

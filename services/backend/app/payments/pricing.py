@@ -2,15 +2,19 @@
 
 One promise to organizers: **you receive at least what you asked for.**
 
-- The payer approves their share plus "frais": the Mobile Money collection fee
-  and Sendoh's small fee, shown line by line before approving.
+- The payer approves their share plus fees ("frais" in French): the Mobile Money
+  fee (2% of the share, as people already expect) and Sendoh's small fee, shown
+  line by line before approving.
 - When the collection is sent, the pot pays the payout cost: the aggregator's
   payout fee and Sendoh's payout fee (2% together). The target is raised just
   enough to cover that, so the organizer still receives what they asked for.
 
-Rounding is always in the organizer's favour: targets, shares and payer totals
-round UP; what the organizer receives is the pot minus a fee that never exceeds
-2% of it. Integers only (FCFA has no subunit).
+Rounding is always in the organizer's favour: targets, shares and fees round UP;
+what the organizer receives is the pot minus a fee that never exceeds 2% of it.
+Mobile Money takes its 2% from the whole debit (share + fees), a few francs more
+than 2% of the share; Sendoh absorbs that difference out of its own fee, so the
+payer sees a plain 2% and the pot still gets every franc of every share.
+Integers only (FCFA has no subunit).
 
 Rates are a versioned table. A collection keeps the version it was created
 with (`snapshot`), so changing prices never changes a running collection.
@@ -50,9 +54,9 @@ class Pricing:
         return cls(**data)
 
 
-# 17 Dec 2026 business model. 0.6% Sendoh fee (min 25, max 10,000), no Sendoh fee
-# under 1,000 FCFA, 2% collection fee, 1% + 1% at payout.
-V1 = Pricing(version='2026-12-v1', collect_bps=200, sendoh_bps=60, sendoh_min=25,
+# 17 Dec 2026 business model. 0.6% Sendoh fee (min 20, max 10,000), no Sendoh fee
+# under 1,000 FCFA, 2% Mobile Money fee, 1% + 1% at payout.
+V1 = Pricing(version='2026-12-v1', collect_bps=200, sendoh_bps=60, sendoh_min=20,
              sendoh_max=10_000, sendoh_free_below=1_000,
              payout_provider_bps=100, payout_sendoh_bps=100)
 CURRENT = V1
@@ -112,19 +116,22 @@ def sendoh_fee(share: int, p: Pricing = CURRENT) -> int:
 
 
 def contribution(share: int, p: Pricing = CURRENT) -> dict:
-    """What a payer approves for `share`.
+    """What a payer approves for `share`: share + Mobile Money 2% + Sendoh fee.
 
-    Mobile Money takes its fee from the whole debit, so the debit is grossed up:
-    after the provider's fee, the pot receives exactly share + Sendoh fee.
+    `provider_takes` is what Mobile Money actually keeps (its rate on the whole
+    debit); the difference from the 2% shown comes out of Sendoh's fee, never the
+    share. `sendoh_keeps` is Sendoh's fee after that.
     """
     service = sendoh_fee(share, p)
-    needed = share + service
-    total = ceil_div(needed * BPS, BPS - p.collect_bps)
-    collect = total - needed
+    collect = ceil_div(share * p.collect_bps, BPS)
+    total = share + collect + service
     if total > LIMIT:
         raise ValueError('This is above the Mobile Money limit.')
+    takes = ceil_div(total * p.collect_bps, BPS)
     return dict(share=share, collection_fee=collect, sendoh_fee=service,
-                frais=collect + service, total=total, pricing_version=p.version)
+                fees=collect + service, total=total, provider_takes=takes,
+                pot_receives=total - takes, sendoh_keeps=service - (takes - collect),
+                pricing_version=p.version)
 
 
 def for_collection(collection_pricing: dict | None) -> Pricing:

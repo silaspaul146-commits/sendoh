@@ -176,3 +176,9 @@ def test_round_two_starts_clean_and_round_one_stays_paid(trip):
     # Round 1 stays paid, from the snapshot taken at close, despite the new rule.
     assert joined['previous_round'] == dict(round=1, state='FULFILLED', confirmed=4000, cash=1000,
                                             expected=5000, delivered=True)
+
+
+@pytest.fixture(autouse=True)
+def _pre_pricing_collections(monkeypatch):
+    """These tests cover collections created before pricing (payer pays exactly the share)."""
+    monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")

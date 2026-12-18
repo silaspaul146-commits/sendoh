@@ -34,6 +34,7 @@ from app.core.models import (Activity, CashRecord, Collection, Participant, Prov
                      Settlement, User)
 from app.collections.contribution_state import money, current_round
 from app.notifications.inbox import notify
+from app.payments import pricing
 from app.payments.provider_claims import claim
 from app.payments.providers.mesomb import ReconciliationRequired, submission_reason
 from app.payments.receiving import current_destination, destination_current
@@ -165,12 +166,27 @@ def quote(db, c, organizer_id, config, policy):
         # Only the recipient can consent to where they receive money.
         blockers.append('RECEIVING_DETAILS_NEEDED' if recipient == organizer_id
                         else 'BENEFICIARY_RECEIVING_DETAILS_NEEDED')
-    if policy is None or not enabled(config):
+    priced = c.pricing is not None
+    if (policy is None and not priced) or not enabled(config):
         blockers.append('SETTLEMENT_NOT_AVAILABLE')
     elif dest is not None and dest.phone not in config.test_phones:
         blockers.append('SANDBOX_RECEIVER_NOT_ALLOWED')
     amounts = None
-    if policy is not None and r['mobile_money'] > 0 and not r['_unverified']:
+    if priced and r['mobile_money'] > 0 and not r['_unverified']:
+        # Priced collections: the organizer receives the pricing payout of the shares
+        # paid (at least what they asked for). The pot keeps the payout fees; it must
+        # actually hold the payout plus the aggregator's fee in confirmed money.
+        gross = r['mobile_money']
+        out = pricing.payout_for(gross, pricing.for_collection(c.pricing))
+        net_whole = int(r['_net'].to_integral_value(rounding=ROUND_FLOOR))
+        if net_whole < out['receives'] + out['payout_provider_fee'] or out['receives'] <= 0:
+            blockers.append('FEES_EXCEED_PROCEEDS')
+        else:
+            amounts = dict(mobile_money=gross, payout_provider_fee=out['payout_provider_fee'],
+                           payout_sendoh_fee=out['payout_sendoh_fee'], fees_total=out['payout_fees'],
+                           payout_amount=out['receives'], cash=r['cash'], currency='XAF',
+                           pricing_version=pricing.for_collection(c.pricing).version)
+    elif policy is not None and r['mobile_money'] > 0 and not r['_unverified']:
         gross = r['mobile_money']
         net_whole = int(r['_net'].to_integral_value(rounding=ROUND_FLOOR))
         sendoh = min(policy.sendoh_cap, max(policy.sendoh_min, ceiling_div(gross * policy.sendoh_bps, 10000)))
@@ -374,7 +390,9 @@ def router(database, actor, sessions, config):
                     blockers=[] if s else [dict(code=b, message=BLOCKER_TEXT[b]) for b in blockers],
                     quote=None if s else amounts,
                     destination=dict(method=dest.method, masked=masked(dest.phone)) if dest else None,
-                    settlement=settlement_view(s), policy_version=policy.version if policy else None,
+                    settlement=settlement_view(s),
+                    policy_version=(pricing.for_collection(c.pricing).version if c.pricing is not None
+                                    else policy.version if policy else None),
                     environment='SANDBOX')
 
     @routes.get('/{collection_id}/settlement')
@@ -462,7 +480,9 @@ def router(database, actor, sessions, config):
         s = Settlement(collection_id=c.id, round=c.round, organizer_id=user.id, beneficiary_id=recipient,
                        request_key=idempotency_key,
                        destination_id=dest.id, phone=dest.phone, method=dest.method,
-                       application_hash=config.application_hash, policy=policy.model_dump(),
+                       application_hash=config.application_hash,
+                       policy=(pricing.for_collection(c.pricing).snapshot() if c.pricing is not None
+                               else policy.model_dump()),
                        amounts=amounts, payout_amount=amounts['payout_amount'], state='SENDING',
                        payout_status='PENDING', created_at=now, updated_at=now, next_check_at=now + 30)
         db.add(s)

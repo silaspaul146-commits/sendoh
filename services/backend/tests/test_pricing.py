@@ -17,15 +17,17 @@ def test_business_model_example_rounds_in_the_organizers_favour():
 
 def test_payer_sees_share_plus_frais():
     c = P.contribution(10_205)
+    assert c['collection_fee'] == 205      # a plain 2% of the share
     assert c['sendoh_fee'] == 62           # 0.6%, rounded up
-    # Mobile Money takes 2% of the whole debit, so the debit is grossed up:
-    assert c['total'] == 10_477 and c['collection_fee'] == 210 and c['frais'] == 272
-    assert c['total'] - P.ceil_div(c['total'] * 200, 10_000) == 10_205 + 62
+    assert c['fees'] == 267 and c['total'] == 10_472
+    # Mobile Money keeps 2% of 10,472 = 210; Sendoh absorbs the extra 5.
+    assert c['provider_takes'] == 210 and c['sendoh_keeps'] == 57
+    assert c['pot_receives'] - c['sendoh_keeps'] == 10_205
 
 
 def test_sendoh_fee_minimum_cap_and_small_payments():
     assert P.sendoh_fee(999) == 0          # no Sendoh fee under 1,000
-    assert P.sendoh_fee(1_000) == 25       # minimum
+    assert P.sendoh_fee(1_000) == 20       # minimum
     assert P.sendoh_fee(5_000) == 30
     assert P.sendoh_fee(10_000_000) == 10_000  # cap
 
@@ -64,10 +66,9 @@ def test_properties_hold_for_many_amounts():
             assert P.payout_for(s['target'] - 1)['receives'] < desired
         c = P.contribution(s['share']) if s['share'] <= 900_000_000 else None
         if c:
-            net = c['total'] - P.ceil_div(c['total'] * 200, 10_000)
-            assert net >= c['share'] + c['sendoh_fee']
-            smaller = c['total'] - 1
-            assert smaller - P.ceil_div(smaller * 200, 10_000) < c['share'] + c['sendoh_fee']
+            # Every franc of the share reaches the pot, whatever Sendoh keeps.
+            assert c['pot_receives'] - c['sendoh_keeps'] == c['share']
+            assert c['fees'] == P.ceil_div(c['share'] * 200, 10_000) + P.sendoh_fee(c['share'])
 
 
 def test_receives_never_drops_when_the_pot_grows():
@@ -94,8 +95,18 @@ def test_preview_endpoint_returns_server_numbers(tmp_path):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body['share'] == 10_205 and body['receives'] == 200_018
-    assert body['contribution']['total'] == 10_477
+    assert body['contribution']['total'] == 10_472
     r = client.post('/api/v1/pricing/preview', json={'kind': 'split', 'amount': 200_000})
     assert r.status_code == 422
     r = client.post('/api/v1/pricing/preview', json={'kind': 'contribution', 'amount': 500})
     assert r.json()['sendoh_fee'] == 0
+
+
+def test_sendoh_never_keeps_less_than_nothing():
+    # Under 1,000 there is no Sendoh fee; Mobile Money's rounding is at most a franc
+    # or two, which is taken from Sendoh's payout fee at settlement instead.
+    for share in range(1, 50_000, 7):
+        c = P.contribution(share)
+        assert c['sendoh_keeps'] >= -2
+        if c['sendoh_fee']:
+            assert c['sendoh_keeps'] >= 0

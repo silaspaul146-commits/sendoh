@@ -409,6 +409,10 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
             SummaryRow(
                 t('Contribution'), coordinationMoney(quote!['contribution'])),
             SummaryRow(t('Fees'), coordinationMoney(quote!['payer_fees'])),
+            if (quote!['fees'] is Map) ...[
+              _FeeLine(t('Mobile Money fee'), quote!['fees']['mobile_money']),
+              _FeeLine(t('Sendoh fee'), quote!['fees']['sendoh']),
+            ],
             SummaryRow(
                 t('Total to approve'), coordinationMoney(quote!['total']),
                 bold: true),
@@ -685,3 +689,18 @@ String contributionStatusLabel(Object? status) => switch (status) {
 
 String methodLabel(Object? method) =>
     method == 'MTN' ? t('MTN Mobile Money') : t('Orange Money');
+
+
+/// One part of the fees, indented under "Fees" so the total stays the focus.
+class _FeeLine extends StatelessWidget {
+  const _FeeLine(this.label, this.amount);
+  final String label;
+  final dynamic amount;
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(left: 14, bottom: 4),
+      child: Row(children: [
+        Expanded(child: Text(label, style: SendohTextStyles.caption)),
+        Text(coordinationMoney(amount), style: SendohTextStyles.caption),
+      ]));
+}

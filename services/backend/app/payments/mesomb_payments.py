@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.models import (User, Collection, Participant, PhoneIdentity, Activity,
                      ProviderPayment as Payment, ProviderPaymentEvent, MeSombWebhook)
+from app.payments import pricing
 from app.payments.providers.mesomb import Credentials, MeSombClient, ReconciliationRequired, local_phone, validate_transaction, safe_amount_evidence, collection_amounts
 
 logger = logging.getLogger(__name__)
@@ -99,6 +100,21 @@ def phase(p, now=None):
     return 'CONFIRMING'
 
 
+def charged(p):
+    """What MeSomb debits for this payment: share + fees, or the amount for older payments."""
+    return p.charged_amount if p.charged_amount is not None else p.amount
+
+
+def charge_for(c, amount):
+    """Priced collections: the payer's share + fees. None for collections from before pricing."""
+    if c.pricing is None:
+        return None
+    try:
+        return pricing.contribution(amount, pricing.for_collection(c.pricing))
+    except ValueError:
+        raise HTTPException(422, 'This is above the Mobile Money limit. Try a smaller amount.')
+
+
 def masked_phone(phone):
     return phone[0] + '•••••' + phone[-3:] if phone and len(phone) >= 4 else None
 
@@ -109,6 +125,10 @@ def view(p):
                 purpose='COLLECTION_CONTRIBUTION', collection_id=p.collection_id, round=p.round,
                 participant_id=p.participant_id, payer_id=p.payer_id,
                 beneficiary_id=p.beneficiary_id, amount=p.amount, currency='XAF',
+                charged_amount=charged(p),
+                fees=None if p.charged_amount is None else dict(
+                    mobile_money=p.collection_fee, sendoh=p.sendoh_fee,
+                    total=p.charged_amount - p.amount),
                 method=p.method, status=p.status, provider_status=p.provider_status,
                 reconciliation_required=p.status == 'PENDING' or p.review_reason not in (None, 'PROVIDER_NO_RECORD'),
                 review_reason=p.review_reason, created_at=p.created_at, updated_at=p.updated_at,
@@ -180,7 +200,7 @@ def reconcile(sessions, config, api, payment_id):
         if claim.rowcount != 1:
             return
         p = db.get(Payment, payment_id)
-        expected = dict(amount=p.amount, service=p.method, payer=p.payer_phone, provider_id=p.provider_id)
+        expected = dict(amount=charged(p), service=p.method, payer=p.payer_phone, provider_id=p.provider_id)
     transaction = None
     reason = None
     desired = None
@@ -353,12 +373,17 @@ def router(database, actor, sessions, config):
         if c.organizer_id != user.id and (member is None or member.invitation_state != 'ACCEPTED'):
             raise HTTPException(403, 'Join this collection first, then you can pay.')
         organizer = db.get(User, c.organizer_id).display_name
-        # Collections are charged with fees included: the payer approves exactly the
-        # contribution; MeSomb's fee is deducted from the collection's proceeds.
-        return dict(credited_to=dict(name=user.display_name, collection=c.name, organizer=organizer),
+        base = dict(credited_to=dict(name=user.display_name, collection=c.name, organizer=organizer),
                     method=data.method, payer_masked=masked_phone(data.payer_phone),
-                    contribution=data.amount, payer_fees=0, total=data.amount,
-                    fees_from='COLLECTION_PROCEEDS', currency='XAF', environment='SANDBOX')
+                    contribution=data.amount, currency='XAF', environment='SANDBOX')
+        charge = charge_for(c, data.amount)
+        if charge is None:
+            # Collections from before pricing: the payer approves exactly the
+            # contribution; MeSomb's fee is deducted from the collection's proceeds.
+            return dict(base, payer_fees=0, total=data.amount, fees_from='COLLECTION_PROCEEDS')
+        return dict(base, payer_fees=charge['fees'], total=charge['total'], fees_from='PAYER',
+                    fees=dict(mobile_money=charge['collection_fee'], sendoh=charge['sendoh_fee']),
+                    pricing_version=charge['pricing_version'])
 
     @routes.post('/provider-payments', status_code=201)
     def create(data: Intent, request: Request,
@@ -399,10 +424,14 @@ def router(database, actor, sessions, config):
         if c.mode == 'MINIMUM_TOTAL' and sandbox_total(db, c.id, member.id) + data.amount < (member.expected_amount or c.expected_amount or 0):
             raise HTTPException(422, 'This is below the minimum for this collection.')
         now = int(time.time())
+        charge = charge_for(c, data.amount)
         p = Payment(collection_id=c.id, round=c.round, participant_id=member.id, payer_id=user.id,
                     beneficiary_id=c.organizer_id, request_key=idempotency_key, fingerprint=digest,
                     application_hash=config.application_hash, amount=data.amount, method=data.method,
-                    payer_phone=data.payer_phone, created_at=now, updated_at=now, next_check_at=now+30)
+                    payer_phone=data.payer_phone, created_at=now, updated_at=now, next_check_at=now+30,
+                    **({} if charge is None else dict(charged_amount=charge['total'],
+                        collection_fee=charge['collection_fee'], sendoh_fee=charge['sendoh_fee'],
+                        pricing_version=charge['pricing_version'])))
         db.add(p)
         try:
             db.commit()
@@ -415,7 +444,7 @@ def router(database, actor, sessions, config):
         # The record is durable before dispatch. Even a process crash now does not
         # permit a retrying request to issue a second provider call.
         try:
-            request.app.state.mesomb_client.collect(external_id=p.id, amount=p.amount,
+            request.app.state.mesomb_client.collect(external_id=p.id, amount=charged(p),
                 payer=p.payer_phone, service=p.method, fees_included=True)
         except Exception:
             p.review_reason = 'INITIATION_UNCERTAIN'
