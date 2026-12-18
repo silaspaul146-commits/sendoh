@@ -286,6 +286,15 @@ class CollectionSymbol extends StatelessWidget {
       child: Icon(Icons.groups_outlined, color: SendohColors.teal, size: 23));
 }
 
+/// What people read for a payment state. The English keys stay the same for
+/// filters and logic; only the words change: nobody is "Unpaid", they have not
+/// paid *yet*, and "Pending" says nothing about what is happening.
+String statusLabel(String key) => switch (key) {
+      'Unpaid' => 'Not yet',
+      'Pending' => 'Confirming',
+      _ => key,
+    };
+
 class StatusBadge extends StatelessWidget {
   const StatusBadge(this.text, {super.key, this.pending = false});
   final String text;
@@ -313,7 +322,7 @@ class StatusBadge extends StatelessWidget {
                   ? SendohColors.amberSoft
                   : SendohColors.tealSoft,
           borderRadius: BorderRadius.circular(6)),
-      child: Text(t(text),
+      child: Text(t(statusLabel(text)),
           style: TextStyle(
               fontSize: 10, fontWeight: FontWeight.w600, color: foreground)),
     );

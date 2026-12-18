@@ -1427,4 +1427,24 @@ const Map<String, String> frenchStrings = {
       'Vous collectez de l’argent ? Lancez votre propre collecte.',
   'Start':
       'Commencer',
+  'Not yet':
+      'Pas encore',
+  '1 person has given':
+      '1 personne a donné',
+  '{count} people have given':
+      '{count} personnes ont donné',
+  '{paid} of {total} paid · {left} left':
+      '{paid} sur {total} ont payé · {left} restants',
+  'Remind 1 person':
+      'Relancer 1 personne',
+  'Remind {count} people':
+      'Relancer {count} personnes',
+  '{name}: give what you can here {url}':
+      '{name} : donnez ce que vous pouvez ici {url}',
+  '{name}: your share is {amount}. Pay here {url}':
+      '{name} : votre part est de {amount}. Payez ici {url}',
+  'Confirming':
+      'Confirmation en cours',
+  'Mobile Money fee for sending':
+      'Frais Mobile Money pour l’envoi',
 };

@@ -518,13 +518,20 @@ class _SettlementScreenState extends State<SettlementScreen> {
             style: SendohTextStyles.caption),
         SummaryRow(t('Confirmed Mobile Money'),
             coordinationMoney(quote['mobile_money'])),
-        SummaryRow(t('MeSomb fees, already deducted'),
-            '− ${coordinationMoney(num.tryParse('${quote['provider_fees']}')?.round())}'),
-        SummaryRow(t('Sendoh settlement fee'),
-            '− ${coordinationMoney(quote['sendoh_fee'])}'),
-        if ((quote['payout_cost'] as num) > 0)
-          SummaryRow(
-              t('Payout cost'), '− ${coordinationMoney(quote['payout_cost'])}'),
+        if (quote.containsKey('payout_provider_fee'))
+          // Priced collections: contributors already paid their fees; sending
+          // costs only Mobile Money's payout fee, which the shares included.
+          SummaryRow(t('Mobile Money fee for sending'),
+              '− ${coordinationMoney(quote['fees_total'])}')
+        else ...[
+          SummaryRow(t('MeSomb fees, already deducted'),
+              '− ${coordinationMoney(num.tryParse('${quote['provider_fees']}')?.round())}'),
+          SummaryRow(t('Sendoh settlement fee'),
+              '− ${coordinationMoney(quote['sendoh_fee'])}'),
+          if (((quote['payout_cost'] as num?) ?? 0) > 0)
+            SummaryRow(t('Payout cost'),
+                '− ${coordinationMoney(quote['payout_cost'])}'),
+        ],
         SummaryRow(t('Payout'), coordinationMoney(quote['payout_amount']),
             bold: true),
         const Divider(),
@@ -646,23 +653,61 @@ class _SettlementScreenState extends State<SettlementScreen> {
                   style: SendohTextStyles.bodyMedium)),
         ]),
       ])),
-      const SizedBox(height: 24),
-      Icon(icon, size: 56, color: color),
-      const SizedBox(height: 12),
-      Text(heading,
-          textAlign: TextAlign.center, style: SendohTextStyles.titleSmall),
-      const SizedBox(height: 8),
-      Text(amount,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              color: SendohColors.teal)),
-      Text(t('Number ending in {last3}', {'last3': last3}),
-          textAlign: TextAlign.center, style: SendohTextStyles.bodyMedium),
       const SizedBox(height: 20),
-      Text(body,
-          textAlign: TextAlign.center, style: SendohTextStyles.bodyMedium),
+      // One focal point: where the money is going and how much.
+      Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          decoration: BoxDecoration(
+              color: state == 'REVIEW' ? const Color(0xFFFCEBE9) : SendohColors.teal,
+              borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(icon,
+                  size: 20,
+                  color: state == 'REVIEW' ? color : Colors.white),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(heading,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: state == 'REVIEW'
+                              ? SendohColors.ink
+                              : Colors.white))),
+            ]),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(amount,
+                  style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: state == 'REVIEW'
+                          ? SendohColors.ink
+                          : Colors.white)),
+            ),
+            const SizedBox(height: 4),
+            Text(
+                '${walletName(s['method'])} ••• $last3',
+                style: TextStyle(
+                    fontSize: 14,
+                    color: state == 'REVIEW'
+                        ? SendohColors.secondary
+                        : const Color(0xFFD7EFEE))),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(delivered ? Icons.check_circle_outline : Icons.schedule,
+            size: 20, color: SendohColors.secondary),
+        const SizedBox(width: 10),
+        Expanded(child: Text(body, style: SendohTextStyles.bodyMedium)),
+      ]),
       const SizedBox(height: 16),
       if (amounts.isNotEmpty) ...[
         SummaryRow(
@@ -686,7 +731,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
           style: SendohTextStyles.caption),
       const SizedBox(height: 28),
       // Deliberately no second Send button: an unresolved payout is only looked up.
-      OutlinedButton(
+      FilledButton(
           onPressed: () => Navigator.pop(context),
           child: Text(t('Back to collection'))),
     ];

@@ -2,6 +2,7 @@ import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/people/person_payments.dart';
 import 'package:sendoh_organizer/features/home/home.dart';
 import 'package:sendoh_organizer/features/collections/coordination.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:async';
@@ -905,6 +906,26 @@ class _CollectionDetailState extends State<CollectionDetail> {
     }
   }
 
+  /// The group lives on WhatsApp: one tap opens it with the link ready to send.
+  Future<void> shareOnWhatsApp() async {
+    final url = data['share_url'] as String;
+    final each = data['expected_amount'] as num?;
+    final message = each == null
+        ? t('{name}: give what you can here {url}',
+            {'name': data['name'], 'url': url})
+        : t('{name}: your share is {amount}. Pay here {url}',
+            {'name': data['name'], 'amount': money(each.toInt()), 'url': url});
+    final uri =
+        Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw StateError('no app');
+      }
+    } catch (_) {
+      if (mounted) copyCollectionLink(context, url);
+    }
+  }
+
   Future<void> remindMembers() async {
     if (busy) {
       return;
@@ -1183,6 +1204,12 @@ class _CollectionDetailState extends State<CollectionDetail> {
         .where((p) => ['Unpaid', 'Partial'].contains(
             collectionMemberPaymentStatus(Map<String, dynamic>.from(p))))
         .length;
+    final confirmingCount = people
+        .where((p) =>
+            collectionMemberPaymentStatus(Map<String, dynamic>.from(p)) ==
+            'Pending')
+        .length;
+    final anyAmount = data['mode'] == 'ANY_AMOUNT';
     return Scaffold(
         appBar: AppBar(title: Text(data['name']), actions: [
           if (data['status'] == 'ACTIVE')
@@ -1208,10 +1235,17 @@ class _CollectionDetailState extends State<CollectionDetail> {
                       onNextRound: busy ? null : startNextRound),
                   const SizedBox(height: 16),
                   Text(
-                      t('{paidCount} paid · {outstandingCount} outstanding', {
-                        'paidCount': paidCount,
-                        'outstandingCount': outstandingCount
-                      }),
+                      anyAmount
+                          ? (paidCount == 1
+                              ? t('1 person has given')
+                              : t('{count} people have given',
+                                  {'count': paidCount}))
+                          : t('{paid} of {total} paid · {left} left', {
+                              'paid': paidCount,
+                              'total':
+                                  paidCount + outstandingCount + confirmingCount,
+                              'left': outstandingCount + confirmingCount,
+                            }),
                       style: SendohTextStyles.bodyMedium),
                   const SizedBox(height: 12),
                   Row(children: [
@@ -1310,7 +1344,7 @@ class _CollectionDetailState extends State<CollectionDetail> {
                                 .map((v) => Padding(
                                     padding: const EdgeInsets.only(right: 8),
                                     child: ChoiceChip(
-                                        label: Text(t(v),
+                                        label: Text(t(statusLabel(v)),
                                             style:
                                                 const TextStyle(fontSize: 12)),
                                         selected: filter == v,
@@ -1343,17 +1377,19 @@ class _CollectionDetailState extends State<CollectionDetail> {
                   ],
                   if (tab == 1 && data['status'] == 'ACTIVE') ...[
                     const SizedBox(height: 20),
-                    if (outstandingCount > 0)
-                      FilledButton(
-                          onPressed: busy ? null : remindMembers,
-                          child: Text(t('Remind outstanding members'))),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
+                    FilledButton.icon(
+                        icon: const Icon(Icons.chat_outlined),
                         onPressed: data['share_url'] == null
                             ? null
-                            : () =>
-                                copyCollectionLink(context, data['share_url']),
-                        child: Text(t('Copy collection link'))),
+                            : () => shareOnWhatsApp(),
+                        label: Text(t('Share on WhatsApp'))),
+                    if (!anyAmount && outstandingCount > 0)
+                      TextButton(
+                          onPressed: busy ? null : remindMembers,
+                          child: Text(outstandingCount == 1
+                              ? t('Remind 1 person')
+                              : t('Remind {count} people',
+                                  {'count': outstandingCount}))),
                   ],
                   if (error != null)
                     Text(error!,
