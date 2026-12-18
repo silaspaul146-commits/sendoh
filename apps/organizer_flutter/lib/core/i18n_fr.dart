@@ -1447,4 +1447,6 @@ const Map<String, String> frenchStrings = {
       'Confirmation en cours',
   'Mobile Money fee for sending':
       'Frais Mobile Money pour l’envoi',
+  'Total paid':
+      'Total payé',
 };

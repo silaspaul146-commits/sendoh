@@ -571,7 +571,7 @@ class _PersonCheckoutState extends State<PersonCheckout>
                     (a['delivery_fee'] as num) +
                     (a['sendoh_fee'] as num))),
             const Divider(height: 16),
-            paymentRow(t('Total'), personMoney(a['total_debit'])),
+            paymentRow(t('Total to approve'), personMoney(a['total_debit'])),
           ]),
           ExpansionTile(
               key: const ValueKey('fee-breakdown'),
@@ -579,7 +579,7 @@ class _PersonCheckoutState extends State<PersonCheckout>
               title: Text(t('Fee breakdown')),
               children: [
                 paymentRow(
-                    t('Processing fee'),
+                    t('Mobile Money fee'),
                     personMoney((a['collection_fee'] as num) +
                         (a['delivery_fee'] as num))),
                 paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
@@ -667,11 +667,11 @@ class _PersonCheckoutState extends State<PersonCheckout>
                 paymentRow(t('Recipient delivery'),
                     paymentStatus(order!['delivery_status'])),
                 paymentRow(
-                    t('Processing fee'),
+                    t('Mobile Money fee'),
                     personMoney((a['collection_fee'] as num) +
                         (a['delivery_fee'] as num))),
                 paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
-                paymentRow(t('Total'), personMoney(a['total_debit'])),
+                paymentRow(t('Total paid'), personMoney(a['total_debit'])),
                 paymentRow(
                     t('Method'),
                     q['payer_method'] == 'MTN'

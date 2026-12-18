@@ -105,14 +105,14 @@ void main() {
     await open(tester, PersonApi());
     expect(find.text('Fees'), findsOneWidget);
     expect(find.text('179 FCFA'), findsOneWidget);
-    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('Total to approve'), findsOneWidget);
     expect(find.text('5,179 FCFA'), findsOneWidget);
-    expect(find.text('Processing fee'), findsNothing);
+    expect(find.text('Mobile Money fee'), findsNothing);
     await tester.scrollUntilVisible(find.text('Fee breakdown'), 100,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Fee breakdown'));
     await tester.pumpAndSettle();
-    expect(find.text('Processing fee'), findsOneWidget);
+    expect(find.text('Mobile Money fee'), findsOneWidget);
     expect(find.text('104 FCFA'), findsOneWidget);
     expect(find.text('75 FCFA'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
