@@ -11,7 +11,7 @@ import 'package:sendoh_organizer/features/collections/coordination.dart'
 import 'package:sendoh_organizer/main.dart' show apiProvider;
 
 /// How people give. Not every collection is a split.
-enum GivingKind { anyAmount, same, njangi }
+enum GivingKind { anyAmount, same, custom, njangi }
 
 /// Create a collection in four short steps: what it is for, how people give,
 /// who is in it, and a review. Every amount shown comes from the server's
@@ -27,8 +27,15 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
   final name = TextEditingController(),
       description = TextEditingController(),
       amount = TextEditingController(),
-      participant = TextEditingController();
+      participant = TextEditingController(),
+      personAmount = TextEditingController();
   final List<String> people = [];
+
+  /// Organizer sets each amount: what they want from each person, by index.
+  final List<int> wants = [];
+
+  /// The server's asks for [wants] (POST /pricing/preview, asked_many).
+  Map<String, dynamic>? customPreview;
   GivingKind kind = GivingKind.anyAmount;
 
   /// Same for everyone: true when the organizer types the total they want,
@@ -53,7 +60,7 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
   @override
   void dispose() {
     _debounce?.cancel();
-    for (final c in [name, description, amount, participant]) {
+    for (final c in [name, description, amount, participant, personAmount]) {
       c.dispose();
     }
     super.dispose();
@@ -123,7 +130,7 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
       : null;
 
   bool get givingReady {
-    if (kind == GivingKind.anyAmount) return true;
+    if (kind == GivingKind.anyAmount || kind == GivingKind.custom) return true;
     return typedAmount != null && share != null && !previewing;
   }
 
@@ -142,6 +149,20 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
       'publish': true,
       'recurring': kind == GivingKind.njangi,
     };
+    if (kind == GivingKind.custom) {
+      final asks = (customPreview!['asks'] as List).cast<num>().map((n) => n.toInt()).toList();
+      return {
+        ...base,
+        'participants': [
+          for (var i = 0; i < people.length; i++)
+            {'name': people[i], 'expected_amount': asks[i]}
+        ],
+        'mode': 'EXPECTED_TOTAL',
+        // People who join by link later are asked the smallest amount.
+        'expected_amount': asks.reduce(min),
+        'target_amount': (customPreview!['total_asked'] as num).toInt(),
+      };
+    }
     if (kind == GivingKind.anyAmount) {
       return {
         ...base,
@@ -181,6 +202,14 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
   void addPerson() {
     final value = participant.text.trim();
     if (value.isEmpty) return;
+    int? want;
+    if (kind == GivingKind.custom) {
+      want = int.tryParse(personAmount.text.trim());
+      if (want == null || want <= 0) {
+        setState(() => error = t('Enter how much {name} should give.', {'name': value}));
+        return;
+      }
+    }
     if (people.length >= 200) {
       setState(() => error = t('You can add up to 200 people.'));
       return;
@@ -188,9 +217,31 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
     changed();
     setState(() {
       people.add(value);
+      if (want != null) wants.add(want);
+      customPreview = null;
       error = null;
       participant.clear();
+      personAmount.clear();
     });
+  }
+
+  Future<bool> fetchCustom() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final data = await ref.read(apiProvider).request('/pricing/preview',
+          body: {'kind': 'asked_many', 'amounts': wants});
+      if (!mounted) return false;
+      setState(() => customPreview = Map<String, dynamic>.from(data as Map));
+      return true;
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+      return false;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> pickDeadline() async {
@@ -208,13 +259,20 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
     }
   }
 
-  void next() {
+  Future<void> next() async {
     if (!form.currentState!.validate()) return;
     if (step == 1 && !givingReady) {
       if (previewFailed && typedAmount != null) _fetch(typedAmount!);
       return;
     }
     if (step == 2 && participant.text.trim().isNotEmpty) addPerson();
+    if (step == 2 && kind == GivingKind.custom) {
+      if (people.isEmpty) {
+        setState(() => error = t('Add at least one person and their amount.'));
+        return;
+      }
+      if (!await fetchCustom()) return;
+    }
     if (step < 3) {
       setState(() => step++);
     } else {
@@ -348,6 +406,12 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
             subtitle: t('A trip, team kit, sharing a bill'),
             onTap: () => choose(GivingKind.same)),
         _KindTile(
+            selected: kind == GivingKind.custom,
+            icon: Icons.tune,
+            title: t('A different amount for each person'),
+            subtitle: t('Family where elders give more, orders'),
+            onTap: () => choose(GivingKind.custom)),
+        _KindTile(
             selected: kind == GivingKind.njangi,
             icon: Icons.autorenew,
             title: t('Njangi rounds'),
@@ -397,6 +461,10 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
                   loading: previewing,
                   failed: previewFailed),
             ],
+          GivingKind.custom => [
+              Text(t('On the next step, add each person and how much you want from them.'),
+                  style: SendohTextStyles.caption),
+            ],
           GivingKind.njangi => [
               _Label(t('How much does each member give per round?')),
               _AmountField(
@@ -431,9 +499,38 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
   }
 
   List<Widget> peopleStep() => [
-        Text(t('Add names now, or just share the link after creating it.'),
+        Text(
+            kind == GivingKind.custom
+                ? t('Add each person and how much you want to receive from them.')
+                : t('Add names now, or just share the link after creating it.'),
             style: SendohTextStyles.caption),
         const SizedBox(height: 16),
+        if (kind == GivingKind.custom) ...[
+          TextField(
+              controller: participant,
+              maxLength: 120,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(hintText: t('Full name'), counterText: '')),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+                child: TextField(
+                    controller: personAmount,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(10),
+                    ],
+                    onSubmitted: (_) => addPerson(),
+                    decoration: InputDecoration(
+                        hintText: t('Amount you want'), suffixText: 'FCFA'))),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+                tooltip: t('Add'),
+                onPressed: addPerson,
+                icon: const Icon(Icons.add)),
+          ]),
+        ] else
         TextField(
             controller: participant,
             maxLength: 120,
@@ -451,12 +548,20 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
             contentPadding: EdgeInsets.zero,
             leading: PersonAvatar(e.value, radius: 18),
             title: Text(e.value, style: SendohTextStyles.bodyMedium),
+            subtitle: kind == GivingKind.custom && e.key < wants.length
+                ? Text(coordinationMoney(wants[e.key]),
+                    style: SendohTextStyles.caption)
+                : null,
             trailing: IconButton(
                 tooltip: t('Remove {value}', {'value': e.value}),
                 icon: const Icon(Icons.close, size: 19),
                 onPressed: () {
                   changed();
-                  setState(() => people.removeAt(e.key));
+                  setState(() {
+                    people.removeAt(e.key);
+                    if (e.key < wants.length) wants.removeAt(e.key);
+                    customPreview = null;
+                  });
                 }))),
         if (people.isNotEmpty)
           Padding(
@@ -486,8 +591,21 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
               switch (kind) {
                 GivingKind.anyAmount => t('Any amount'),
                 GivingKind.same => t('Same amount for everyone'),
+                GivingKind.custom => t('A different amount for each person'),
                 GivingKind.njangi => t('Njangi rounds'),
               }),
+          if (kind == GivingKind.custom && customPreview != null) ...[
+            for (var i = 0; i < people.length; i++)
+              SummaryRow(people[i],
+                  coordinationMoney((customPreview!['asks'] as List)[i])),
+            SummaryRow(t('You receive at least'),
+                coordinationMoney(wants.fold<int>(0, (a, b) => a + b)),
+                bold: true),
+            SummaryRow(t('People who join by link pay'),
+                coordinationMoney((customPreview!['asks'] as List)
+                    .cast<num>()
+                    .reduce(min))),
+          ],
           if (kind == GivingKind.anyAmount)
             SummaryRow(t('Goal'),
                 typedAmount == null ? t('No goal') : coordinationMoney(typedAmount)),

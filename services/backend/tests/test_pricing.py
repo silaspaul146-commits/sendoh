@@ -127,3 +127,16 @@ def test_person_payment_payer_covers_everything(monkeypatch):
     small = fee_quotes.calculate(500, policy)
     assert small['sendoh_fee'] == 20 and small['total_debit'] == 500 + 10 + 5 + 20
     assert policy.fingerprint == fee_quotes.configured_policy().fingerprint
+
+
+def test_preview_for_amounts_set_per_person(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    client = TestClient(create_app(f'sqlite:///{tmp_path}/p.db'))
+    r = client.post('/api/v1/pricing/preview', json={'kind': 'asked_many', 'amounts': [20_000, 10_000, 5_000]})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body['asks'] == [20_203, 10_102, 5_051]
+    assert body['receives'] >= 35_000
+    assert client.post('/api/v1/pricing/preview', json={'kind': 'asked_many', 'amounts': [0]}).status_code == 422
+    assert client.post('/api/v1/pricing/preview', json={'kind': 'split'}).status_code == 422

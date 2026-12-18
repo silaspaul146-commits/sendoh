@@ -1449,4 +1449,20 @@ const Map<String, String> frenchStrings = {
       'Frais Mobile Money pour l’envoi',
   'Total paid':
       'Total payé',
+  'Enter how much {name} should give.':
+      'Indiquez combien {name} doit donner.',
+  'Add at least one person and their amount.':
+      'Ajoutez au moins une personne et son montant.',
+  'A different amount for each person':
+      'Un montant différent pour chacun',
+  'Family where elders give more, orders':
+      'Famille où les aînés donnent plus, commandes',
+  'On the next step, add each person and how much you want from them.':
+      'À l’étape suivante, ajoutez chaque personne et le montant que vous attendez d’elle.',
+  'Add each person and how much you want to receive from them.':
+      'Ajoutez chaque personne et le montant que vous voulez recevoir d’elle.',
+  'Amount you want':
+      'Montant souhaité',
+  'People who join by link pay':
+      'Ceux qui rejoignent par le lien paient',
 };

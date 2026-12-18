@@ -29,6 +29,15 @@ class CreateApi extends SendohApi {
           }
         };
       }
+      if (body['kind'] == 'asked_many') {
+        final asks = (body['amounts'] as List)
+            .map((a) => ((a as int) * 10000 + 9899) ~/ 9900)
+            .toList();
+        return {
+          'asks': asks,
+          'total_asked': asks.fold<int>(0, (a, b) => a + b),
+        };
+      }
       return {
         'wanted': body['amount'],
         'ask': 5051,
@@ -151,5 +160,42 @@ void main() {
     await tapText(tester, 'Continue');
     await tapText(tester, 'Same amount for everyone');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a different amount for each person: elders give more',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 3600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final api = CreateApi();
+    await tester.pumpWidget(host(api));
+    await tester.enterText(find.byType(TextFormField).first, 'Mama’s hospital');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'A different amount for each person');
+    await tapText(tester, 'Continue');
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Tonton Paul');
+    await tester.enterText(fields.at(1), '20000');
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(0), 'Brenda');
+    await tester.enterText(fields.at(1), '5000');
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('20,000 FCFA'), findsOneWidget);
+    await tapText(tester, 'Continue');
+    expect(api.previews.last, {
+      'kind': 'asked_many',
+      'amounts': [20000, 5000]
+    });
+    expect(find.text('20,203 FCFA'), findsOneWidget);
+    expect(find.text('25,000 FCFA'), findsOneWidget); // you receive at least
+    await tapText(tester, 'Create collection');
+    expect(api.created!['participants'], [
+      {'name': 'Tonton Paul', 'expected_amount': 20203},
+      {'name': 'Brenda', 'expected_amount': 5051},
+    ]);
+    expect(api.created!['expected_amount'], 5051);
+    expect(api.created!['target_amount'], 25254);
   });
 }
