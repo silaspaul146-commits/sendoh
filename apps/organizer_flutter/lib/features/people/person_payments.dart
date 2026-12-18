@@ -133,19 +133,24 @@ String personMoney(dynamic value) {
 Widget paymentRow(String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: LayoutBuilder(builder: (context, size) {
+      // Stack only when the text is large or the space really is narrow.
       final large = MediaQuery.textScalerOf(context).scale(14) > 20 ||
-          size.maxWidth < 300;
-      final text =
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600));
+          size.maxWidth < 220;
+      final text = Text(value,
+          textAlign: large ? TextAlign.start : TextAlign.right,
+          style: const TextStyle(fontWeight: FontWeight.w600));
       return large
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Text(label), const SizedBox(height: 4), text])
-          : Row(children: [
-              Expanded(child: Text(label)),
-              const SizedBox(width: 16),
-              Flexible(child: text)
-            ]);
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                  Flexible(child: Text(label)),
+                  const SizedBox(width: 16),
+                  Flexible(child: text)
+                ]);
     }));
 
 Widget paymentPage(String title, List<Widget> children) => Scaffold(
@@ -562,28 +567,18 @@ class _PersonCheckoutState extends State<PersonCheckout>
         if (ready && !isRecipient) ...[
           paymentSurface([
             paymentRow(
-                t('{payee} receives on', {'payee': payee}),
+                t('Paid to'),
                 '${walletLabel(q['receiving_method'])} ${q['receiving_masked'] ?? ''}'
                     .trim()),
+            // Every charge is listed; the payer covers them all.
             paymentRow(
-                t('Fees'),
-                personMoney((a['collection_fee'] as num) +
-                    (a['delivery_fee'] as num) +
-                    (a['sendoh_fee'] as num))),
+                t('Mobile Money fee'),
+                personMoney(
+                    (a['collection_fee'] as num) + (a['delivery_fee'] as num))),
+            paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
             const Divider(height: 16),
             paymentRow(t('Total to approve'), personMoney(a['total_debit'])),
           ]),
-          ExpansionTile(
-              key: const ValueKey('fee-breakdown'),
-              tilePadding: EdgeInsets.zero,
-              title: Text(t('Fee breakdown')),
-              children: [
-                paymentRow(
-                    t('Mobile Money fee'),
-                    personMoney((a['collection_fee'] as num) +
-                        (a['delivery_fee'] as num))),
-                paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
-              ]),
           const SizedBox(height: 16),
           Text(t('Pay with'), style: SendohTextStyles.titleSmall),
           const SizedBox(height: 12),

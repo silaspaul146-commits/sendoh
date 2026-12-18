@@ -8,7 +8,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:sendoh_organizer/core/api.dart';
 import 'package:sendoh_organizer/design/design.dart';
-import 'package:sendoh_organizer/features/collections/coordination.dart' show coordinationMoney, MemberPosition;
+import 'package:sendoh_organizer/features/collections/coordination.dart'
+    show coordinationMoney, MemberPosition;
 
 String paymentKey() => List.generate(24,
         (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'))
@@ -309,12 +310,13 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
     return Scaffold(
       appBar: AppBar(
           title: Text([
+        // Each title names what the step asks of you.
         t('Contribute'),
-        t('Confirm contribution'),
-        t('Choose payment method'),
-        t('Contribution status'),
-        t('Payment result'),
-        t('Contribution record')
+        t('Pay with'),
+        t('Review and approve'),
+        t('Payment status'),
+        success ? t('Paid') : t('Payment status'),
+        t('Receipt')
       ][step])),
       body: ListView(padding: const EdgeInsets.all(24), children: [
         if (step < 4) ...[
@@ -347,28 +349,28 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
               child: Text(error!,
                   style: const TextStyle(color: SendohColors.red))),
         if (step == 0) ...[
+          // With a set share, say it plainly; quick amounts only when it's open.
+          if ((widget.expected ?? 0) > 0) ...[
+            SummaryRow(t('Your share'), coordinationMoney(widget.expected)),
+            const SizedBox(height: 8),
+          ],
           TextField(
               controller: amount,
               enabled: !busy,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: t('Amount (FCFA)'))),
           const SizedBox(height: 12),
-          Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <int>{
-                500,
-                1000,
-                2000,
-                if (widget.expected != null) widget.expected!
-              }
-                  .where((v) => v > 0)
-                  .map((value) => ActionChip(
-                      label: Text(coordinationMoney(value)),
-                      onPressed: busy
-                          ? null
-                          : () => setState(() => amount.text = '$value')))
-                  .toList()),
+          if ((widget.expected ?? 0) <= 0)
+            Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: const <int>[500, 1000, 2000, 5000]
+                    .map((value) => ActionChip(
+                        label: Text(coordinationMoney(value)),
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => amount.text = '$value')))
+                    .toList()),
           const SizedBox(height: 16),
           FilledButton(
               onPressed: busy || !ready ? null : review,
@@ -399,14 +401,18 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
         if (step == 2) ...[
           if (quote != null) ...[
             // What, for whom, how much, which charges, what I approve: in that order.
-            Text(t('For {organizer}', {'organizer': quote!['credited_to']['organizer']}),
+            Text(
+                t('For {organizer}',
+                    {'organizer': quote!['credited_to']['organizer']}),
                 style: SendohTextStyles.caption),
             const SizedBox(height: 12),
-            SummaryRow(t('Your share'), coordinationMoney(quote!['contribution'])),
+            SummaryRow(
+                t('Your share'), coordinationMoney(quote!['contribution'])),
             if (quote!['fees'] is Map) ...[
               SummaryRow(t('Mobile Money fee'),
                   coordinationMoney(quote!['fees']['mobile_money'])),
-              SummaryRow(t('Sendoh fee'), coordinationMoney(quote!['fees']['sendoh'])),
+              SummaryRow(
+                  t('Sendoh fee'), coordinationMoney(quote!['fees']['sendoh'])),
             ] else
               SummaryRow(t('Fees'), coordinationMoney(quote!['payer_fees'])),
             const Divider(),
@@ -460,7 +466,7 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
                       : t('Confirming your payment'),
                   style: SendohTextStyles.headingMedium)),
           const SizedBox(height: 8),
-          SummaryRow(t('Amount'), coordinationMoney(payment!['amount'])),
+          ..._amountRows(payment!),
           SummaryRow(
               t('Using'),
               '${payment!['method'] == 'MTN' ? 'MTN MoMo' : 'Orange Money'} ${payment!['payer_masked'] ?? ''}'
@@ -494,12 +500,15 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
                 textAlign: TextAlign.center,
                 style: SendohTextStyles.titleSmall
                     .copyWith(color: SendohColors.teal)),
-          Text(success
-              ? t('Your contribution counts toward {collection_name}.', {
-                  'collection_name':
-                      payment?['collection_name'] ?? widget.collection
-                })
-              : t('This attempt has not added to the collection total. You can try again.')),
+          Text(
+              success
+                  ? t('Your contribution counts toward {collection_name}.', {
+                      'collection_name':
+                          payment?['collection_name'] ?? widget.collection
+                    })
+                  : t('This attempt has not added to the collection total. You can try again.'),
+              textAlign: TextAlign.center),
+          const SizedBox(height: 24),
           FilledButton(
               onPressed: busy
                   ? null
@@ -508,13 +517,12 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
                       : restart,
               child:
                   Text(success ? t('View receipt') : t('Start a new attempt'))),
-          if (success) const _StartYourOwn(),
         ],
         if (step == 5) ...[
           Text(t('Sandbox contribution record'),
               style: TextStyle(fontWeight: FontWeight.bold)),
           SummaryRow(t('Reference'), payment!['reference']),
-          SummaryRow(t('Amount'), coordinationMoney(payment!['amount'])),
+          ..._amountRows(payment!),
           SummaryRow(
               t('Method'),
               payment!['method'] == 'MTN'
@@ -532,14 +540,17 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
           if (!SendohConfig.paymentsLive)
             Text(t('Sandbox record · Not proof of live payment.')),
         ],
-        if (step >= 4 && success)
-          TextButton(
-              onPressed: busy ? null : restart,
-              child: Text(t('Make another contribution'))),
-        if (step >= 3)
+        if (step >= 3) ...[
+          const SizedBox(height: 12),
           OutlinedButton(
               onPressed: busy ? null : () => Navigator.pop(context),
               child: Text(t('View collection'))),
+        ],
+        // After paying, one gentle invitation, below everything you need.
+        if (step == 4 && success) ...[
+          const SizedBox(height: 24),
+          const _StartYourOwn(),
+        ],
         if (step > 0 && step < 3 && submission == null)
           TextButton(
               onPressed: busy ? null : () => setState(() => step--),
@@ -709,9 +720,19 @@ String contributionStatusLabel(Object? status) => switch (status) {
 String methodLabel(Object? method) =>
     method == 'MTN' ? t('MTN Mobile Money') : t('Orange Money');
 
-
 /// After paying, the moment people are most open to it: invite them to run
 /// their own collection. The growth loop from the go-to-market plan.
+/// Your share, and what you approved when fees were added on top.
+List<Widget> _amountRows(Map<String, dynamic> payment) {
+  final share = payment['amount'];
+  final charged = payment['charged_amount'];
+  return [
+    SummaryRow(t('Your share'), coordinationMoney(share)),
+    if (charged != null && charged != share)
+      SummaryRow(t('Total approved'), coordinationMoney(charged)),
+  ];
+}
+
 class _StartYourOwn extends StatelessWidget {
   const _StartYourOwn();
   @override
@@ -723,11 +744,12 @@ class _StartYourOwn extends StatelessWidget {
             const Icon(Icons.groups_outlined, color: SendohColors.teal),
             const SizedBox(width: 12),
             Expanded(
-                child: Text(t('Collecting money for something? Start your own collection.'),
+                child: Text(
+                    t('Collecting money for something? Start your own collection.'),
                     style: SendohTextStyles.bodyMedium)),
             TextButton(
-                onPressed: () => Navigator.of(context)
-                    .popUntil((route) => route.isFirst),
+                onPressed: () =>
+                    Navigator.of(context).popUntil((route) => route.isFirst),
                 child: Text(t('Start'))),
           ]),
         ),

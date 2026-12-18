@@ -1465,4 +1465,9 @@ const Map<String, String> frenchStrings = {
       'Montant souhaité',
   'People who join by link pay':
       'Ceux qui rejoignent par le lien paient',
+  'Review and approve': 'Vérifier et approuver',
+  'Payment status': 'Statut du paiement',
+  'Receipt': 'Reçu',
+  'Total approved': 'Total approuvé',
+  'Paid to': 'Payé à',
 };
