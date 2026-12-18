@@ -1470,4 +1470,5 @@ const Map<String, String> frenchStrings = {
   'Receipt': 'Reçu',
   'Total approved': 'Total approuvé',
   'Paid to': 'Payé à',
+  'Create a collection': 'Créer une collecte',
 };

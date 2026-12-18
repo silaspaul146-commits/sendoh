@@ -267,8 +267,11 @@ class _CoordinationHomeState extends State<CoordinationHome> {
                     else if (!snapshot.hasData)
                       const _LoadingSection()
                     else if (entries.isEmpty)
+                      // A first-time Home leads straight to the one thing to do.
                       _SectionMessage(
                         text: t('Create a collection and invite your people.'),
+                        actionLabel: t('Create a collection'),
+                        onAction: widget.onCreate,
                       )
                     else
                       CollectionDeck(
@@ -278,11 +281,17 @@ class _CoordinationHomeState extends State<CoordinationHome> {
               },
             ),
             const SizedBox(height: 16),
-            _SectionTitle(
-              title: t('You joined'),
-              action: TextButton(
-                onPressed: widget.onViewJoined,
-                child: Text(t('View all')),
+            // "View all" only when there is something to see.
+            FutureBuilder<List<dynamic>>(
+              future: widget.joined,
+              builder: (context, snapshot) => _SectionTitle(
+                title: t('You joined'),
+                action: (snapshot.data ?? const []).isEmpty
+                    ? null
+                    : TextButton(
+                        onPressed: widget.onViewJoined,
+                        child: Text(t('View all')),
+                      ),
               ),
             ),
             FutureBuilder<List<dynamic>>(
@@ -524,9 +533,12 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _SectionMessage extends StatelessWidget {
-  const _SectionMessage({required this.text, this.onRetry});
+  const _SectionMessage(
+      {required this.text, this.onRetry, this.actionLabel, this.onAction});
   final String text;
   final VoidCallback? onRetry;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
@@ -546,6 +558,10 @@ class _SectionMessage extends StatelessWidget {
             ),
             if (onRetry != null)
               TextButton(onPressed: onRetry, child: Text(t('Try again'))),
+            if (onAction != null && actionLabel != null) ...[
+              const SizedBox(height: 12),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
           ],
         ),
       );
