@@ -1,6 +1,6 @@
 import pytest
 
-from app.config import load_settings, normalize_database_url
+from app.core.config import load_settings, normalize_database_url
 
 
 def test_normalizes_neon_postgres_url():

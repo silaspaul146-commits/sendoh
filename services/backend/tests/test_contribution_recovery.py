@@ -1,8 +1,8 @@
 """Guest and organizer agree on one contribution across a refused provider check."""
 from sqlalchemy import select, func
-from app.models import ProviderPaymentEvent
-from app.mesomb_payments import unverified_reason
-from app.providers.mesomb import ReconciliationRequired
+from app.core.models import ProviderPaymentEvent
+from app.payments.mesomb_payments import unverified_reason
+from app.payments.providers.mesomb import ReconciliationRequired
 from test_collections import headers
 from test_mesomb_lifecycle import client, setup, create, due, result  # noqa: F401
 

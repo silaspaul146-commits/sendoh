@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/money_requests.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/features/people/money_requests.dart';
 
 class ReceivingApi extends SendohApi {
   ReceivingApi(this.destination) : super('https://example.invalid', 'session');

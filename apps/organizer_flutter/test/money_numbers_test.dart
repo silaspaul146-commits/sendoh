@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/design.dart';
-import 'package:sendoh_organizer/getting_in.dart';
-import 'package:sendoh_organizer/money_numbers.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/features/onboarding/getting_in.dart';
+import 'package:sendoh_organizer/features/account/money_numbers.dart';
 
 class NumbersApi extends SendohApi {
   NumbersApi() : super('https://example.invalid', 's');

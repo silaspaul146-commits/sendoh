@@ -1,6 +1,6 @@
 import hashlib,time
 from sqlalchemy.orm import Session
-from app.models import User, MoneyRequest
+from app.core.models import User, MoneyRequest
 from test_collections import client, headers
 from test_notifications import push_enabled_without_background_worker
 

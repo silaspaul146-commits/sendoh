@@ -1,7 +1,7 @@
 import time
 from sqlalchemy import select, func
-from app.models import Notification, Participant, Collection, PushDevice, PushDelivery, User
-from app.push import process_one
+from app.core.models import Notification, Participant, Collection, PushDevice, PushDelivery, User
+from app.notifications.push import process_one
 from test_collections import headers
 from test_mesomb_lifecycle import client, setup, create, due
 
@@ -53,7 +53,7 @@ def test_partial_member_remains_eligible_but_manual_or_cancelled_does_not(client
 def test_reminder_cooldown_survives_read_and_crosses_midnight(client, monkeypatch):
     c, _ = setup(client)
     clock = [int(time.time()) // 86400 * 86400 + 86300]
-    monkeypatch.setattr('app.collection_reminders.time.time', lambda: clock[0])
+    monkeypatch.setattr('app.collections.collection_reminders.time.time', lambda: clock[0])
     assert reminder(client,c).json()['reminded_count'] == 1
     with client.app.state.sessions() as db:
         n = db.scalar(select(Notification).where(Notification.kind=='CONTRIBUTION_REMINDER'))

@@ -2,7 +2,7 @@
 import json
 import httpx
 import pytest
-from app.providers.mesomb import Credentials, MeSombClient, ReconciliationRequired
+from app.payments.providers.mesomb import Credentials, MeSombClient, ReconciliationRequired
 
 
 def deposit(api, **overrides):
@@ -50,7 +50,7 @@ def test_ambiguous_deposit_is_not_automatically_repeated(outcome):
 
 
 def test_a_refused_payout_is_explained_without_private_details():
-    from app.providers.mesomb import submission_reason
+    from app.payments.providers.mesomb import submission_reason
     body = {'code': 'subscriber-insufficient-balance', 'detail': 'Account 600000001 key access'}
     api = MeSombClient(Credentials('app', 'access', 'secret'),
                        transport=httpx.MockTransport(lambda r: httpx.Response(400, json=body)))

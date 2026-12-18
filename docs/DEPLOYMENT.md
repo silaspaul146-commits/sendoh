@@ -94,7 +94,7 @@ repository root:
 ```
 
 For a challenge requested by a release APK connected to
-`https://sendoh.onrender.com`, do not run `app.dev_otp` locally. Open the Render
+`https://sendoh.onrender.com`, do not run `app.identity.dev_otp` locally. Open the Render
 service logs and find the corresponding `SENDOH_STAGING_OTP` entry. The local
 development controls are excluded from Flutter release builds.
 
@@ -122,7 +122,7 @@ SENDOH_SMS_HOURLY_LIMIT=300
 ```
 
 4. Test run: send about 20 codes to MTN and Orange phones, then in the Render
-   Shell run `python -m app.sms_report 2` for how many arrived and how fast.
+   Shell run `python -m app.identity.sms_report 2` for how many arrived and how fast.
    Numbers are never printed. Remove `ALLOW_STAGING_LOG_OTP` and
    `SENDOH_SHOW_TEST_CODES` once delivery is good.
 

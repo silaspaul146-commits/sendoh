@@ -3,7 +3,7 @@ import uuid
 
 from sqlalchemy import select
 
-from app.models import Participant, PhoneIdentity, ProviderPayment, User
+from app.core.models import Participant, PhoneIdentity, ProviderPayment, User
 from test_collections import headers
 from test_mesomb_lifecycle import client, create, due, setup  # noqa: F401
 

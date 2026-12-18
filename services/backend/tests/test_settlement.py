@@ -3,9 +3,9 @@ import json
 import pytest
 from sqlalchemy import select, func
 
-from app.models import Settlement, Collection, Notification
-from app.notifications import serialize
-from app.settlement import run_due, reconcile
+from app.core.models import Settlement, Collection, Notification
+from app.notifications.inbox import serialize
+from app.collections.settlement import run_due, reconcile
 from test_collections import headers
 from test_mesomb_lifecycle import client, setup, create, due  # noqa: F401
 from test_person_execution import Provider
@@ -98,7 +98,7 @@ def test_cash_is_raised_and_counts_for_the_member_but_is_never_sent(ready):
 
 def notes(client, user, kind):
     with client.app.state.sessions() as db:
-        from app.models import User
+        from app.core.models import User
         uid = db.scalar(select(User.id).where(User.username == user))
         return [n.id for n in db.scalars(select(Notification).where(
             Notification.user_id == uid, Notification.kind == kind))]

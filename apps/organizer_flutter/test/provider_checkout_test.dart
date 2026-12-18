@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/contribution_checkout.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/features/collections/contribution_checkout.dart';
 
 class CheckoutApi extends SendohApi {
   CheckoutApi() : super('https://example.invalid', 'session');

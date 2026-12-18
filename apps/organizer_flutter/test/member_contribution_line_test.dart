@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/coordination.dart';
+import 'package:sendoh_organizer/features/collections/coordination.dart';
 
 String fmt(Object? n) => '$n FCFA';
 

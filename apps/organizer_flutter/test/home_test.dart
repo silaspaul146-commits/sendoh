@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/home.dart';
-import 'package:sendoh_organizer/design.dart';
+import 'package:sendoh_organizer/features/home/home.dart';
+import 'package:sendoh_organizer/design/design.dart';
 
 Map<String, dynamic> collection(String name) => {
       'name': name,

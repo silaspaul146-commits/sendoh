@@ -9,9 +9,9 @@ import uuid
 
 from sqlalchemy import select, func, update
 
-from app.models import ProviderPayment, ProviderPaymentEvent, Notification
-from app.mesomb_payments import reconcile
-from app.providers.mesomb import ReconciliationRequired
+from app.core.models import ProviderPayment, ProviderPaymentEvent, Notification
+from app.payments.mesomb_payments import reconcile
+from app.payments.providers.mesomb import ReconciliationRequired
 from test_collections import headers
 from test_invitations import bind_phone
 from test_mesomb_lifecycle import client, due, result  # noqa: F401

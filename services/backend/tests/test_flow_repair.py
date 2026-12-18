@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from app.models import User
+from app.core.models import User
 from test_collections import client, headers
 from test_invitations import collection, bind_phone, invite
 

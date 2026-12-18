@@ -1,7 +1,7 @@
 """One payment-state contract, and confirmation notifications only after MeSomb confirms."""
 from sqlalchemy import select, func
-from app.models import Notification, Activity, ProviderPayment
-from app.notifications import serialize
+from app.core.models import Notification, Activity, ProviderPayment
+from app.notifications.inbox import serialize
 from test_collections import headers
 from test_mesomb_lifecycle import client, setup, create, due  # noqa: F401
 

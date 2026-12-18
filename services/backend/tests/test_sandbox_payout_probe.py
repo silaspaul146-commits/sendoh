@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from sqlalchemy import select
 from test_mesomb_lifecycle import client
-from app.payout_probe import SandboxPayoutProbe, safe_error, evidence
+from app.payments.payout_probe import SandboxPayoutProbe, safe_error, evidence
 PATH='/api/v1/internal/sandbox-payout'
 TOKEN='a'*64
 HEADERS={'X-Sendoh-Diagnostic-Token':TOKEN}

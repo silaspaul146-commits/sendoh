@@ -3,7 +3,7 @@ import time
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
-from app.models import User, PhoneIdentity, ReceivingDestination, MoneyRequest
+from app.core.models import User, PhoneIdentity, ReceivingDestination, MoneyRequest
 from test_collections import client, headers
 from test_money_requests import create
 

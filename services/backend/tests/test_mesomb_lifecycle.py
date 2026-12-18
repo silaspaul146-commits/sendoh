@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, func
 from app.main import create_app
-from app.models import Base, User, ProviderPayment, ProviderPaymentEvent, MeSombWebhook
-from app.mesomb_payments import reconcile, run_due
-from app.providers.mesomb import ReconciliationRequired
+from app.core.models import Base, User, ProviderPayment, ProviderPaymentEvent, MeSombWebhook
+from app.payments.mesomb_payments import reconcile, run_due
+from app.payments.providers.mesomb import ReconciliationRequired
 from test_collections import headers
 from test_invitations import collection, bind_phone
 
@@ -230,7 +230,7 @@ def test_active_lease_prevents_parallel_reconciliation(client):
 
 
 def test_sandbox_requires_explicit_settings(client,monkeypatch):
-    from app.mesomb_payments import configuration
+    from app.payments.mesomb_payments import configuration
     settings=client.app.state.settings
     monkeypatch.setenv('SENDOH_MESOMB_MODE','live')
     with pytest.raises(RuntimeError):configuration(settings)

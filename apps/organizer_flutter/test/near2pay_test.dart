@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/design.dart';
-import 'package:sendoh_organizer/near2pay.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/features/people/near2pay.dart';
 
 class NearApi extends SendohApi {
   NearApi() : super('https://example.invalid', 'session');

@@ -7,30 +7,30 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import create_engine, select, text, event
 from sqlalchemy.orm import sessionmaker
-from .payout_probe import router as payout_probe_router
-from .models import User, Collection, Activity, AuthSession
-from .auth import router, profile
-from .schemas import CollectionInput
-from .service import create_collection, serialize, Conflict
-from .config import load_settings
-from .request_limits import RequestSizeLimit
-from .invitations import router as invitation_router
-from .notifications import router as notification_router
-from .collection_reminders import router as collection_reminders_router
-from .settlement import router as settlement_router
-from .near import router as near_router
-from .home import router as home_router
-from .account import router as account_router
-from .money_numbers import router as money_numbers_router
-from .sms import router as sms_router
-from .push import configured_sender, lifespan_for
-from .payments import router as payment_router, enabled as test_payments_enabled
-from .people import router as people_router
-from .receiving import router as receiving_router
-from .person_orders import router as person_orders_router
-from .person_execution import router as person_execution_router
-from .mesomb_payments import configuration, router as mesomb_router, lifespan_with_payments
-from .providers.mesomb import MeSombClient
+from app.payments.payout_probe import router as payout_probe_router
+from app.core.models import User, Collection, Activity, AuthSession
+from app.identity.auth import router, profile
+from app.core.schemas import CollectionInput
+from app.collections.service import create_collection, serialize, Conflict
+from app.core.config import load_settings
+from app.core.request_limits import RequestSizeLimit
+from app.collections.invitations import router as invitation_router
+from app.notifications.inbox import router as notification_router
+from app.collections.collection_reminders import router as collection_reminders_router
+from app.collections.settlement import router as settlement_router
+from app.payments.near import router as near_router
+from app.collections.home import router as home_router
+from app.identity.account import router as account_router
+from app.identity.money_numbers import router as money_numbers_router
+from app.identity.sms import router as sms_router
+from app.notifications.push import configured_sender, lifespan_for
+from app.payments.simulator import router as payment_router, enabled as test_payments_enabled
+from app.identity.people import router as people_router
+from app.payments.receiving import router as receiving_router
+from app.payments.person_orders import router as person_orders_router
+from app.payments.person_execution import router as person_execution_router
+from app.payments.mesomb_payments import configuration, router as mesomb_router, lifespan_with_payments
+from app.payments.providers.mesomb import MeSombClient
 
 
 def create_app(database_url=None):

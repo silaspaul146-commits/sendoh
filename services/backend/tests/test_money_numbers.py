@@ -1,8 +1,8 @@
 """Mobile Money numbers are how you pay and get paid, not who you are."""
 from sqlalchemy import select
 
-from app.models import PhoneIdentity, User
-from app.money_numbers import network
+from app.core.models import PhoneIdentity, User
+from app.identity.money_numbers import network
 from test_collections import headers
 from test_invitations import bind_phone
 from test_mesomb_lifecycle import client  # noqa: F401

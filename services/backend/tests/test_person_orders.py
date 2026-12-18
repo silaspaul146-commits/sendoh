@@ -5,8 +5,8 @@ import pytest
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
-from app.fee_quotes import FeePolicy, calculate, ceiling_div
-from app.models import User, PersonQuote, PersonOrder, MoneyRequest
+from app.payments.fee_quotes import FeePolicy, calculate, ceiling_div
+from app.core.models import User, PersonQuote, PersonOrder, MoneyRequest
 from test_mesomb_lifecycle import client
 from test_collections import headers
 from test_receiving import identify, save
@@ -101,7 +101,7 @@ def test_accept_rechecks_all_terms(prepared, monkeypatch, change):
     elif change == 'destination':
         assert save(c, method='ORANGE', version=1).status_code == 200
     else:
-        from app.models import PhoneIdentity
+        from app.core.models import PhoneIdentity
         with Session(c.app.state.engine) as db:
             if change == 'expiry':
                 row = db.get(PersonQuote, q['id'])

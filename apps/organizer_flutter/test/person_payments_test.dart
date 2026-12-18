@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/person_payments.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/features/people/person_payments.dart';
 
 class PersonApi extends SendohApi {
   PersonApi() : super('https://example.invalid', 'session');

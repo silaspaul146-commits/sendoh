@@ -11,8 +11,8 @@ import uuid
 import pytest
 from sqlalchemy import select, func
 
-from app.models import Activity, Notification, Settlement
-from app.settlement import run_due
+from app.core.models import Activity, Notification, Settlement
+from app.collections.settlement import run_due
 from test_collections import headers
 from test_invitations import bind_phone
 from test_mesomb_lifecycle import client, due  # noqa: F401

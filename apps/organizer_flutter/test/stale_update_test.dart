@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sendoh_organizer/api.dart';
-import 'package:sendoh_organizer/design.dart';
+import 'package:sendoh_organizer/core/api.dart';
+import 'package:sendoh_organizer/design/design.dart';
 import 'package:sendoh_organizer/main.dart';
 
 /// Regression: a confirmed payment must reach the organizer even with no push.

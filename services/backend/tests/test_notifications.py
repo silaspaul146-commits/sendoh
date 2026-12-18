@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session, sessionmaker
-from app.models import Notification, PushDevice, PushDelivery, Participant, RefreshSession
-from app.push import process_one, SendFailure, FCMSender, lifespan_for
+from app.core.models import Notification, PushDevice, PushDelivery, Participant, RefreshSession
+from app.notifications.push import process_one, SendFailure, FCMSender, lifespan_for
 from test_collections import client, headers
 from test_invitations import collection, invite, respond, cancel, bind_phone
 
@@ -141,7 +141,7 @@ def test_device_registration_validation_limit_and_no_token_disclosure(client, mo
     assert client.post('/api/v1/me/push-devices/register', json={'token':'x'*30,'platform':'android'}).status_code == 401
     assert register(client, token='bad').status_code == 422
     family = ['family-0']
-    monkeypatch.setattr('app.notifications.family_for', lambda *args: (family[0], int(time.time()) + 3600))
+    monkeypatch.setattr('app.notifications.inbox.family_for', lambda *args: (family[0], int(time.time()) + 3600))
     for i in range(5):
         family[0] = f'family-{i}'
         response = register(client, token=f'device-{i}-' + 'x'*25)
@@ -186,14 +186,14 @@ def test_fcm_payload_has_generic_text_and_retryable_errors(monkeypatch):
     def post(url, **kwargs):
         captured.update(kwargs)
         return SimpleNamespace(status_code=200)
-    monkeypatch.setattr('app.push.httpx.post', post)
+    monkeypatch.setattr('app.notifications.push.httpx.post', post)
     sender.send('device-private-token', 'notification-id')
     message = captured['json']['message']
     assert message['data'] == {'notification_id':'notification-id'}
     assert message['notification']['title'] == 'Sendoh'
     assert 'collection_id' not in str(message)
     assert captured['timeout'] == 15
-    monkeypatch.setattr('app.push.httpx.post', lambda *a, **k: SimpleNamespace(
+    monkeypatch.setattr('app.notifications.push.httpx.post', lambda *a, **k: SimpleNamespace(
         status_code=429, json=lambda: {'error':{}}))
     with pytest.raises(SendFailure) as error:
         sender.send('token', 'id')

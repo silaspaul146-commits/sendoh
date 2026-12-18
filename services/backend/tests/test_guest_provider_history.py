@@ -1,6 +1,6 @@
 from test_mesomb_lifecycle import client, setup, create
 from test_collections import headers
-from app.models import ProviderPayment
+from app.core.models import ProviderPayment
 
 
 def test_guest_provider_history_scopes_collection_and_identity(client):

@@ -9,10 +9,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.config import load_settings
-from app.models import Base, SmsSend
-from app.otp import deliver_otp
-from app import sms
+from app.core.config import load_settings
+from app.core.models import Base, SmsSend
+from app.identity.otp import deliver_otp
+from app.identity import sms
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def provider(monkeypatch, status=0, message_id='85071351'):
             '_message': 'success',
             'sms': {'message-count': 1, 'code': 200,
                     'messages': [{'status': status, 'message-id': message_id, 'to': '237670123456'}]}})
-    monkeypatch.setattr('app.otp.httpx.post', post)
+    monkeypatch.setattr('app.identity.otp.httpx.post', post)
     return sent
 
 

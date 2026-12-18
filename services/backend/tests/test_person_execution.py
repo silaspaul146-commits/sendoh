@@ -4,9 +4,9 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select, update, func
 
-from app.models import (PersonExecution, PersonPaymentLeg, PersonOrder, PersonQuote,
+from app.core.models import (PersonExecution, PersonPaymentLeg, PersonOrder, PersonQuote,
     Notification, ProviderReferenceClaim)
-from app.person_execution import run_due, reconcile_leg
+from app.payments.person_execution import run_due, reconcile_leg
 from test_person_orders import prepared, POLICY, quote, accept
 from test_mesomb_lifecycle import client
 from test_collections import headers
@@ -203,7 +203,7 @@ def test_crash_after_collection_reservation_never_reissues_charge(flow,monkeypat
     c,r,o=flow
     def crash(*args):
         raise RuntimeError('process terminated after commit')
-    monkeypatch.setattr('app.person_execution.submit_once',crash)
+    monkeypatch.setattr('app.payments.person_execution.submit_once',crash)
     with pytest.raises(RuntimeError):
         start(c,o)
     monkeypatch.undo()
@@ -276,7 +276,7 @@ def test_contradiction_after_failed_charge_holds_replacement(flow):
 def test_payment_push_contains_specific_delivery_message(flow):
     c,r,o=flow
     from test_notifications import dispatch
-    from app.models import PushDevice, User
+    from app.core.models import PushDevice, User
     import hashlib
     # Seed an already registered device: this fixture intentionally has no
     # configured Firebase sender, and registration is covered separately.

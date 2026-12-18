@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'package:sendoh_organizer/session_store.dart';
+import 'package:sendoh_organizer/core/session_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
-import 'package:sendoh_organizer/i18n.dart';
+import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/main.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 

@@ -15,7 +15,7 @@ if (-not (Test-Path $Python)) {
 $env:SENDOH_ENV = "development"
 Push-Location $BackendRoot
 try {
-    & $Python -m app.dev_otp $ChallengeId
+    & $Python -m app.identity.dev_otp $ChallengeId
 } finally {
     Pop-Location
 }
