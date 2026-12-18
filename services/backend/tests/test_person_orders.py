@@ -85,11 +85,18 @@ def test_quote_and_order_recovery_never_claims_payment(prepared):
     assert c.app.state.mesomb_client.calls == []
 
 
-def test_no_quote_without_explicit_policy(prepared, monkeypatch):
+def test_broken_override_disables_quotes_and_none_uses_pricing(prepared, monkeypatch):
     c, r = prepared
-    for policy in ('', '{invalid}', '{}'):
+    # A broken override never means "free": quotes stop.
+    for policy in ('{invalid}', '{}'):
         monkeypatch.setenv('SENDOH_SANDBOX_PERSON_FEE_POLICY', policy)
         assert quote(c, r['id']).status_code == 503
+    # No override: the pricing table, payer covers every fee.
+    monkeypatch.setenv('SENDOH_SANDBOX_PERSON_FEE_POLICY', '')
+    q = quote(c, r['id'])
+    assert q.status_code in (200, 201), q.text
+    a = q.json()['amounts']
+    assert a['total_debit'] == a['recipient_amount'] + a['collection_fee'] + a['delivery_fee'] + a['sendoh_fee']
 
 
 @pytest.mark.parametrize('change', ['expiry', 'policy', 'destination', 'phone', 'request'])

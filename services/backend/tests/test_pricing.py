@@ -110,3 +110,20 @@ def test_sendoh_always_keeps_most_of_its_fee():
     for share in range(1, 2_000_000, 997):
         c = P.contribution(share)
         assert 0 < c['sendoh_keeps'] <= c['sendoh_fee']
+
+
+def test_person_payment_payer_covers_everything(monkeypatch):
+    from app.payments import fee_quotes
+    monkeypatch.delenv('SENDOH_SANDBOX_PERSON_FEE_POLICY', raising=False)
+    policy = fee_quotes.configured_policy()
+    a = fee_quotes.calculate(1_500, policy)
+    # Christelle receives 1,500; the payer approves 1,500 + 30 + 15 + 25.
+    assert a['recipient_amount'] == 1_500
+    assert (a['collection_fee'], a['delivery_fee'], a['sendoh_fee']) == (30, 15, 25)
+    assert a['total_debit'] == 1_570
+    # Mobile Money keeps 2% of 1,570 = 32; enough remains to deliver 1,500 + 15.
+    assert a['expected_collection_net'] == 1_538
+    assert a['expected_collection_net'] >= 1_500 + a['delivery_fee']
+    small = fee_quotes.calculate(500, policy)
+    assert small['sendoh_fee'] == 20 and small['total_debit'] == 500 + 10 + 5 + 20
+    assert policy.fingerprint == fee_quotes.configured_policy().fingerprint

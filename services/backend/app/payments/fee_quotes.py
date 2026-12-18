@@ -1,4 +1,11 @@
-"""Explicit sandbox tariff arithmetic. No default or inferred provider rates."""
+"""Person payment fees (Near2Pay, direct payments, Request and Pay).
+
+The person receiving gets exactly the amount; the payer covers everything:
+Mobile Money's 2% to collect, Mobile Money's 1% to deliver, and Sendoh's fee
+(0.8%, min 25, max 10,000; a flat 20 under 1,000), all from the versioned
+pricing table in app.payments.pricing. SENDOH_SANDBOX_PERSON_FEE_POLICY, when
+set, overrides it (tests and controlled experiments only).
+"""
 import hashlib
 import json
 import os
@@ -29,10 +36,26 @@ class FeePolicy(BaseModel):
         return hashlib.sha256(json.dumps(self.model_dump(), sort_keys=True).encode()).hexdigest()
 
 
+class PricedPolicy:
+    """The pricing table, seen as a person payment fee policy."""
+
+    def __init__(self, p):
+        self.pricing = p
+        self.version = 'person-' + p.version
+
+    def model_dump(self):
+        return dict(self.pricing.snapshot(), kind='PERSON', version=self.version)
+
+    @property
+    def fingerprint(self):
+        return hashlib.sha256(json.dumps(self.model_dump(), sort_keys=True).encode()).hexdigest()
+
+
 def configured_policy():
     raw = os.getenv('SENDOH_SANDBOX_PERSON_FEE_POLICY')
     if not raw:
-        return None
+        from app.payments import pricing
+        return PricedPolicy(pricing.CURRENT)
     # Invalid configuration disables quotes rather than assuming free payments.
     try:
         return FeePolicy.model_validate_json(raw)
@@ -44,9 +67,31 @@ def ceiling_div(n, d):
     return (n + d - 1) // d
 
 
-def calculate(principal: int, policy: FeePolicy):
+def calculate_priced(principal: int, policy: PricedPolicy):
+    """Payer sees plain rates: 2% collect + 1% deliver + Sendoh fee on the amount.
+    Mobile Money keeps 2% of the whole debit, a few francs more than shown;
+    that comes out of Sendoh's fee, so the recipient still gets every franc."""
+    from app.payments import pricing
+    p = policy.pricing
+    service = pricing.sendoh_fee(principal, p)
+    collect = ceiling_div(principal * p.collect_bps, 10000)
+    delivery = ceiling_div(principal * p.payout_provider_bps, 10000)
+    total = principal + collect + delivery + service
+    if total > LIMIT:
+        raise ValueError('Total exceeds the payment limit.')
+    expected_net = total - ceiling_div(total * p.collect_bps, 10000)
+    assert expected_net >= principal + delivery
+    return dict(recipient_amount=principal, sendoh_fee=service,
+        collection_fee=collect, delivery_fee=delivery,
+        total_fees=total - principal, total_debit=total,
+        expected_collection_net=expected_net, currency='XAF')
+
+
+def calculate(principal: int, policy):
     if type(principal) is not int or not 0 < principal <= LIMIT:
         raise ValueError('Principal must be a positive whole XAF amount.')
+    if isinstance(policy, PricedPolicy):
+        return calculate_priced(principal, policy)
     service = min(policy.sendoh_cap, max(policy.sendoh_min,
         ceiling_div(principal * policy.sendoh_bps, 10000)))
     payout = policy.payout_fixed + ceiling_div(principal * policy.payout_bps, 10000)
