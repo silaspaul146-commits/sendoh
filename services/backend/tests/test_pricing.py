@@ -7,33 +7,35 @@ from app.payments import pricing as P
 
 def test_business_model_example_rounds_in_the_organizers_favour():
     s = P.split(200_000, 20)
-    assert s['target'] == 204_082          # 200,000 ÷ 0.98, rounded up
-    assert s['share'] == 10_205            # rounded up, never down
-    assert s['pot'] == 204_100
-    assert s['payout_provider_fee'] == 2_041 and s['payout_sendoh_fee'] == 2_041
-    assert s['receives'] == 200_018        # at least what was asked
-    assert s['rounding_extra'] == 18
+    assert s['target'] == 202_021          # 200,000 ÷ 0.99, rounded up: covers the 1% payout fee
+    assert s['share'] == 10_102            # rounded up, never down
+    assert s['pot'] == 202_040
+    assert s['payout_provider_fee'] == 2_021 and s['payout_sendoh_fee'] == 0
+    assert s['receives'] == 200_019        # at least what was asked
+    assert s['rounding_extra'] == 19
 
 
-def test_payer_sees_share_plus_frais():
-    c = P.contribution(10_205)
-    assert c['collection_fee'] == 205      # a plain 2% of the share
-    assert c['sendoh_fee'] == 62           # 0.6%, rounded up
-    assert c['fees'] == 267 and c['total'] == 10_472
-    # Mobile Money keeps 2% of 10,472 = 210; Sendoh absorbs the extra 5.
-    assert c['provider_takes'] == 210 and c['sendoh_keeps'] == 57
-    assert c['pot_receives'] - c['sendoh_keeps'] == 10_205
+def test_contributor_pays_share_plus_two_percent_plus_sendoh():
+    c = P.contribution(10_000)
+    assert (c['collection_fee'], c['sendoh_fee'], c['fees'], c['total']) == (200, 80, 280, 10_280)
+    c = P.contribution(10_102)
+    assert c['collection_fee'] == 203      # a plain 2% of the share
+    assert c['sendoh_fee'] == 81           # 0.8%, rounded up
+    assert c['fees'] == 284 and c['total'] == 10_386
+    # Mobile Money keeps 2% of 10,386 = 208; Sendoh absorbs the extra 5.
+    assert c['provider_takes'] == 208 and c['sendoh_keeps'] == 76
+    assert c['pot_receives'] - c['sendoh_keeps'] == 10_102
 
 
-def test_sendoh_fee_minimum_cap_and_small_payments():
-    assert P.sendoh_fee(999) == 0          # no Sendoh fee under 1,000
-    assert P.sendoh_fee(1_000) == 20       # minimum
-    assert P.sendoh_fee(5_000) == 30
+def test_sendoh_fee_minimum_and_cap():
+    assert P.sendoh_fee(500) == 25         # minimum
+    assert P.sendoh_fee(1_000) == 25
+    assert P.sendoh_fee(5_000) == 40
     assert P.sendoh_fee(10_000_000) == 10_000  # cap
 
 
-def test_any_amount_pot_pays_two_percent_at_payout():
-    assert P.payout_for(100_000)['receives'] == 98_000
+def test_any_amount_pot_pays_one_percent_at_payout():
+    assert P.payout_for(100_000)['receives'] == 99_000
     assert P.payout_for(1)['receives'] == 0
 
 
@@ -94,19 +96,16 @@ def test_preview_endpoint_returns_server_numbers(tmp_path):
     r = client.post('/api/v1/pricing/preview', json={'kind': 'split', 'amount': 200_000, 'people': 20})
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body['share'] == 10_205 and body['receives'] == 200_018
-    assert body['contribution']['total'] == 10_472
+    assert body['share'] == 10_102 and body['receives'] == 200_019
+    assert body['contribution']['total'] == 10_386
     r = client.post('/api/v1/pricing/preview', json={'kind': 'split', 'amount': 200_000})
     assert r.status_code == 422
     r = client.post('/api/v1/pricing/preview', json={'kind': 'contribution', 'amount': 500})
-    assert r.json()['sendoh_fee'] == 0
+    assert r.json()['sendoh_fee'] == 25
 
 
-def test_sendoh_never_keeps_less_than_nothing():
-    # Under 1,000 there is no Sendoh fee; Mobile Money's rounding is at most a franc
-    # or two, which is taken from Sendoh's payout fee at settlement instead.
-    for share in range(1, 50_000, 7):
+def test_sendoh_always_keeps_most_of_its_fee():
+    # Mobile Money's few extra francs never eat Sendoh's whole fee.
+    for share in range(1, 2_000_000, 997):
         c = P.contribution(share)
-        assert c['sendoh_keeps'] >= -2
-        if c['sendoh_fee']:
-            assert c['sendoh_keeps'] >= 0
+        assert 0 < c['sendoh_keeps'] <= c['sendoh_fee']

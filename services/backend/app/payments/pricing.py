@@ -1,16 +1,19 @@
-"""Sendoh collection pricing (MVP business model v1).
+"""Sendoh collection pricing.
 
-One promise to organizers: **you receive at least what you asked for.**
+Everyone gets a fair deal:
+- Mobile Money gets its 2% on every contribution, as on any transfer.
+- Sendoh gets a small fee on every contribution: 0.8% (minimum 25, maximum 10,000).
+- The contributor sees only those two on top of their share, the same 2% they
+  already pay on any MoMo transfer plus Sendoh's small fee. Nothing at settlement.
+- The organizer receives at least what they asked for.
 
-- The payer approves their share plus fees ("frais" in French): the Mobile Money
-  fee (2% of the share, as people already expect) and Sendoh's small fee, shown
-  line by line before approving.
-- When the collection is sent, the pot pays the payout cost: the aggregator's
-  payout fee and Sendoh's payout fee (2% together). The target is raised just
-  enough to cover that, so the organizer still receives what they asked for.
+The only cost left is the aggregator's 1% payout fee, charged once when the
+collection is sent. It is shared across the whole group: each share is raised
+by about 1% (200,000 from 20 people: 10,102 each, not 10,000), so the organizer
+still receives what they asked for. Sendoh takes nothing at settlement.
 
 Rounding is always in the organizer's favour: targets, shares and fees round UP;
-what the organizer receives is the pot minus a fee that never exceeds 2% of it.
+what the organizer receives is the pot minus a fee that never exceeds 1% of it.
 Mobile Money takes its 2% from the whole debit (share + fees), a few francs more
 than 2% of the share; Sendoh absorbs that difference out of its own fee, so the
 payer sees a plain 2% and the pot still gets every franc of every share.
@@ -39,8 +42,8 @@ class Pricing:
     sendoh_max: int
     sendoh_free_below: int    # no Sendoh fee on shares below this
     # Paid by the pot when it is sent.
-    payout_provider_bps: int  # aggregator payout fee
-    payout_sendoh_bps: int    # Sendoh payout fee
+    payout_provider_bps: int  # aggregator payout fee, charged once on the whole pot
+    payout_sendoh_bps: int    # Sendoh fee at payout (0: Sendoh earns on contributions only)
 
     @property
     def payout_bps(self) -> int:
@@ -54,11 +57,11 @@ class Pricing:
         return cls(**data)
 
 
-# 17 Dec 2026 business model. 0.6% Sendoh fee (min 20, max 10,000), no Sendoh fee
-# under 1,000 FCFA, 2% Mobile Money fee, 1% + 1% at payout.
-V1 = Pricing(version='2026-12-v1', collect_bps=200, sendoh_bps=60, sendoh_min=20,
-             sendoh_max=10_000, sendoh_free_below=1_000,
-             payout_provider_bps=100, payout_sendoh_bps=100)
+# 18 Dec 2026 business model. Contributor: share + 2% Mobile Money + 0.8% Sendoh
+# (min 25, max 10,000). Settlement: the aggregator's 1%, once. Nothing else.
+V1 = Pricing(version='2026-12-v1', collect_bps=200, sendoh_bps=80, sendoh_min=25,
+             sendoh_max=10_000, sendoh_free_below=0,
+             payout_provider_bps=100, payout_sendoh_bps=0)
 CURRENT = V1
 VERSIONS = {V1.version: V1}
 
