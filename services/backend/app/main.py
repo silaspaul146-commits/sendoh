@@ -74,7 +74,7 @@ def create_app(database_url=None):
             yield db
 
     def actor(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db=Depends(database)):
-        if not credentials: raise HTTPException(401, 'Authentication required')
+        if not credentials: raise HTTPException(401, 'Please sign in to continue.')
         digest = hashlib.sha256(credentials.credentials.encode()).hexdigest()
         # Legacy developer tokens must never authenticate a cloud deployment.
         user = db.scalar(select(User).where(User.token_hash == digest)) if settings.environment == 'development' else None
@@ -82,7 +82,7 @@ def create_app(database_url=None):
             session = db.get(AuthSession, digest)
             if session and session.expires_at > int(time.time()):
                 user = db.get(User, session.user_id)
-        if not user: raise HTTPException(401, 'Session expired or invalid. Sign in again.')
+        if not user: raise HTTPException(401, 'For your security, please sign in again.')
         return user
 
     @app.middleware('http')
@@ -106,7 +106,7 @@ def create_app(database_url=None):
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):
-        return JSONResponse(status_code=422, content={'error': {'code': 'VALIDATION_ERROR', 'message': 'Please check the supplied fields.', 'fields': [{'path': '.'.join(map(str,e['loc'])), 'message': e['msg']} for e in exc.errors()], 'request_id': request.state.request_id}})
+        return JSONResponse(status_code=422, content={'error': {'code': 'VALIDATION_ERROR', 'message': 'Some details need a second look.', 'fields': [{'path': '.'.join(map(str,e['loc'])), 'message': e['msg']} for e in exc.errors()], 'request_id': request.state.request_id}})
 
     @app.get('/health')
     def health(db=Depends(database)):
@@ -142,14 +142,14 @@ def create_app(database_url=None):
     @app.get('/api/v1/collections/{collection_id}')
     def detail(collection_id: str, user=Depends(actor), db=Depends(database)):
         c=db.scalar(select(Collection).where(Collection.id==collection_id,Collection.organizer_id==user.id))
-        if not c: raise HTTPException(404, 'Collection not found')
+        if not c: raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         return serialize(db,c,web_url)
 
     @app.get('/api/v1/public/collections/{token}')
     def public(token: str, db=Depends(database)):
         # Closed and settled stay readable so contributors can see their contribution counted.
         c=db.scalar(select(Collection).where(Collection.public_token==token,Collection.status.in_(('ACTIVE','CLOSED','SETTLED'))))
-        if not c: raise HTTPException(404, 'Collection not found')
+        if not c: raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         return serialize(db,c,web_url,public=True)
 
     @app.get('/api/v1/me/activity')

@@ -359,7 +359,7 @@ def router(database, actor, sessions, config):
         q = select(Collection).where(Collection.id == collection_id, Collection.organizer_id == user.id)
         c = db.scalar(q.with_for_update() if lock else q)
         if c is None:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         return c
 
     def overview(db, c, user):
@@ -438,7 +438,7 @@ def router(database, actor, sessions, config):
                                                     Settlement.request_key == idempotency_key))
         if replay:
             if replay.collection_id != collection_id or replay.payout_amount != data.payout_amount:
-                raise HTTPException(409, 'Request key already used with different details.')
+                raise HTTPException(409, 'Something changed while you were paying. Please start again.')
             return overview(db, db.get(Collection, collection_id), user)
         c = organized(db, collection_id, user, lock=True)
         if round_settlement(db, c):
@@ -517,14 +517,14 @@ def router(database, actor, sessions, config):
         if c.round == data.from_round + 1 and c.status == 'ACTIVE':
             return overview(db, c, user)
         if c.round != data.from_round:
-            raise HTTPException(409, 'This collection has moved on. Refresh and try again.')
+            raise HTTPException(409, 'This was just updated. Refresh and try again.')
         if c.status != 'SETTLED':
             raise HTTPException(409, 'Settle this round before starting the next one.')
         if data.beneficiary_participant_id is not None:
             choose(db, c, data.beneficiary_participant_id or None)
         if data.expected_amount is not None:
             if c.mode == 'ANY_AMOUNT':
-                raise HTTPException(422, 'This collection takes any amount; it has no share to set.')
+                raise HTTPException(422, 'In this collection, people give what they choose.')
             old = c.expected_amount
             c.expected_amount = data.expected_amount
             # Members on the group rule follow it; personal shares stay as agreed.

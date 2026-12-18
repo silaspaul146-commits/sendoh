@@ -525,17 +525,10 @@ class _OnboardingState extends State<Onboarding> {
               child: GestureDetector(
                 onTap: busy ? null : pickPhoto,
                 child: Stack(children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: SendohColors.tealSoft,
-                    backgroundImage: avatar == null
-                        ? null
-                        : MemoryImage(base64Decode(avatar!)),
-                    child: avatar == null
-                        ? const Icon(Icons.person_outline,
-                            size: 38, color: SendohColors.ink)
-                        : null,
-                  ),
+                  ListenableBuilder(
+                      listenable: name,
+                      builder: (_, __) => PersonAvatar(name.text,
+                          radius: 40, photo: avatar)),
                   const Positioned(
                     right: 0,
                     bottom: 0,

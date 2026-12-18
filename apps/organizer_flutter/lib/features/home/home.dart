@@ -780,9 +780,6 @@ class HomeJoinedCircle extends StatelessWidget {
             {'round': round, 'status': joinedPersonalStatus(item)})
         : joinedPersonalStatus(item);
     final previous = item['previous_round'] as Map?;
-    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    final initials =
-        words.take(2).map((w) => w.characters.first).join().toUpperCase();
     final width =
         (MediaQuery.sizeOf(context).width - 40).clamp(200.0, 320.0).toDouble();
     final target = (collection['target_amount'] as num?)?.toInt();
@@ -813,12 +810,7 @@ class HomeJoinedCircle extends StatelessWidget {
                 child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CircleAvatar(
-                          backgroundColor: SendohColors.tealSoft,
-                          child: Text(initials.isEmpty ? 'G' : initials,
-                              style: const TextStyle(
-                                  color: SendohColors.teal,
-                                  fontWeight: FontWeight.w600))),
+                      PersonAvatar(name, radius: 20),
                       const SizedBox(width: 12),
                       Expanded(
                           child: Column(

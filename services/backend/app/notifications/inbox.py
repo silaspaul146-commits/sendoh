@@ -272,7 +272,7 @@ def router(database, actor, bearer, settings, push_enabled):
             db.commit()
         except IntegrityError:
             db.rollback()
-            raise HTTPException(409, 'Device registration changed. Please retry.')
+            raise HTTPException(409, 'Something changed on this phone. Please try again.')
         return {'id': device.id, 'enabled': True}
 
     @routes.post('/push-devices/disable')

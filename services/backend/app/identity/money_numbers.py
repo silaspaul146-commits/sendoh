@@ -164,11 +164,11 @@ def router(database, actor, settings):
             NumberChallenge.attempts < 5).values(attempts=NumberChallenge.attempts + 1))
         if claimed.rowcount != 1:
             db.rollback()
-            raise HTTPException(400, 'Code expired, already used, or too many attempts. Request another code.')
+            raise HTTPException(400, 'This code can’t be used anymore. Ask for a new one.')
         c = db.get(NumberChallenge, data.challenge_id)
         if not secrets.compare_digest(c.code_hash, _digest(data.challenge_id, data.code)):
             db.commit()
-            raise HTTPException(400, 'Incorrect code.')
+            raise HTTPException(400, 'That code doesn’t match. Check the SMS and try again.')
         c.expires_at = 0
         return c
 
@@ -263,7 +263,7 @@ def router(database, actor, settings):
         c = check(db, user, 'MONEY_NUMBER', data)
         if c.number_id != n.id:
             db.rollback()
-            raise HTTPException(400, 'Code expired, already used, or too many attempts. Request another code.')
+            raise HTTPException(400, 'This code can’t be used anymore. Ask for a new one.')
         if n.verified_at is None:
             n.verified_at = int(time.time())
             asked_pay, asked_receive = n.pay_default, n.receive_default

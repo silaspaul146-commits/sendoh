@@ -79,11 +79,11 @@ def router(database, actor):
     def resolve(data: Lookup, user=Depends(actor), db=Depends(database)):
         # Exact public usernames only: never expose a phone-number directory.
         if data.from_qr:
-            raise HTTPException(409, 'QR identity resolution is not enabled yet. Use a Sendoh username.')
+            raise HTTPException(409, 'Scanning isn’t available yet. Search by username instead.')
         name = data.identity.removeprefix('@').lower()
         target = db.scalar(select(User).where(User.username == name))
         if not target or not target.display_name:
-            raise HTTPException(404, 'Sendoh person not found. Use their exact username.')
+            raise HTTPException(404, 'We couldn’t find that username. Check the spelling.')
         if target.id == user.id:
             raise HTTPException(409, 'Choose another person.')
         # Known before any amount or charge: can this person receive yet?
@@ -95,7 +95,7 @@ def router(database, actor):
         from app.notifications.inbox import notify as notify_once
         target = db.get(User, data.recipient_id)
         if target is None or target.id == user.id:
-            raise HTTPException(404, 'Sendoh person not found.')
+            raise HTTPException(404, 'We couldn’t find this person on Sendoh.')
         if receiving_ready(db, target.id):
             return {'sent': False, 'receiving_ready': True}
         day = int(time.time()) // 86400
@@ -114,18 +114,18 @@ def router(database, actor):
         existing = db.scalar(select(MoneyRequest).where(MoneyRequest.requester_id == user.id, MoneyRequest.request_key == idempotency_key))
         if existing:
             if existing.fingerprint != digest:
-                raise HTTPException(409, 'This request key was used for different details.')
+                raise HTTPException(409, 'Something changed while you were paying. Please start again.')
             return view(db, existing, user.id)
         timestamp = int(time.time())
         if data.expires_at is not None and not timestamp < data.expires_at <= timestamp + 366 * 86400:
             raise HTTPException(422, 'Choose a future expiry within one year.')
         recipient = db.get(User, data.recipient_id)
         if not recipient or not recipient.username or not recipient.display_name or recipient.id == user.id:
-            raise HTTPException(404, 'Recipient unavailable.')
+            raise HTTPException(404, 'This person can’t receive money right now.')
         recent = db.scalar(select(func.count()).select_from(MoneyRequest).where(
             MoneyRequest.requester_id == user.id, MoneyRequest.created_at > timestamp - 3600))
         if recent >= 20:
-            raise HTTPException(429, 'Request limit reached. Try later.')
+            raise HTTPException(429, 'You’ve tried a few times. Wait a few minutes, then try again.')
         r = MoneyRequest(requester_id=user.id, recipient_id=recipient.id, amount=data.amount,
             reason=data.reason, expires_at=data.expires_at, status='PENDING',
             request_key=idempotency_key, fingerprint=digest, created_at=timestamp)
@@ -136,7 +136,7 @@ def router(database, actor):
             existing = db.scalar(select(MoneyRequest).where(MoneyRequest.requester_id == user.id, MoneyRequest.request_key == idempotency_key))
             if existing and existing.fingerprint == digest:
                 return view(db, existing, user.id)
-            raise HTTPException(409, 'Request changed. Refresh before retrying.')
+            raise HTTPException(409, 'This was just updated. Refresh and try again.')
         return view(db, r, user.id)
 
     @routes.get('/money-requests')
@@ -148,7 +148,7 @@ def router(database, actor):
     def owned(db, id, user):
         r = db.get(MoneyRequest, id)
         if not r or user.id not in (r.requester_id, r.recipient_id):
-            raise HTTPException(404, 'Request not found.')
+            raise HTTPException(404, 'We couldn’t find this request. It may have been cancelled.')
         return r
 
     @routes.get('/money-requests/{id}')
@@ -159,10 +159,10 @@ def router(database, actor):
     def respond(id: str, data: Respond, user=Depends(actor), db=Depends(database)):
         r = db.scalar(select(MoneyRequest).where(MoneyRequest.id == id).with_for_update())
         if r is None or user.id not in (r.requester_id, r.recipient_id):
-            raise HTTPException(404, 'Request not found.')
+            raise HTTPException(404, 'We couldn’t find this request. It may have been cancelled.')
         decline = data.action == 'DECLINE'
         if user.id != (r.recipient_id if decline else r.requester_id):
-            raise HTTPException(403, 'This action is not yours.')
+            raise HTTPException(403, 'Only the person who started this can do that.')
         desired = 'DECLINED' if decline else 'CANCELLED'
         if r.status == desired:
             return view(db, r, user.id)
@@ -174,7 +174,7 @@ def router(database, actor):
             or_(MoneyRequest.expires_at.is_(None), MoneyRequest.expires_at > int(time.time())))
             .values(status=desired))
         if changed.rowcount != 1:
-            db.rollback(); raise HTTPException(409, 'Request changed. Refresh its status.')
+            db.rollback(); raise HTTPException(409, 'This was just updated. Refresh and try again.')
         # Prepared orders have not collected funds and can be invalidated atomically.
         db.execute(update(PersonOrder).where(PersonOrder.request_id == id,
             PersonOrder.status == 'READY', PersonOrder.collection_status == 'NOT_STARTED',

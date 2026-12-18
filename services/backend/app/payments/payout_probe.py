@@ -84,7 +84,7 @@ def router(sessions, config, environment):
             os.getenv('SENDOH_MESOMB_MODE') != 'sandbox' or
             os.getenv('MESOMB_SANDBOX_CONFIRMED') != '1' or
             not re.fullmatch(r'[a-f0-9]{64}', expected)):
-            raise HTTPException(404, 'Not found.')
+            raise HTTPException(404, 'We couldn’t find that. Go back and try again.')
         if not token or len(token) > 256 or not hmac.compare_digest(
                 hashlib.sha256(token.encode()).digest(), hashlib.sha256(expected.encode()).digest()):
             raise HTTPException(403, 'Diagnostic access denied.')

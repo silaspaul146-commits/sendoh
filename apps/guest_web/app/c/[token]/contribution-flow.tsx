@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import GuestIdentity,{guestRequest,GuestRequestError} from '../../guest-identity';
 import ProviderCheckout from '../../test-checkout';
-import {GuestChrome} from '../../components';
+import {GuestChrome,Avatar} from '../../components';
 import {useT} from '../../lang';
 import {personalContribution,collectionTotals,type ContributionSummary,type Totals} from './contribution-state';
 export type CollectionData={name:string;description:string;organizer_name:string;currency:string;target_amount:number|null;collected_amount:number;sandbox_collected_amount?:number;totals?:Totals;expected_amount:number|null;mode:string;deadline_at:string|null;status:string;recurring?:boolean;round?:number};
@@ -82,7 +82,7 @@ export default function ContributionFlow({collection,token}:{collection:Collecti
     </div>
    </>}
    {step==='identity'&&(!verified?<GuestIdentity onVerified={async()=>{await identityReady();}}/>:<>
-    <div className="contribution-context"><span className="avatar" aria-hidden="true">{name.slice(0,1).toUpperCase()}</span><div><h2>{name}</h2><p>{phone}</p></div></div>
+    <div className="contribution-context"><Avatar name={name}/><div><h2>{name}</h2><p>{phone}</p></div></div>
     <p>{t('Your contribution will be recorded under this profile.')}</p>
     <button className="button" disabled={busy} onClick={join}>{busy?t('Opening…'):t('Join and continue')}</button>
     <button className="text-button" disabled={busy} onClick={async()=>{try{await guestRequest({action:'logout'});forgetIdentity();}catch(e){fail(e,'Please retry.');}}}>{t('Use another number')}</button>

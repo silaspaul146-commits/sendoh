@@ -19,8 +19,6 @@ const Map<String, String> frenchStrings = {
   'Across 1 collection': 'Sur 1 collecte',
   'Across {groups} collections': 'Sur {groups} collectes',
   'Active': 'Active',
-  'Active collection not found.': 'Collecte active introuvable.',
-  'Active invitation not found.': 'Invitation active introuvable.',
   'Activity': 'Activité',
   'Add a reason for this request.': 'Ajoutez un motif à cette demande.',
   'Add money members gave you in person. It stays labelled as cash you recorded, separate from Mobile Money.':
@@ -40,14 +38,10 @@ const Map<String, String> frenchStrings = {
   'All': 'Tous',
   'Amount': 'Montant',
   'Amount (FCFA)': 'Montant (FCFA)',
-  'Amount and fees exceed the payment limit.':
-      'Le montant et les frais dépassent la limite de paiement.',
   'An earlier payment is unresolved. Check its status before starting another.':
       'Un paiement précédent n’est pas encore résolu. Vérifiez son statut avant d’en lancer un autre.',
   'Any amount': 'Montant libre',
   'Any amount welcome': 'Tout montant est le bienvenu',
-  'Any-amount collections cannot impose an expectation.':
-      'Une collecte à montant libre ne peut pas imposer de montant attendu.',
   'Anyone with the link': 'Toute personne ayant le lien',
   'Apple push registration is not ready. Please try again shortly.':
       'L’enregistrement des notifications Apple n’est pas prêt. Réessayez dans un instant.',
@@ -59,7 +53,6 @@ const Map<String, String> frenchStrings = {
   'Ask them to join using the collection link first.':
       'Demandez-lui d’abord de rejoindre avec le lien de la collecte.',
   'Aug': 'août',
-  'Authentication required': 'Connexion requise',
   'Awaiting confirmation': 'En attente de confirmation',
   'Awaiting payment': 'En attente de paiement',
   'Back': 'Retour',
@@ -134,8 +127,6 @@ const Map<String, String> frenchStrings = {
   'Close and send': 'Clôturer et envoyer',
   'Close and settle “{name}” first.': 'Clôturez et réglez d’abord « {name} ».',
   'Closed': 'Clôturée',
-  'Code expired, already used, or too many attempts. Request another code.':
-      'Code expiré, déjà utilisé, ou trop de tentatives. Demandez un autre code.',
   'Code refreshes in {value}:{value2}': 'Nouveau code dans {value}:{value2}',
   'Collected': 'Collecté',
   'Collected this month': 'Collecté ce mois-ci',
@@ -151,8 +142,6 @@ const Map<String, String> frenchStrings = {
   'Collection invitation': 'Invitation à une collecte',
   'Collection link copied': 'Lien de la collecte copié',
   'Collection name': 'Nom de la collecte',
-  'Collection not found': 'Collecte introuvable',
-  'Collection not found.': 'Collecte introuvable.',
   'Collection open': 'Collecte ouverte',
   'Collection progress': 'Progression de la collecte',
   'Collection settled': 'Collecte réglée',
@@ -164,8 +153,6 @@ const Map<String, String> frenchStrings = {
       'Les collectes que vous rejoignez apparaîtront ici.',
   'Complete your name and username before creating a collection.':
       'Renseignez votre nom et votre nom d’utilisateur avant de créer une collecte.',
-  'Complete your phone identity and profile first.':
-      'Vérifiez d’abord votre téléphone et complétez votre profil.',
   'Complete your profile first.': 'Complétez d’abord votre profil.',
   'Confirm': 'Confirmer',
   'Confirm contribution': 'Confirmer la contribution',
@@ -193,8 +180,6 @@ const Map<String, String> frenchStrings = {
   'Contributing as {payer_name}': 'Vous contribuez en tant que {payer_name}',
   'Contribution': 'Contribution',
   'Contribution confirmed': 'Contribution confirmée',
-  'Contribution does not meet the outstanding minimum.':
-      'La contribution n’atteint pas le minimum restant dû.',
   'Contribution received': 'Contribution reçue',
   'Contribution record': 'Relevé de contribution',
   'Contribution rule': 'Règle de contribution',
@@ -268,8 +253,6 @@ const Map<String, String> frenchStrings = {
   'Delivery needs attention': 'Le versement demande votre attention',
   'Development connection': 'Connexion de développement',
   'Development token': 'Jeton de développement',
-  'Device registration changed. Please retry.':
-      'L’enregistrement de l’appareil a changé. Veuillez réessayer.',
   'Device unlock': 'Déverrouillage de l’appareil',
   'Device unlock disabled.': 'Déverrouillage de l’appareil désactivé.',
   'Device unlock enabled.': 'Déverrouillage de l’appareil activé.',
@@ -361,11 +344,7 @@ const Map<String, String> frenchStrings = {
   'I already have an account': 'J’ai déjà un compte',
   'I understand this cannot be undone.':
       'Je comprends que cette action est définitive.',
-  'Incorrect code.': 'Code incorrect.',
   'Invitation expires {expires_at}': 'L’invitation expire le {expires_at}',
-  'Invitation not found for this account.':
-      'Invitation introuvable pour ce compte.',
-  'Invitation not found.': 'Invitation introuvable.',
   'Invitation saved. They can review it in their Sendoh app.':
       'Invitation enregistrée. La personne peut la consulter dans son application Sendoh.',
   'Invitations ({length})': 'Invitations ({length})',
@@ -378,10 +357,6 @@ const Map<String, String> frenchStrings = {
       'Ce n’est pas encore sur votre Mobile Money. Nous vous préviendrons à son arrivée.',
   'Jan': 'janv.',
   'Join and contribute': 'Rejoindre et contribuer',
-  'Join this collection as yourself before contributing.':
-      'Rejoignez cette collecte en votre nom avant de contribuer.',
-  'Join this collection before contributing.':
-      'Rejoignez cette collecte avant de contribuer.',
   'Joined': 'Rejoint',
   'Joined ({length})': 'Rejoints ({length})',
   'Joined collection': 'Collecte rejointe',
@@ -415,8 +390,6 @@ const Map<String, String> frenchStrings = {
   'MeSomb couldn’t deliver to this number. The money is held safely and nobody is charged again.':
       'MeSomb n’a pas pu verser sur ce numéro. L’argent est conservé en sécurité et personne n’est débité une seconde fois.',
   'MeSomb fees, already deducted': 'Frais MeSomb, déjà déduits',
-  'MeSomb sandbox payments are disabled.':
-      'Les paiements de test MeSomb sont désactivés.',
   'MeSomb’s processing fee is taken from the collection, not added to your total.':
       'Les frais de traitement de MeSomb sont prélevés sur la collecte, pas ajoutés à votre total.',
   'Meet through Sendoh': 'Se retrouver via Sendoh',
@@ -424,8 +397,6 @@ const Map<String, String> frenchStrings = {
   'Members who use the link are not notified automatically. Tell your group: the link stays the same.':
       'Les membres qui utilisent le lien ne sont pas prévenus automatiquement. Informez votre groupe : le lien reste le même.',
   'Membership': 'Adhésion',
-  'Membership changed. Refresh and try again.':
-      'Votre adhésion a changé. Actualisez et réessayez.',
   'Method': 'Moyen',
   'Minimum total per person': 'Total minimum par personne',
   'Mobile Money': 'Mobile Money',
@@ -462,7 +433,6 @@ const Map<String, String> frenchStrings = {
   'No target': 'Pas d’objectif',
   'Not completed': 'Non abouti',
   'Not connected yet': 'Pas encore connecté',
-  'Not found.': 'Introuvable.',
   'Not joined': 'Pas encore membre',
   'Not sent again. No fee on cash.':
       'Pas renvoyées. Aucun frais sur les espèces.',
@@ -490,8 +460,6 @@ const Map<String, String> frenchStrings = {
   'Oct': 'oct.',
   'On its way to you': 'En route vers vous',
   'One link for everyone': 'Un seul lien pour tous',
-  'Only an unlinked manual name can be replaced.':
-      'Seul un nom saisi à la main et non lié peut être remplacé.',
   'Only open collections can send reminders.':
       'Seules les collectes ouvertes peuvent envoyer des rappels.',
   'Only open collections can take contributions.':
@@ -500,8 +468,6 @@ const Map<String, String> frenchStrings = {
       'Seules les invitations en attente peuvent être annulées.',
   'Only recurring collections run in rounds.':
       'Seules les collectes récurrentes fonctionnent par tours.',
-  'Only the payer can cancel this order.':
-      'Seul le payeur peut annuler cet ordre.',
   'Open Round {next}': 'Ouvrir le tour {next}',
   'Open collection': 'Ouvrir la collecte',
   'Open joined collection {name}': 'Ouvrir la collecte rejointe {name}',
@@ -513,7 +479,6 @@ const Map<String, String> frenchStrings = {
   'Opening your account…': 'Ouverture de votre compte…',
   'Opening…': 'Ouverture…',
   'Orange Money': 'Orange Money',
-  'Order changed.': 'L’ordre a changé.',
   'Organize money. Together.': 'Organisez l’argent. Ensemble.',
   'of {amount}': 'sur {amount}',
   'Organized by {display_name}': 'Organisée par {display_name}',
@@ -530,9 +495,6 @@ const Map<String, String> frenchStrings = {
   'Participant contributions will appear here.':
       'Les contributions des participants apparaîtront ici.',
   'Participant name': 'Nom du participant',
-  'Participant not found in this collection.':
-      'Participant introuvable dans cette collecte.',
-  'Participant not found.': 'Participant introuvable.',
   'Participants': 'Participants',
   'Pay nearby': 'Payer à proximité',
   'Pay someone': 'Payer quelqu’un',
@@ -542,26 +504,16 @@ const Map<String, String> frenchStrings = {
   'Pay {amount}': 'Payer {amount}',
   'Pay {name}': 'Payer {name}',
   'Pay {payee}': 'Payer {payee}',
-  'Payable request not found.': 'Demande à payer introuvable.',
   'Paying {name}, {identity}': 'Paiement à {name}, {identity}',
   'Payment already in progress. Resume the saved order.':
       'Paiement déjà en cours. Reprenez l’ordre enregistré.',
   'Payment amount': 'Montant du paiement',
-  'Payment attempt limit reached. Try later.':
-      'Limite de tentatives de paiement atteinte. Réessayez plus tard.',
   'Payment cancelled': 'Paiement annulé',
-  'Payment changed. Refresh before retrying.':
-      'Le paiement a changé. Actualisez avant de réessayer.',
-  'Payment changed. Reload your prepared payment.':
-      'Le paiement a changé. Rechargez votre paiement préparé.',
   'Payment collection': 'Encaissement',
-  'Payment cursor not found.': 'Position de paiement introuvable.',
   'Payment details': 'Détails du paiement',
   'Payment environment': 'Environnement de paiement',
   'Payment has started. Check its status instead.':
       'Le paiement a commencé. Vérifiez plutôt son statut.',
-  'Payment identities changed. Review a new quote.':
-      'Les identités de paiement ont changé. Vérifiez un nouveau devis.',
   'Payment in progress': 'Paiement en cours',
   'Payment is currently unavailable. No payment has been started.':
       'Le paiement est indisponible pour le moment. Aucun paiement n’a été lancé.',
@@ -569,16 +521,8 @@ const Map<String, String> frenchStrings = {
   'Payment needs attention · nobody pays again':
       'Le paiement demande votre attention · personne ne paie deux fois',
   'Payment not completed': 'Paiement non abouti',
-  'Payment not found.': 'Paiement introuvable.',
-  'Payment order not found.': 'Ordre de paiement introuvable.',
-  'Payment preparation expired or was cancelled.':
-      'La préparation du paiement a expiré ou a été annulée.',
-  'Payment quoting is not configured.':
-      'Les devis de paiement ne sont pas configurés.',
   'Payment received': 'Paiement reçu',
   'Payment result': 'Résultat du paiement',
-  'Payment terms changed. Review a new quote.':
-      'Les conditions de paiement ont changé. Vérifiez un nouveau devis.',
   'Payment under review': 'Paiement en vérification',
   'Payment, payout and cash records stay as financial records, because other people’s receipts depend on them. Your name on them becomes “Deleted user”.':
       'Les enregistrements de paiements, de versements et d’espèces restent des documents financiers, car les reçus d’autres personnes en dépendent. Votre nom y devient « Deleted user » (utilisateur supprimé).',
@@ -594,8 +538,6 @@ const Map<String, String> frenchStrings = {
   'People': 'Personnes',
   'Person lookup is not connected in this build. Your details have not been sent.':
       'La recherche de personnes n’est pas activée dans cette version. Vos informations n’ont pas été envoyées.',
-  'Person payment execution is not enabled.':
-      'Les paiements entre personnes ne sont pas activés.',
   'Person payments': 'Paiements entre personnes',
   'Personal invitation link copied': 'Lien d’invitation personnel copié',
   'Phone number': 'Numéro de téléphone',
@@ -634,17 +576,10 @@ const Map<String, String> frenchStrings = {
   'Push token is not ready. Check connectivity and try again.':
       'Le jeton d’alerte n’est pas prêt. Vérifiez la connexion et réessayez.',
   'QR code to pay you': 'Code QR pour vous payer',
-  'QR identity resolution is not enabled yet. Use a Sendoh username.':
-      'L’identification par QR n’est pas encore activée. Utilisez un nom d’utilisateur Sendoh.',
   'QR scanning is not connected in this build.':
       'Le scan de QR n’est pas activé dans cette version.',
   'QR scanning is not connected yet': 'Le scan de QR n’est pas encore activé',
   'Quote expired': 'Devis expiré',
-  'Quote expired. Review a new quote.':
-      'Devis expiré. Vérifiez un nouveau devis.',
-  'Quote limit reached. Try later.':
-      'Limite de devis atteinte. Réessayez plus tard.',
-  'Quote not found.': 'Devis introuvable.',
   'Reason': 'Motif',
   'Receipts': 'Reçus',
   'Receive on the number linked to your account.':
@@ -656,13 +591,10 @@ const Map<String, String> frenchStrings = {
   'Receiving details': 'Informations de réception',
   'Receiving details changed. Reload before saving.':
       'Les informations de réception ont changé. Rechargez avant d’enregistrer.',
-  'Receiving details changed. Review a new quote.':
-      'Les informations de réception ont changé. Vérifiez un nouveau devis.',
   'Receiving details changed. Review them before saving.':
       'Les informations de réception ont changé. Vérifiez-les avant d’enregistrer.',
   'Recent activity': 'Activité récente',
   'Recipient delivery': 'Versement au destinataire',
-  'Recipient unavailable.': 'Destinataire indisponible.',
   'Reconnect': 'Se reconnecter',
   'Record cash': 'Enregistrer les espèces',
   'Record this cash?': 'Enregistrer ces espèces ?',
@@ -692,24 +624,10 @@ const Map<String, String> frenchStrings = {
   'Repeats in rounds': 'Se répète par tours',
   'Request': 'Demander',
   'Request amount': 'Montant demandé',
-  'Request changed.': 'La demande a changé.',
-  'Request changed. Refresh before retrying.':
-      'La demande a changé. Actualisez avant de réessayer.',
-  'Request changed. Refresh its status.':
-      'La demande a changé. Actualisez son statut.',
-  'Request changed. Reload before paying.':
-      'La demande a changé. Rechargez avant de payer.',
-  'Request details changed. Review a new quote.':
-      'Les détails de la demande ont changé. Vérifiez un nouveau devis.',
   'Request from this person': 'Demander à cette personne',
   'Request from {name}': 'Demander à {name}',
   'Request is no longer payable.': 'La demande ne peut plus être payée.',
-  'Request key already used with different details.':
-      'Cette clé de demande a déjà été utilisée avec d’autres détails.',
-  'Request limit reached. Try later.':
-      'Limite de demandes atteinte. Réessayez plus tard.',
   'Request money': 'Demander de l’argent',
-  'Request not found.': 'Demande introuvable.',
   'Request saved': 'Demande enregistrée',
   'Request saved. Local cleanup needs a retry; reopening will check the same request.':
       'Demande enregistrée. Le nettoyage local doit être relancé ; en rouvrant, la même demande sera vérifiée.',
@@ -786,23 +704,14 @@ const Map<String, String> frenchStrings = {
   'Sendoh': 'Sendoh',
   'Sendoh @username': '@nom d’utilisateur Sendoh',
   'Sendoh code or link': 'Code ou lien Sendoh',
-  'Sendoh did not respond within 60 seconds. Please retry shortly. If you requested a code, wait 60 seconds before requesting another.':
-      'Sendoh n’a pas répondu en 60 secondes. Réessayez dans un instant. Si vous avez demandé un code, patientez 60 secondes avant d’en demander un autre.',
   'Sendoh fee': 'Frais Sendoh',
   'Sendoh is temporarily unavailable. Please retry.':
       'Sendoh est momentanément indisponible. Veuillez réessayer.',
   'Sendoh member': 'Membre Sendoh',
-  'Sendoh person not found.': 'Personne Sendoh introuvable.',
-  'Sendoh person not found. Use their exact username.':
-      'Personne Sendoh introuvable. Utilisez son nom d’utilisateur exact.',
   'Sendoh settlement fee': 'Frais de règlement Sendoh',
   'Sendoh user': 'Utilisateur Sendoh',
   'Sendoh username': 'Nom d’utilisateur Sendoh',
   'Sep': 'sept.',
-  'Session expired or invalid. Sign in again.':
-      'Session expirée ou invalide. Reconnectez-vous.',
-  'Session expired. Verify your phone again.':
-      'Session expirée. Vérifiez à nouveau votre téléphone.',
   'Session required': 'Session requise',
   'Set receiving details': 'Définir les informations de réception',
   'Set up a screen lock on this device, then try again.':
@@ -834,14 +743,8 @@ const Map<String, String> frenchStrings = {
   'Target amount (optional)': 'Montant objectif (facultatif)',
   'Target reached': 'Objectif atteint',
   'Terms of use': 'Conditions d’utilisation',
-  'Test payments are disabled on this server.':
-      'Les paiements de test sont désactivés sur ce serveur.',
   'Testing code requested for your previously signed-in Sendoh device. Check its notifications; staging logs remain available if push is delayed.':
       'Code de test demandé pour l’appareil Sendoh sur lequel vous étiez connecté. Consultez ses notifications ; les journaux de test restent disponibles si l’alerte tarde.',
-  'That person already has a participant entry. No rows were merged.':
-      'Cette personne a déjà une entrée de participant. Rien n’a été fusionné.',
-  'That person already has an invitation or membership.':
-      'Cette personne a déjà une invitation ou une adhésion.',
   'That username is already taken. Choose another.':
       'Ce nom d’utilisateur est déjà pris. Choisissez-en un autre.',
   'The amounts changed. Review the settlement again.':
@@ -856,30 +759,23 @@ const Map<String, String> frenchStrings = {
       'Le destinataire doit confirmer ses informations de réception.',
   'The result could not be confirmed. Retry this saved request; do not create another. {e}':
       'Le résultat n’a pas pu être confirmé. Relancez cette demande enregistrée ; n’en créez pas une autre. {e}',
-  'The server is unavailable. Please try again.':
-      'Le serveur est indisponible. Veuillez réessayer.',
   'The verification message could not be sent. Please try again.':
       'Le message de vérification n’a pas pu être envoyé. Veuillez réessayer.',
   'Then the person you ask can pay you straight away.':
       'Ainsi, la personne sollicitée pourra vous payer tout de suite.',
   'They enter it': 'La personne le saisit',
-  'This action is not yours.': 'Cette action ne vous appartient pas.',
   'This attempt has not added to the collection total. You can try again.':
       'Cette tentative n’a rien ajouté au total de la collecte. Vous pouvez réessayer.',
   'This code has expired or is not valid. Ask them to show a new one.':
       'Ce code a expiré ou n’est pas valide. Demandez-lui d’en afficher un nouveau.',
   'This code has expired or is not valid. Ask them to show a new one. Nothing was paid.':
       'Ce code a expiré ou n’est pas valide. Demandez-lui d’en afficher un nouveau. Rien n’a été payé.',
-  'This collection has moved on. Refresh and try again.':
-      'Cette collecte a évolué. Actualisez et réessayez.',
   'This collection has reached 200 participants.':
       'Cette collecte a atteint 200 participants.',
   'This collection is already being sent. Check its status.':
       'Cette collecte est déjà en cours d’envoi. Vérifiez son statut.',
   'This collection is no longer taking contributions.':
       'Cette collecte n’accepte plus de contributions.',
-  'This collection takes any amount; it has no share to set.':
-      'Cette collecte accepte tout montant ; il n’y a pas de part à définir.',
   'This counts toward your own share in this collection.':
       'Ceci compte pour votre propre part dans cette collecte.',
   'This invitation has already changed. Refresh the collection.':
@@ -890,17 +786,10 @@ const Map<String, String> frenchStrings = {
       'Cette invitation a changé. Ouvrez le lien le plus récent.',
   'This invitation is no longer available.':
       'Cette invitation n’est plus disponible.',
-  'This is your own code.': 'C’est votre propre code.',
   'This journey needs person lookup and payment/request services before it can be used.':
       'Ce parcours nécessite la recherche de personnes et les services de paiement et de demande avant de pouvoir être utilisé.',
   'This payment cannot be started. Check its current status.':
       'Ce paiement ne peut pas être lancé. Vérifiez son statut actuel.',
-  'This payment key belongs to different details.':
-      'Cette clé de paiement correspond à d’autres détails.',
-  'This payout fee contract is not verified. No charge was submitted.':
-      'Ce barème de frais de versement n’est pas vérifié. Aucun débit n’a été soumis.',
-  'This person declined. Do not resend this invitation.':
-      'Cette personne a refusé. Ne renvoyez pas cette invitation.',
   'This quote already has an order. Resume that order.':
       'Ce devis a déjà un ordre. Reprenez cet ordre.',
   'This request already has a payment in progress or completed.':
@@ -916,12 +805,6 @@ const Map<String, String> frenchStrings = {
   'This request is no longer payable.':
       'Cette demande ne peut plus être payée.',
   'This request is no longer pending.': 'Cette demande n’est plus en attente.',
-  'This request key was used for different details.':
-      'Cette clé de demande a été utilisée pour d’autres détails.',
-  'This request key was used for different input.':
-      'Cette clé de demande a été utilisée pour une autre saisie.',
-  'This request key was used for different payment details.':
-      'Cette clé de demande a été utilisée pour d’autres détails de paiement.',
   'This saved account belongs to another server. Sign out before switching servers.':
       'Ce compte enregistré appartient à un autre serveur. Déconnectez-vous avant de changer de serveur.',
   'This test payment already has a final result.':
@@ -978,14 +861,7 @@ const Map<String, String> frenchStrings = {
   'Verified profile': 'Profil vérifié',
   'Verify': 'Vérifier',
   'Verify my phone number': 'Vérifier mon numéro',
-  'Verify your identity before contributing.':
-      'Vérifiez votre identité avant de contribuer.',
   'Verify your number': 'Vérifiez votre numéro',
-  'Verify your phone and add your name first.':
-      'Vérifiez votre téléphone et ajoutez votre nom d’abord.',
-  'Verify your phone and complete your name before contributing.':
-      'Vérifiez votre téléphone et renseignez votre nom avant de contribuer.',
-  'Verify your phone first.': 'Vérifiez d’abord votre téléphone.',
   'View all': 'Tout voir',
   'View collection': 'Voir la collecte',
   'View payment': 'Voir le paiement',
@@ -1076,8 +952,6 @@ const Map<String, String> frenchStrings = {
       'Votre paiement a été encaissé et est conservé en sécurité. Merci de ne pas payer à nouveau.',
   'Your person payments will appear here.':
       'Vos paiements entre personnes apparaîtront ici.',
-  'Your phone identity changed. Review a new quote.':
-      'L’identité de votre téléphone a changé. Vérifiez un nouveau devis.',
   'Your phone number': 'Votre numéro de téléphone',
   'Your phone number stays private. Your name and photo help people recognize you.':
       'Votre numéro reste privé. Votre nom et votre photo aident les autres à vous reconnaître.',
@@ -1376,4 +1250,82 @@ const Map<String, String> frenchStrings = {
       'Changer la photo',
   'Your username can’t be changed':
       'Votre nom d’utilisateur ne peut pas être changé',
+  'That code doesn’t match. Check the SMS and try again.':
+      'Ce code ne correspond pas. Vérifiez le SMS et réessayez.',
+  'This code can’t be used anymore. Ask for a new one.':
+      'Ce code n’est plus valable. Demandez-en un nouveau.',
+  'Please sign in to continue.':
+      'Connectez-vous pour continuer.',
+  'For your security, please sign in again.':
+      'Pour votre sécurité, reconnectez-vous.',
+  'For your security, please confirm your number again.':
+      'Pour votre sécurité, confirmez à nouveau votre numéro.',
+  'Only the person who started this can do that.':
+      'Seule la personne qui a commencé peut faire cela.',
+  'Only the person paying can cancel this payment.':
+      'Seule la personne qui paie peut annuler ce paiement.',
+  'We couldn’t find this collection. It may have been closed.':
+      'Nous ne trouvons pas cette collecte. Elle a peut-être été clôturée.',
+  'We couldn’t find that. Go back and try again.':
+      'Introuvable. Revenez en arrière et réessayez.',
+  'We couldn’t find this payment. Check Activity.':
+      'Nous ne trouvons pas ce paiement. Consultez l’Activité.',
+  'We couldn’t find this request. It may have been cancelled.':
+      'Nous ne trouvons pas cette demande. Elle a peut-être été annulée.',
+  'This person isn’t in the collection anymore.':
+      'Cette personne ne fait plus partie de la collecte.',
+  'This person can’t receive money right now.':
+      'Cette personne ne peut pas recevoir d’argent pour le moment.',
+  'We couldn’t find this person on Sendoh.':
+      'Nous ne trouvons pas cette personne sur Sendoh.',
+  'We couldn’t find that username. Check the spelling.':
+      'Nous ne trouvons pas ce nom d’utilisateur. Vérifiez l’orthographe.',
+  'The total has expired. Check the new total before paying.':
+      'Le total a expiré. Vérifiez le nouveau total avant de payer.',
+  'Something changed. Check the new total before paying.':
+      'Quelque chose a changé. Vérifiez le nouveau total avant de payer.',
+  'Something changed while you were paying. Please start again.':
+      'Quelque chose a changé pendant le paiement. Recommencez, s’il vous plaît.',
+  'This was just updated. Refresh and try again.':
+      'Ceci vient d’être mis à jour. Actualisez et réessayez.',
+  'You’ve tried a few times. Wait a few minutes, then try again.':
+      'Vous avez essayé plusieurs fois. Patientez quelques minutes, puis réessayez.',
+  'Payments are paused for a moment. Please try again later.':
+      'Les paiements sont en pause. Réessayez un peu plus tard.',
+  'Confirm your number first.':
+      'Confirmez d’abord votre numéro.',
+  'Confirm your number and add your name first.':
+      'Confirmez votre numéro et ajoutez votre nom d’abord.',
+  'This is below the minimum for this collection.':
+      'Ce montant est inférieur au minimum de cette collecte.',
+  'This is above the Mobile Money limit. Try a smaller amount.':
+      'Ce montant dépasse la limite Mobile Money. Essayez un montant plus petit.',
+  'In this collection, people give what they choose.':
+      'Dans cette collecte, chacun donne ce qu’il veut.',
+  'This person said no to the invitation.':
+      'Cette personne a refusé l’invitation.',
+  'This person is already in the collection.':
+      'Cette personne fait déjà partie de la collecte.',
+  'Only names you typed yourself can be replaced.':
+      'Seuls les noms que vous avez saisis peuvent être remplacés.',
+  'Scanning isn’t available yet. Search by username instead.':
+      'Le scan n’est pas encore disponible. Cherchez par nom d’utilisateur.',
+  'Sending is paused while we check payout fees. No money has moved.':
+      'L’envoi est en pause pendant que nous vérifions les frais. Aucun argent n’a bougé.',
+  'Something changed on this phone. Please try again.':
+      'Quelque chose a changé sur ce téléphone. Réessayez.',
+  'Test payments are turned off right now.':
+      'Les paiements de test sont désactivés pour le moment.',
+  'Join this collection first, then you can pay.':
+      'Rejoignez d’abord cette collecte, puis vous pourrez payer.',
+  'That’s your own code. Scan the other person’s code.':
+      'C’est votre propre code. Scannez celui de l’autre personne.',
+  'Some details need a second look.':
+      'Certains détails sont à vérifier.',
+  'Sendoh is taking a moment. Please try again.':
+      'Sendoh prend un instant. Réessayez.',
+  'This payment was cancelled or took too long. Please start again.':
+      'Ce paiement a été annulé ou a expiré. Recommencez, s’il vous plaît.',
+  'Sendoh is taking longer than usual. Please try again. If you asked for a code, wait a minute before asking again.':
+      'Sendoh met plus de temps que d’habitude. Réessayez. Si vous avez demandé un code, attendez une minute avant d’en redemander un.',
 };

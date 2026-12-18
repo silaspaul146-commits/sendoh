@@ -76,7 +76,7 @@ def router(database):
         the address keeps others from writing fake reports."""
         expected = os.getenv('SENDOH_SMS_REPORT_TOKEN', '')
         if not expected or not hmac.compare_digest(token, expected):
-            raise HTTPException(404, 'Not found.')
+            raise HTTPException(404, 'We couldn’t find that. Go back and try again.')
         state = CAMOO_STATUS.get(status.strip().lower())
         if id and state:
             # A final state is never replaced by a late, earlier one.

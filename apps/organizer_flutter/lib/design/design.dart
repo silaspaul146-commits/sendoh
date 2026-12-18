@@ -1,5 +1,6 @@
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 abstract final class SendohColors {
@@ -172,20 +173,108 @@ class SurfaceCard extends StatelessWidget {
       child: Material(type: MaterialType.transparency, child: child));
 }
 
+/// Up to two initials from a name: "Nadia Mbarga" → "NM", "@nadia" → "N".
+/// Empty when the name has no letters (a phone number, an empty name), so
+/// callers can show a person outline instead of "?" or "+".
+String initialsOf(String? name) {
+  final words = (name ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .map((w) => w.replaceAll(RegExp(r'^[^\p{L}]+', unicode: true), ''))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  if (words.isEmpty) return '';
+  final picked = words.length == 1 ? [words.first] : [words.first, words.last];
+  return picked.map((w) => w.characters.first.toUpperCase()).join();
+}
+
+/// Soft tints in the Sendoh family, so a list of people without photos
+/// reads as people, not as a row of identical circles.
+const _avatarTints = <(Color, Color)>[
+  (SendohColors.tealSoft, SendohColors.teal),
+  (Color(0xFFFFF1E3), Color(0xFF8A4300)),
+  (Color(0xFFEAF2FB), Color(0xFF2A5DB0)),
+  (Color(0xFFF1EEF9), Color(0xFF5B4B8A)),
+  (Color(0xFFEDF6EE), SendohColors.green),
+  (Color(0xFFFDF3DA), SendohColors.amber),
+];
+
+(Color, Color) avatarTint(String? name) {
+  final key = (name ?? '').trim().toLowerCase();
+  if (key.isEmpty) return _avatarTints.first;
+  var hash = 0;
+  for (final unit in key.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  return _avatarTints[hash % _avatarTints.length];
+}
+
+/// The one way to show a person. Shows their photo when there is a valid one,
+/// otherwise their initials on a soft tint, otherwise a person outline.
+/// A damaged photo never breaks the screen; it falls back to initials.
 class PersonAvatar extends StatelessWidget {
-  const PersonAvatar(this.name, {super.key, this.radius = 19});
-  final String name;
+  const PersonAvatar(this.name, {super.key, this.radius = 19, this.photo});
+  final String? name;
+  final double radius;
+
+  /// Base64 image bytes, as the server stores them.
+  final String? photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = _Initials(name: name, radius: radius);
+    final bytes = _decode(photo);
+    final Widget child = bytes == null
+        ? fallback
+        : ClipOval(
+            child: Image.memory(bytes,
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) => fallback));
+    return Semantics(
+        image: true,
+        label: (name ?? '').trim().isEmpty ? null : name!.trim(),
+        child: ExcludeSemantics(
+            child: SizedBox.square(dimension: radius * 2, child: child)));
+  }
+
+  static Uint8List? _decode(String? photo) {
+    if (photo == null || photo.isEmpty) return null;
+    try {
+      final bytes = base64Decode(photo);
+      return bytes.isEmpty ? null : bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+class _Initials extends StatelessWidget {
+  const _Initials({required this.name, required this.radius});
+  final String? name;
   final double radius;
   @override
-  Widget build(BuildContext context) => CircleAvatar(
-      radius: radius,
-      backgroundColor: SendohColors.tealSoft,
-      child: Text(
-          name.trim().isEmpty ? '?' : name.trim().substring(0, 1).toUpperCase(),
-          style: TextStyle(
-              fontSize: radius * .8,
-              fontWeight: FontWeight.w600,
-              color: SendohColors.teal)));
+  Widget build(BuildContext context) {
+    final letters = initialsOf(name);
+    final (background, foreground) = avatarTint(name);
+    return CircleAvatar(
+        radius: radius,
+        backgroundColor: background,
+        child: letters.isEmpty
+            ? Icon(Icons.person_outline, size: radius, color: foreground)
+            : FittedBox(
+                child: Padding(
+                    padding: EdgeInsets.all(radius * .12),
+                    child: Text(letters,
+                        maxLines: 1,
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                            fontSize: radius * (letters.length > 1 ? .72 : .85),
+                            fontWeight: FontWeight.w600,
+                            color: foreground)))));
+  }
 }
 
 class CollectionSymbol extends StatelessWidget {
@@ -315,16 +404,10 @@ class MemberAvatar extends StatelessWidget {
   final double radius;
   @override
   Widget build(BuildContext context) {
-    final name =
-        (person['name'] ?? person['display_name'] ?? t('Member')) as String;
+    final name = (person['name'] ?? person['display_name'])?.toString();
     final photo = person['avatar'];
-    if (photo is String && photo.isNotEmpty) {
-      try {
-        return CircleAvatar(
-            radius: radius, backgroundImage: MemoryImage(base64Decode(photo)));
-      } catch (_) {/* Legacy invalid image falls back to initials. */}
-    }
-    return PersonAvatar(name, radius: radius);
+    return PersonAvatar(name,
+        radius: radius, photo: photo is String ? photo : null);
   }
 }
 

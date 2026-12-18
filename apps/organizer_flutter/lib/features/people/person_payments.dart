@@ -329,10 +329,10 @@ class _PersonCheckoutState extends State<PersonCheckout>
       outcomeUnknown = false;
     } on ApiException catch (e) {
       final rejected = [
-        t('Quote expired. Review a new quote.'),
-        t('Payment terms changed. Review a new quote.'),
-        t('Your phone identity changed. Review a new quote.'),
-        t('Receiving details changed. Review a new quote.')
+        t('The total has expired. Check the new total before paying.'),
+        t('Something changed. Check the new total before paying.'),
+        t('Something changed. Check the new total before paying.'),
+        t('Something changed. Check the new total before paying.')
       ];
       // The order endpoint checks/replays existing orders under its user lock
       // before these definitive pre-creation rejections.
@@ -528,10 +528,7 @@ class _PersonCheckoutState extends State<PersonCheckout>
       if (busy) const LinearProgressIndicator(color: SendohColors.teal),
       if (q != null) ...[
         Row(children: [
-          const CircleAvatar(
-              radius: 25,
-              backgroundColor: SendohColors.tealSoft,
-              child: Icon(Icons.person_outline, color: SendohColors.teal)),
+          PersonAvatar(q['recipient']['name']?.toString(), radius: 25),
           const SizedBox(width: 12),
           Expanded(
               child: Column(

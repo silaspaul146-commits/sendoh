@@ -5,7 +5,6 @@ import 'package:sendoh_organizer/features/collections/coordination.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'package:sendoh_organizer/core/session_store.dart';
 import 'package:sendoh_organizer/core/device_lock.dart';
 import 'package:sendoh_organizer/features/onboarding/profile_edit.dart';
@@ -549,12 +548,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                   }),
             ]),
       );
-  Widget accountAvatar(double radius) => account['avatar'] == null
-      ? PersonAvatar(displayName, radius: radius)
-      : CircleAvatar(
-          radius: radius,
-          backgroundImage:
-              MemoryImage(base64Decode(account['avatar'] as String)));
+  Widget accountAvatar(double radius) => PersonAvatar(displayName,
+      radius: radius, photo: account['avatar'] as String?);
   Future<void> signOut() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);

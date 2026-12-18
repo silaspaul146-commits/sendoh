@@ -329,12 +329,12 @@ def router(database, actor, sessions, config):
 
     def require_enabled():
         if config is None:
-            raise HTTPException(403, 'MeSomb sandbox payments are disabled.')
+            raise HTTPException(403, 'Test payments are turned off right now.')
 
     def owned(db, payment_id, user):
         p = db.get(Payment, payment_id)
         if p is None or user.id not in (p.payer_id, p.beneficiary_id):
-            raise HTTPException(404, 'Payment not found.')
+            raise HTTPException(404, 'We couldn’t find this payment. Check Activity.')
         return p
 
     @routes.post('/provider-payments/quote')
@@ -347,11 +347,11 @@ def router(database, actor, sessions, config):
         target = Collection.id == data.collection_id if data.collection_id else Collection.public_token == data.collection_token
         c = db.scalar(select(Collection).where(target))
         if c is None or c.status != 'ACTIVE':
-            raise HTTPException(404, 'Active collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         member = db.scalar(select(Participant).where(Participant.collection_id == c.id,
                                                      Participant.user_id == user.id))
         if c.organizer_id != user.id and (member is None or member.invitation_state != 'ACCEPTED'):
-            raise HTTPException(403, 'Join this collection before contributing.')
+            raise HTTPException(403, 'Join this collection first, then you can pay.')
         organizer = db.get(User, c.organizer_id).display_name
         # Collections are charged with fees included: the payer approves exactly the
         # contribution; MeSomb's fee is deducted from the collection's proceeds.
@@ -372,18 +372,18 @@ def router(database, actor, sessions, config):
         existing = db.scalar(select(Payment).where(Payment.payer_id == user.id, Payment.request_key == idempotency_key))
         if existing:
             if existing.fingerprint != digest:
-                raise HTTPException(409, 'Request key already used with different details.')
+                raise HTTPException(409, 'Something changed while you were paying. Please start again.')
             return view(existing)
         if not user.display_name or not db.scalar(select(PhoneIdentity.phone).where(PhoneIdentity.user_id == user.id)):
-            raise HTTPException(403, 'Verify your identity before contributing.')
+            raise HTTPException(403, 'Confirm your number and add your name first.')
         recent = db.scalar(select(func.count()).select_from(Payment).where(Payment.payer_id == user.id,
             Payment.created_at > int(time.time()) - 3600))
         if recent >= 20:
-            raise HTTPException(429, 'Payment attempt limit reached. Try later.')
+            raise HTTPException(429, 'You’ve tried a few times. Wait a few minutes, then try again.')
         target = Collection.id == data.collection_id if data.collection_id else Collection.public_token == data.collection_token
         c = db.scalar(select(Collection).where(target).with_for_update())
         if c is None or c.status != 'ACTIVE':
-            raise HTTPException(404, 'Active collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         member = db.scalar(select(Participant).where(Participant.collection_id == c.id, Participant.user_id == user.id))
         if member is None and c.organizer_id == user.id:
             member = Participant(collection_id=c.id, user_id=user.id, name=user.display_name,
@@ -391,13 +391,13 @@ def router(database, actor, sessions, config):
             db.add(member)
             db.flush()
         if member is None or member.invitation_state != 'ACCEPTED':
-            raise HTTPException(403, 'Join this collection before contributing.')
+            raise HTTPException(403, 'Join this collection first, then you can pay.')
         pending = db.scalar(select(Payment.id).where(Payment.payer_id == user.id,
             Payment.collection_id == c.id, Payment.status == 'PENDING'))
         if pending:
             raise HTTPException(409, 'An earlier payment is unresolved. Check its status before starting another.')
         if c.mode == 'MINIMUM_TOTAL' and sandbox_total(db, c.id, member.id) + data.amount < (member.expected_amount or c.expected_amount or 0):
-            raise HTTPException(422, 'Contribution does not meet the outstanding minimum.')
+            raise HTTPException(422, 'This is below the minimum for this collection.')
         now = int(time.time())
         p = Payment(collection_id=c.id, round=c.round, participant_id=member.id, payer_id=user.id,
                     beneficiary_id=c.organizer_id, request_key=idempotency_key, fingerprint=digest,
@@ -411,7 +411,7 @@ def router(database, actor, sessions, config):
             existing = db.scalar(select(Payment).where(Payment.payer_id == user.id, Payment.request_key == idempotency_key))
             if existing and existing.fingerprint == digest:
                 return view(existing)
-            raise HTTPException(409, 'Payment changed. Refresh before retrying.')
+            raise HTTPException(409, 'This was just updated. Refresh and try again.')
         # The record is durable before dispatch. Even a process crash now does not
         # permit a retrying request to issue a second provider call.
         try:
@@ -438,7 +438,7 @@ def router(database, actor, sessions, config):
             collection_id = db.scalar(select(Collection.id).where(
                 Collection.public_token == collection_token))
             if collection_id is None:
-                raise HTTPException(404, 'Collection not found.')
+                raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
             query = query.where(Payment.collection_id == collection_id)
         elif collection_id is not None:
             # Access is already limited to payer or beneficiary (the organizer).
@@ -446,7 +446,7 @@ def router(database, actor, sessions, config):
         if before is not None:
             cursor = db.scalar(query.where(Payment.id == before))
             if cursor is None:
-                raise HTTPException(404, 'Payment cursor not found.')
+                raise HTTPException(404, 'We couldn’t find this payment. Check Activity.')
             query = query.where(or_(Payment.created_at < cursor.created_at,
                 and_(Payment.created_at == cursor.created_at, Payment.id < cursor.id)))
         rows = list(db.scalars(query.order_by(

@@ -18,14 +18,6 @@ class ResolvedPerson {
   final bool receivingReady;
 }
 
-String _initials(String name) => name
-    .trim()
-    .split(RegExp(r'\s+'))
-    .where((w) => w.isNotEmpty)
-    .take(2)
-    .map((w) => w.characters.first.toUpperCase())
-    .join();
-
 /// The same recipient preview for a handle search and a Near2Pay code.
 class RecipientPreview extends StatelessWidget {
   const RecipientPreview(
@@ -37,14 +29,7 @@ class RecipientPreview extends StatelessWidget {
         label: t(
             'Paying {name}, {identity}', {'name': name, 'identity': identity}),
         child: Column(children: [
-          CircleAvatar(
-              radius: 36,
-              backgroundColor: SendohColors.tealSoft,
-              child: Text(_initials(name),
-                  style: const TextStyle(
-                      color: SendohColors.teal,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700))),
+          PersonAvatar(name, radius: 36),
           const SizedBox(height: 12),
           Text(name,
               textAlign: TextAlign.center,

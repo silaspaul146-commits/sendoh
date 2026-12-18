@@ -151,11 +151,11 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
         ).values(attempts=OtpChallenge.attempts + 1))
         if result.rowcount != 1:
             db.rollback()
-            raise HTTPException(400, 'Code expired, already used, or too many attempts. Request another code.')
+            raise HTTPException(400, 'This code can’t be used anymore. Ask for a new one.')
         challenge = db.get(OtpChallenge, data.phone)
         if not secrets.compare_digest(challenge.code_hash, digest(data.challenge_id + data.code)):
             db.commit()
-            raise HTTPException(400, 'Incorrect code.')
+            raise HTTPException(400, 'That code doesn’t match. Check the SMS and try again.')
         challenge.expires_at = 0
         identity = db.get(PhoneIdentity, data.phone)
         if identity:
@@ -185,7 +185,7 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
                 db.commit()
             else:
                 db.rollback()
-            raise HTTPException(401, 'Session expired. Verify your phone again.')
+            raise HTTPException(401, 'For your security, please confirm your number again.')
         user = db.get(User, session.user_id)
         db.execute(update(AuthSession).where(AuthSession.family_id == session.family_id).values(expires_at=0))
         tokens = issue_session(db, user, session.family_id, session.expires_at)

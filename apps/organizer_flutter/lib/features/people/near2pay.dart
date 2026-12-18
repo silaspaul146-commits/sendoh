@@ -23,13 +23,7 @@ import 'package:sendoh_organizer/features/people/person_payments.dart' show Pers
 
 const nearQrPrefix = 'sendoh:near:';
 
-String initials(String name) => name
-    .trim()
-    .split(RegExp(r'\s+'))
-    .where((w) => w.isNotEmpty)
-    .take(2)
-    .map((w) => w.characters.first.toUpperCase())
-    .join();
+String initials(String name) => initialsOf(name);
 
 /// A one-field dialog that owns its controller, so closing it never touches a
 /// disposed controller while the route animates out.

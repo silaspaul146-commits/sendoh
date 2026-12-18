@@ -38,7 +38,7 @@ def router(database, actor):
             Collection.id == collection_id, Collection.organizer_id == user.id
         ).with_for_update())
         if collection is None:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         if collection.status != 'ACTIVE':
             raise HTTPException(409, 'Only open collections can send reminders.')
         return collection

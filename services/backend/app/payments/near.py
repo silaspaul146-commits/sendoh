@@ -75,7 +75,7 @@ def router(database, actor):
             collection = db.scalar(select(Collection).where(Collection.id == data.collection_id,
                                                             Collection.organizer_id == user.id))
             if collection is None:
-                raise HTTPException(404, 'Collection not found.')
+                raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
             if collection.status != 'ACTIVE':
                 raise HTTPException(409, 'Only open collections can take contributions.')
         db.scalar(select(User).where(User.id == user.id).with_for_update())
@@ -113,7 +113,7 @@ def router(database, actor):
             raise HTTPException(404, 'This code has expired or is not valid. Ask them to show a new one.')
         if code.user_id == user.id:
             db.commit()
-            raise HTTPException(409, 'This is your own code.')
+            raise HTTPException(409, 'That’s your own code. Scan the other person’s code.')
         throttle(db, user, failed=False)
         db.commit()
         target = db.get(User, code.user_id)

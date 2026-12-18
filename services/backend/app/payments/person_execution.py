@@ -303,11 +303,11 @@ def router(database, actor, sessions, config):
         from app.payments.person_orders import order_view
         order = db.get(PersonOrder, id)
         if order is None or order.payer_id != user.id:
-            raise HTTPException(404, 'Payment order not found.')
+            raise HTTPException(404, 'We couldn’t find this payment. Check Activity.')
         if db.get(PersonExecution, id):
             return order_view(db, order, config)
         if not enabled(config):
-            raise HTTPException(503, 'Person payment execution is not enabled.')
+            raise HTTPException(503, 'Payments are paused for a moment. Please try again later.')
         q = db.get(PersonQuote, order.quote_id)
         list(db.scalars(select(User).where(User.id.in_([user.id,order.beneficiary_id]))
             .order_by(User.id).with_for_update()))
@@ -325,27 +325,27 @@ def router(database, actor, sessions, config):
         d = current_destination(db, order.beneficiary_id)
         if (order.status != 'READY' or order.expires_at <= now or q.expires_at <= now
                 or (r and r.expires_at is not None and r.expires_at <= now)):
-            raise HTTPException(409, 'Payment preparation expired or was cancelled.')
+            raise HTTPException(409, 'This payment was cancelled or took too long. Please start again.')
         if policy is None or policy.fingerprint != q.policy_hash or q.application_hash != config.application_hash:
-            raise HTTPException(409, 'Payment terms changed. Review a new quote.')
+            raise HTTPException(409, 'Something changed. Check the new total before paying.')
         from app.identity.money_numbers import can_pay_with
         if not can_pay_with(db, user.id, q.payer_phone) or not destination_current(db,d) or d.id != q.destination_id:
-            raise HTTPException(409, 'Payment identities changed. Review a new quote.')
+            raise HTTPException(409, 'Something changed. Check the new total before paying.')
         if q.payer_phone not in config.test_phones or d.phone not in config.test_phones:
             raise HTTPException(409, 'In the sandbox, both people must use 600000001 (MTN MoMo) as their Mobile Money number.')
         if q.amounts['delivery_fee'] != 0:
-            raise HTTPException(409, 'This payout fee contract is not verified. No charge was submitted.')
+            raise HTTPException(409, 'Sending is paused while we check payout fees. No money has moved.')
         # Lock request and order with conditional writes before durable dispatch.
         if r:
             changed = db.execute(update(MoneyRequest).where(MoneyRequest.id == r.id,
                 MoneyRequest.status == 'PENDING',
                 (MoneyRequest.expires_at.is_(None) | (MoneyRequest.expires_at > now))).values(status='PENDING'))
             if changed.rowcount != 1:
-                raise HTTPException(409, 'Request changed.')
+                raise HTTPException(409, 'This was just updated. Refresh and try again.')
         changed = db.execute(update(PersonOrder).where(PersonOrder.id == id,
             PersonOrder.status == 'READY', PersonOrder.expires_at > now).values(status='READY'))
         if changed.rowcount != 1:
-            raise HTTPException(409, 'Order changed.')
+            raise HTTPException(409, 'This was just updated. Refresh and try again.')
         e = PersonExecution(order_id=id, request_id=order.request_id, application_hash=config.application_hash,
             created_at=now, updated_at=now)
         leg = PersonPaymentLeg(order_id=id, application_hash=config.application_hash, kind='COLLECT',
@@ -370,7 +370,7 @@ def router(database, actor, sessions, config):
         from app.payments.person_orders import order_view
         order = db.get(PersonOrder,id)
         if order is None or user.id not in (order.payer_id, order.beneficiary_id):
-            raise HTTPException(404, 'Payment order not found.')
+            raise HTTPException(404, 'We couldn’t find this payment. Check Activity.')
         if config:
             run_due(sessions, config, request.app.state.mesomb_client, id)
         db.expire_all()

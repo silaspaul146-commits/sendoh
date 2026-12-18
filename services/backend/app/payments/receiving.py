@@ -88,7 +88,7 @@ def router(database, actor, config=None):
         db.scalar(select(User).where(User.id == user.id).with_for_update())
         phone = identity_phone(db, user.id)
         if not phone or not user.username or not user.display_name:
-            raise HTTPException(409, 'Complete your phone identity and profile first.')
+            raise HTTPException(409, 'Confirm your number and add your name first.')
         old = current_destination(db, user.id)
         version = old.version if old else 0
         # Replaying identical consent never creates a second version.
@@ -112,7 +112,7 @@ def router(database, actor, config=None):
         if data.request_id:
             r = db.get(MoneyRequest, data.request_id)
             if r is None or r.recipient_id != user.id:
-                raise HTTPException(404, 'Payable request not found.')
+                raise HTTPException(404, 'We couldn’t find this request. It may have been cancelled.')
             if request_execution(db, r.id):
                 raise HTTPException(409, 'This request has a payment in progress or completed.')
             if state(r) != 'PENDING':
@@ -122,7 +122,7 @@ def router(database, actor, config=None):
             recipient_id, amount = data.recipient_id, data.amount
         recipient = db.get(User, recipient_id)
         if recipient is None or not recipient.username or not recipient.display_name:
-            raise HTTPException(404, 'Recipient unavailable.')
+            raise HTTPException(404, 'This person can’t receive money right now.')
         if recipient.id == user.id:
             raise HTTPException(409, 'Choose another person.')
         destination = current_destination(db, recipient.id)

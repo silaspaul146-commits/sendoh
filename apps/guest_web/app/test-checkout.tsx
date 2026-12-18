@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {guestRequest} from './guest-identity';
-import {PaymentLogo,Row,Icon} from './components';
+import {PaymentLogo,Row,Icon,Avatar} from './components';
 import {useT} from './lang';
 import {SANDBOX_PAYER,paymentsLive} from './sandbox';
 import {FIRST_POLL_DELAY,nextPollDelay,SLOW_CONFIRMATION_SECONDS,personalContribution,pendingCopy,byRound,type ContributionSummary,type Phase} from './c/[token]/contribution-state';
@@ -153,7 +153,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
  return <>
   <header className="screen-header"><h1 ref={heading} tabIndex={-1}>{title}</h1><span className="badge">{t('Sandbox')}</span></header>
   <div className="screen-content">
-   <div className="contribution-context"><span className="avatar" aria-hidden="true">{name.slice(0,1).toUpperCase()}</span><p><strong>{collection}</strong>{round?<> · {t('Round {round}',{round})}</>:null}<br/>{t('Contributing as {name}',{name})}</p></div>
+   <div className="contribution-context"><Avatar name={name}/><p><strong>{collection}</strong>{round?<> · {t('Round {round}',{round})}</>:null}<br/>{t('Contributing as {name}',{name})}</p></div>
    {busy&&<p role="status">{t('Checking your contribution…')}</p>}
    {error&&<p className="error" role="alert">{error}</p>}
    {!ready&&!busy&&<button className="button" onClick={()=>void restore()}>{t('Reconnect')}</button>}

@@ -41,7 +41,7 @@ class SendohApi {
           .timeout(const Duration(seconds: 60));
     } on TimeoutException {
       throw ApiException(408,
-          'Sendoh did not respond within 60 seconds. Please retry shortly. If you requested a code, wait 60 seconds before requesting another.');
+          'Sendoh is taking longer than usual. Please try again. If you asked for a code, wait a minute before asking again.');
     } on http.ClientException {
       throw ApiException(503,
           'Cannot connect to Sendoh. Check your internet connection and retry.');
@@ -86,7 +86,7 @@ class SendohApi {
       data = jsonDecode(response.body);
     } catch (_) {
       throw ApiException(
-          response.statusCode, 'The server is unavailable. Please try again.');
+          response.statusCode, 'Sendoh is taking a moment. Please try again.');
     }
     if (response.statusCode >= 400) {
       String message = 'Please check your input and try again.';

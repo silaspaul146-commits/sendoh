@@ -98,14 +98,14 @@ def router(database, actor, web_url):
             raise HTTPException(409, 'Complete your profile first.')
         owned = db.scalar(select(Collection).where(Collection.id == collection_id, Collection.organizer_id == user.id))
         if not owned:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         consume_rate(db, user)
         fingerprint = hashlib.sha256(json.dumps({'operation':'invite', 'collection':collection_id,
             'body':data.model_dump()}, sort_keys=True).encode()).hexdigest()
         existing = db.scalar(select(Idempotency).where(Idempotency.actor_id == user.id, Idempotency.key == idempotency_key))
         if existing:
             if existing.fingerprint != fingerprint:
-                raise HTTPException(409, 'This request key was used for different input.')
+                raise HTTPException(409, 'Something changed while you were paying. Please start again.')
             return existing.response
         record = Idempotency(actor_id=user.id, key=idempotency_key, fingerprint=fingerprint)
         try:
@@ -116,13 +116,13 @@ def router(database, actor, web_url):
             existing = db.scalar(select(Idempotency).where(Idempotency.actor_id == user.id, Idempotency.key == idempotency_key))
             if existing and existing.fingerprint == fingerprint:
                 return existing.response
-            raise HTTPException(409, 'This request key was used for different input.')
+            raise HTTPException(409, 'Something changed while you were paying. Please start again.')
         # Serializes roster mutation/count checks with other invitation operations.
         c = db.scalar(select(Collection).where(Collection.id == collection_id).with_for_update())
         if c.status != 'ACTIVE':
             raise HTTPException(409, 'Publish this collection before inviting people.')
         if c.mode == 'ANY_AMOUNT' and data.expected_amount is not None:
-            raise HTTPException(422, 'Any-amount collections cannot impose an expectation.')
+            raise HTTPException(422, 'In this collection, people give what they choose.')
         target = None
         phone = data.phone
         if data.username:
@@ -145,12 +145,12 @@ def router(database, actor, web_url):
         p = db.scalar(select(Participant).where(Participant.id == data.participant_id,
             Participant.collection_id == c.id)) if data.participant_id else None
         if data.participant_id and not p:
-            raise HTTPException(404, 'Participant not found in this collection.')
+            raise HTTPException(404, 'This person isn’t in the collection anymore.')
         if duplicate and p and duplicate.id != p.id:
-            raise HTTPException(409, 'That person already has a participant entry. No rows were merged.')
+            raise HTTPException(409, 'This person is already in the collection.')
         p = p or duplicate
         if p and p.invitation_state == 'DECLINED':
-            raise HTTPException(409, 'This person declined. Do not resend this invitation.')
+            raise HTTPException(409, 'This person said no to the invitation.')
         if p and participant_state(p) in ('PENDING', 'ACCEPTED'):
             # A bound row cannot be silently reassigned to another identity.
             if p != duplicate:
@@ -182,7 +182,7 @@ def router(database, actor, web_url):
             db.commit()
         except IntegrityError:
             db.rollback()
-            raise HTTPException(409, 'That person already has an invitation or membership.')
+            raise HTTPException(409, 'This person is already in the collection.')
         return record.response
 
     @routes.get('/me/invitations')
@@ -199,12 +199,12 @@ def router(database, actor, web_url):
             raise HTTPException(409, 'Add your name first.')
         probe = db.scalar(select(Participant).where(Participant.id == invitation_id, recipient_filter(db, user)))
         if not probe:
-            raise HTTPException(404, 'Invitation not found.')
+            raise HTTPException(404, 'This invitation is no longer available.')
         c = db.scalar(select(Collection).where(Collection.id == probe.collection_id).with_for_update())
         p = db.scalar(select(Participant).where(Participant.id == invitation_id,
             recipient_filter(db, user)).execution_options(populate_existing=True).with_for_update())
         if not p:
-            raise HTTPException(404, 'Invitation not found.')
+            raise HTTPException(404, 'This invitation is no longer available.')
         if data.version is not None and p.invitation_version != data.version:
             raise HTTPException(409, 'This invitation has changed. Open the latest link.')
         desired = 'ACCEPTED' if data.decision == 'accept' else 'DECLINED'
@@ -243,11 +243,11 @@ def router(database, actor, web_url):
         c = db.scalar(select(Collection).where(Collection.id == collection_id,
             Collection.organizer_id == user.id).with_for_update())
         if not c:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         p = db.scalar(select(Participant).where(Participant.id == invitation_id,
             Participant.collection_id == c.id).with_for_update())
         if not p:
-            raise HTTPException(404, 'Invitation not found.')
+            raise HTTPException(404, 'This invitation is no longer available.')
         if p.invitation_state == 'CANCELLED':
             return participant_summary(db, p)
         if p.invitation_state != 'PENDING':
@@ -271,25 +271,25 @@ def router(database, actor, web_url):
         c = db.scalar(select(Collection).where(Collection.id == collection_id, Collection.organizer_id == user.id))
         p = db.get(Participant, invitation_id)
         if not c or not p or p.collection_id != c.id or participant_state(p) != 'PENDING':
-            raise HTTPException(404, 'Active invitation not found.')
+            raise HTTPException(404, 'This invitation is no longer available.')
         return {'url': f'{web_url}/i/{p.id}?v={p.invitation_version}'}
 
     @routes.get('/me/invitations/{invitation_id}')
     def detail(invitation_id: str, version: int | None = None, user=Depends(actor), db=Depends(database)):
         p = db.scalar(select(Participant).where(Participant.id == invitation_id, recipient_filter(db, user)))
         if not p or (version is not None and p.invitation_version != version):
-            raise HTTPException(404, 'Invitation not found for this account.')
+            raise HTTPException(404, 'This invitation is no longer available.')
         return invitation_view(db, p, db.get(Collection, p.collection_id), web_url)
 
     @routes.get('/me/guest-collections/{token}')
     def guest_context(token: str, user=Depends(actor), db=Depends(database)):
         phone = db.scalar(select(PhoneIdentity.phone).where(PhoneIdentity.user_id == user.id))
         if not phone:
-            raise HTTPException(403, 'Verify your phone first.')
+            raise HTTPException(403, 'Confirm your number first.')
         c = db.scalar(select(Collection).where(Collection.public_token == token,
             Collection.status.in_(('ACTIVE', 'CLOSED', 'SETTLED'))))
         if not c:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         p = db.scalar(select(Participant).where(Participant.collection_id == c.id,
             or_(Participant.user_id == user.id, recipient_filter(db, user))))
         return dict(name=user.display_name, phone=phone, user_id=user.id,
@@ -300,11 +300,11 @@ def router(database, actor, web_url):
     def join_link(token: str, user=Depends(actor), db=Depends(database)):
         phone = db.scalar(select(PhoneIdentity.phone).where(PhoneIdentity.user_id == user.id))
         if not phone or not user.display_name:
-            raise HTTPException(403, 'Verify your phone and add your name first.')
+            raise HTTPException(403, 'Confirm your number and add your name first.')
         c = db.scalar(select(Collection).where(Collection.public_token == token,
             Collection.status == 'ACTIVE').with_for_update())
         if not c:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         if c.organizer_id == user.id:
             raise HTTPException(409, 'You already organize this collection.')
         p = db.scalar(select(Participant).where(Participant.collection_id == c.id,
@@ -334,7 +334,7 @@ def router(database, actor, web_url):
             db.commit()
         except IntegrityError:
             db.rollback()
-            raise HTTPException(409, 'Membership changed. Refresh and try again.')
+            raise HTTPException(409, 'This was just updated. Refresh and try again.')
         return invitation_view(db, p, c, web_url)
 
     @routes.post('/collections/{collection_id}/participants/{placeholder_id}/link/{member_id}')
@@ -343,12 +343,12 @@ def router(database, actor, web_url):
         c = db.scalar(select(Collection).where(Collection.id == collection_id,
             Collection.organizer_id == user.id).with_for_update())
         if not c:
-            raise HTTPException(404, 'Collection not found.')
+            raise HTTPException(404, 'We couldn’t find this collection. It may have been closed.')
         old, member = db.get(Participant, placeholder_id), db.get(Participant, member_id)
         if not old or not member or old.collection_id != c.id or member.collection_id != c.id:
-            raise HTTPException(404, 'Participant not found.')
+            raise HTTPException(404, 'This person isn’t in the collection anymore.')
         if old.invitation_state != 'UNVERIFIED' or old.user_id or old.invited_user_id or old.invited_phone:
-            raise HTTPException(409, 'Only an unlinked manual name can be replaced.')
+            raise HTTPException(409, 'Only names you typed yourself can be replaced.')
         if member.invitation_state != 'ACCEPTED' or not member.user_id:
             raise HTTPException(409, 'Choose a joined member.')
         # Keep the authenticated membership and its notification history intact.

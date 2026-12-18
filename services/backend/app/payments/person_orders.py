@@ -74,7 +74,7 @@ def router(database, actor, config):
     def policy():
         p = configured_policy()
         if config is None or p is None:
-            raise HTTPException(503, 'Payment quoting is not configured.')
+            raise HTTPException(503, 'Payments are paused for a moment. Please try again later.')
         return p
 
     def payable(db, request_id, payer_id, lock=False):
@@ -83,7 +83,7 @@ def router(database, actor, config):
             query = query.with_for_update()
         r = db.scalar(query.execution_options(populate_existing=True))
         if r is None or r.recipient_id != payer_id:
-            raise HTTPException(404, 'Payable request not found.')
+            raise HTTPException(404, 'We couldn’t find this request. It may have been cancelled.')
         if request_execution(db, r.id):
             raise HTTPException(409, 'This request already has a payment in progress or completed.')
         if state(r) != 'PENDING':
@@ -97,7 +97,7 @@ def router(database, actor, config):
         db.scalar(select(User).where(User.id == user.id).with_for_update())
         phone = identity_phone(db, user.id)
         if not phone or not user.username or not user.display_name:
-            raise HTTPException(409, 'Complete your phone identity and profile first.')
+            raise HTTPException(409, 'Confirm your number and add your name first.')
         from app.identity.money_numbers import payer
         chosen_phone, chosen_method = payer(db, user.id, data.payer_number_id)
         payer_method = chosen_method or data.payer_method
@@ -107,7 +107,7 @@ def router(database, actor, config):
         amount = r.amount if r else data.amount
         recipient = db.get(User, beneficiary_id)
         if recipient is None or not recipient.username or not recipient.display_name:
-            raise HTTPException(404, 'Recipient unavailable.')
+            raise HTTPException(404, 'This person can’t receive money right now.')
         if beneficiary_id == user.id:
             raise HTTPException(409, 'Choose another person.')
         d = current_destination(db, beneficiary_id)
@@ -119,11 +119,11 @@ def router(database, actor, config):
         count = db.scalar(select(func.count()).select_from(PersonQuote).where(
             PersonQuote.payer_id == user.id, PersonQuote.created_at > now - 3600))
         if count >= 60:
-            raise HTTPException(429, 'Quote limit reached. Try later.')
+            raise HTTPException(429, 'You’ve tried a few times. Wait a few minutes, then try again.')
         try:
             amounts = calculate(amount, p)
         except ValueError:
-            raise HTTPException(422, 'Amount and fees exceed the payment limit.') from None
+            raise HTTPException(422, 'This is above the Mobile Money limit. Try a smaller amount.') from None
         q = PersonQuote(payer_id=user.id, beneficiary_id=beneficiary_id,
             request_id=r.id if r else None, destination_id=d.id,
             application_hash=config.application_hash, policy_hash=p.fingerprint,
@@ -138,7 +138,7 @@ def router(database, actor, config):
     def get_quote(id: str, user=Depends(actor), db=Depends(database)):
         q = db.get(PersonQuote, id)
         if q is None or q.payer_id != user.id:
-            raise HTTPException(404, 'Quote not found.')
+            raise HTTPException(404, 'The total has expired. Check the new total before paying.')
         return quote_view(db, q, config)
 
     @routes.post('/orders', status_code=201)
@@ -149,11 +149,11 @@ def router(database, actor, config):
             PersonOrder.request_key == idempotency_key))
         if old:
             if old.quote_id != data.quote_id:
-                raise HTTPException(409, 'This payment key belongs to different details.')
+                raise HTTPException(409, 'Something changed while you were paying. Please start again.')
             return order_view(db, old, config)
         q = db.get(PersonQuote, data.quote_id)
         if q is None or q.payer_id != user.id:
-            raise HTTPException(404, 'Quote not found.')
+            raise HTTPException(404, 'The total has expired. Check the new total before paying.')
         # Consistent user lock ordering avoids cross-payment deadlocks and
         # serializes destination consent changes with order acceptance.
         list(db.scalars(select(User).where(User.id.in_([user.id, q.beneficiary_id]))
@@ -166,18 +166,18 @@ def router(database, actor, config):
         p = policy()
         now = int(time.time())
         if q.expires_at <= now:
-            raise HTTPException(409, 'Quote expired. Review a new quote.')
+            raise HTTPException(409, 'The total has expired. Check the new total before paying.')
         if q.policy_hash != p.fingerprint or q.application_hash != config.application_hash:
-            raise HTTPException(409, 'Payment terms changed. Review a new quote.')
+            raise HTTPException(409, 'Something changed. Check the new total before paying.')
         from app.identity.money_numbers import can_pay_with
         if not can_pay_with(db, user.id, q.payer_phone):
-            raise HTTPException(409, 'Your phone identity changed. Review a new quote.')
+            raise HTTPException(409, 'Something changed. Check the new total before paying.')
         d = current_destination(db, q.beneficiary_id)
         if not destination_current(db, d) or d.id != q.destination_id:
-            raise HTTPException(409, 'Receiving details changed. Review a new quote.')
+            raise HTTPException(409, 'Something changed. Check the new total before paying.')
         r = payable(db, q.request_id, user.id, lock=True) if q.request_id else None
         if r and (r.requester_id != q.beneficiary_id or r.amount != q.amounts['recipient_amount']):
-            raise HTTPException(409, 'Request details changed. Review a new quote.')
+            raise HTTPException(409, 'Something changed. Check the new total before paying.')
         if r:
             # Also acquires a write lock on SQLite; cancellation cannot commit
             # between this validation and the order insert.
@@ -186,7 +186,7 @@ def router(database, actor, config):
                 (MoneyRequest.expires_at.is_(None) | (MoneyRequest.expires_at > now)))
                 .values(status='PENDING'))
             if changed.rowcount != 1:
-                raise HTTPException(409, 'Request changed. Reload before paying.')
+                raise HTTPException(409, 'This was just updated. Refresh and try again.')
         db.execute(update(PersonOrder).where(PersonOrder.payer_id == user.id,
             PersonOrder.status == 'READY', PersonOrder.expires_at <= now,
             ~select(PersonExecution.order_id).where(PersonExecution.order_id == PersonOrder.id).exists()).values(status='EXPIRED'))
@@ -208,13 +208,13 @@ def router(database, actor, config):
             old = db.scalar(select(PersonOrder).where(PersonOrder.quote_id == q.id))
             if old and old.request_key == idempotency_key:
                 return order_view(db, old, config)
-            raise HTTPException(409, 'Payment changed. Reload your prepared payment.') from None
+            raise HTTPException(409, 'This was just updated. Refresh and try again.') from None
         return order_view(db, o, config)
 
     def owned(db, id, user):
         o = db.scalar(select(PersonOrder).where(PersonOrder.id == id).with_for_update())
         if o is None or (o.payer_id != user.id and not (o.beneficiary_id == user.id and db.get(PersonExecution, id))):
-            raise HTTPException(404, 'Payment order not found.')
+            raise HTTPException(404, 'We couldn’t find this payment. Check Activity.')
         return o
 
     @routes.get('/orders/{id}')
@@ -241,7 +241,7 @@ def router(database, actor, config):
     def cancel(id: str, user=Depends(actor), db=Depends(database)):
         o = owned(db, id, user)
         if o.payer_id != user.id:
-            raise HTTPException(403, 'Only the payer can cancel this order.')
+            raise HTTPException(403, 'Only the person paying can cancel this payment.')
         if db.get(PersonExecution, id):
             raise HTTPException(409, 'Payment has started. Check its status instead.')
         db.execute(update(PersonOrder).where(PersonOrder.id == o.id,

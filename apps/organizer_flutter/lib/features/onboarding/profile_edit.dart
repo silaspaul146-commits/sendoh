@@ -96,16 +96,10 @@ class _EditProfileState extends State<EditProfile> {
                 ]),
                 const SizedBox(height: 20),
                 Row(children: [
-                  CircleAvatar(
-                      radius: 40,
-                      backgroundColor: SendohColors.tealSoft,
-                      backgroundImage: avatar == null
-                          ? null
-                          : MemoryImage(base64Decode(avatar!)),
-                      child: avatar == null
-                          ? const Icon(Icons.person_outline,
-                              size: 38, color: SendohColors.ink)
-                          : null),
+                  ListenableBuilder(
+                      listenable: name,
+                      builder: (_, __) => PersonAvatar(name.text,
+                          radius: 40, photo: avatar)),
                   const SizedBox(width: 12),
                   TextButton(
                       onPressed: busy ? null : photo,
