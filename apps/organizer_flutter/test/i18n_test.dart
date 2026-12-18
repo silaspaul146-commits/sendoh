@@ -16,7 +16,7 @@ import 'package:sendoh_organizer/features/collections/settlement.dart';
 Set<String> shownStrings() {
   final found = <String>{};
   final call = RegExp(r"\bt\(\s*'((?:[^'\\]|\\.)*)'");
-  for (final file in Directory('lib').listSync().whereType<File>()) {
+  for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
     if (!file.path.endsWith('.dart') || file.path.contains('i18n')) continue;
     for (final m in call.allMatches(file.readAsStringSync())) {
       found.add(m.group(1)!.replaceAll(r"\'", "'"));

@@ -1331,4 +1331,92 @@ const Map<String, String> frenchStrings = {
   'Something changed while this was being created. Please start again.':
       'Quelque chose a changé pendant la création. Recommencez, s’il vous plaît.',
   'Mobile Money fee': 'Frais Mobile Money',
+  'You can add up to 200 people.':
+      'Vous pouvez ajouter jusqu’à 200 personnes.',
+  'How should people give?':
+      'Comment les gens vont-ils donner ?',
+  'Who is in it?':
+      'Qui participe ?',
+  'Check and create':
+      'Vérifier et créer',
+  'e.g. Kribi trip, August':
+      'ex. Voyage à Kribi, août',
+  'Give it a name':
+      'Donnez-lui un nom',
+  'A few words for the group (optional)':
+      'Quelques mots pour le groupe (facultatif)',
+  'What is the money for?':
+      'À quoi sert l’argent ?',
+  'Funerals, gifts, church, birthdays':
+      'Deuils, cadeaux, église, anniversaires',
+  'Same amount for everyone':
+      'Le même montant pour tous',
+  'A trip, team kit, sharing a bill':
+      'Un voyage, des maillots, une note à partager',
+  'Njangi rounds':
+      'Tours de njangi',
+  'Everyone gives each round, one member receives':
+      'Chacun donne à chaque tour, un membre reçoit',
+  'Goal (optional)':
+      'Objectif (facultatif)',
+  'People give what they choose. When the money is sent to you, Mobile Money keeps 1%.':
+      'Chacun donne ce qu’il veut. Quand l’argent vous est envoyé, Mobile Money garde 1 %.',
+  'How much do you want to receive?':
+      'Combien voulez-vous recevoir ?',
+  'How much should each person give you?':
+      'Combien chaque personne doit-elle vous donner ?',
+  'Split between':
+      'Partagé entre',
+  'Set the amount per person instead':
+      'Fixer plutôt le montant par personne',
+  'Set the total instead':
+      'Fixer plutôt le total',
+  'How much does each member give per round?':
+      'Combien chaque membre donne-t-il par tour ?',
+  'Members':
+      'Membres',
+  'Each round, the member receiving gets':
+      'À chaque tour, le membre qui reçoit obtient',
+  'Add names now, or just share the link after creating it.':
+      'Ajoutez des noms maintenant, ou partagez simplement le lien après la création.',
+  'Add':
+      'Ajouter',
+  '1 person added':
+      '1 personne ajoutée',
+  '{count} people added':
+      '{count} personnes ajoutées',
+  'How people give':
+      'Comment on donne',
+  'Goal':
+      'Objectif',
+  'No goal':
+      'Pas d’objectif',
+  'Each person pays':
+      'Chaque personne paie',
+  'Plus fees, paid by each person':
+      'Plus les frais, payés par chacun',
+  'You receive at least':
+      'Vous recevez au moins',
+  'People added':
+      'Personnes ajoutées',
+  'Creating a collection is free. Anyone with the link can join.':
+      'Créer une collecte est gratuit. Toute personne ayant le lien peut rejoindre.',
+  'Step {value} of {count}':
+      'Étape {value} sur {count}',
+  'Enter an amount in FCFA':
+      'Saisissez un montant en FCFA',
+  'Fewer people':
+      'Moins de personnes',
+  'More people':
+      'Plus de personnes',
+  'We couldn’t work out the amounts. Check your connection and try again.':
+      'Nous n’avons pas pu calculer les montants. Vérifiez votre connexion et réessayez.',
+  'Each person’s share':
+      'Part de chacun',
+  'Fee details':
+      'Détail des frais',
+  'Each person pays their share plus {fees} in fees: Mobile Money {momo} and Sendoh {sendoh}.':
+      'Chacun paie sa part plus {fees} de frais : Mobile Money {momo} et Sendoh {sendoh}.',
+  'The share includes about 1% so that, after Mobile Money’s fee for sending it to you, you still get the full amount.':
+      'La part inclut environ 1 % pour que, après les frais Mobile Money de l’envoi, vous receviez le montant complet.',
 };
