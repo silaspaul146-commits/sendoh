@@ -28,8 +28,9 @@ def test_contributor_pays_share_plus_two_percent_plus_sendoh():
 
 
 def test_sendoh_fee_minimum_and_cap():
-    assert P.sendoh_fee(500) == 25         # minimum
-    assert P.sendoh_fee(1_000) == 25
+    assert P.sendoh_fee(500) == 20         # flat 20 under 1,000
+    assert P.sendoh_fee(999) == 20
+    assert P.sendoh_fee(1_000) == 25       # minimum
     assert P.sendoh_fee(5_000) == 40
     assert P.sendoh_fee(10_000_000) == 10_000  # cap
 
@@ -101,7 +102,7 @@ def test_preview_endpoint_returns_server_numbers(tmp_path):
     r = client.post('/api/v1/pricing/preview', json={'kind': 'split', 'amount': 200_000})
     assert r.status_code == 422
     r = client.post('/api/v1/pricing/preview', json={'kind': 'contribution', 'amount': 500})
-    assert r.json()['sendoh_fee'] == 25
+    assert r.json()['sendoh_fee'] == 20
 
 
 def test_sendoh_always_keeps_most_of_its_fee():

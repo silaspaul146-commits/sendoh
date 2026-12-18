@@ -40,7 +40,8 @@ class Pricing:
     sendoh_bps: int           # Sendoh fee on the share
     sendoh_min: int
     sendoh_max: int
-    sendoh_free_below: int    # no Sendoh fee on shares below this
+    sendoh_small_below: int   # shares below this pay the flat small fee instead
+    sendoh_small: int
     # Paid by the pot when it is sent.
     payout_provider_bps: int  # aggregator payout fee, charged once on the whole pot
     payout_sendoh_bps: int    # Sendoh fee at payout (0: Sendoh earns on contributions only)
@@ -58,9 +59,11 @@ class Pricing:
 
 
 # 18 Dec 2026 business model. Contributor: share + 2% Mobile Money + 0.8% Sendoh
-# (min 25, max 10,000). Settlement: the aggregator's 1%, once. Nothing else.
+# (min 25, max 10,000; a flat 20 under 1,000). Settlement: the aggregator's 1%,
+# once. Nothing else. MeSomb's 2% on the whole debit is confirmed by sandbox
+# transactions (10,000 → 9,800; 100,000 → 98,000; 2,500 → 2,450).
 V1 = Pricing(version='2026-12-v1', collect_bps=200, sendoh_bps=80, sendoh_min=25,
-             sendoh_max=10_000, sendoh_free_below=0,
+             sendoh_max=10_000, sendoh_small_below=1_000, sendoh_small=20,
              payout_provider_bps=100, payout_sendoh_bps=0)
 CURRENT = V1
 VERSIONS = {V1.version: V1}
@@ -113,8 +116,8 @@ def asked_for(wanted: int, p: Pricing = CURRENT) -> int:
 
 def sendoh_fee(share: int, p: Pricing = CURRENT) -> int:
     _whole(share, 'Share')
-    if share < p.sendoh_free_below:
-        return 0
+    if share < p.sendoh_small_below:
+        return p.sendoh_small
     return min(p.sendoh_max, max(p.sendoh_min, ceil_div(share * p.sendoh_bps, BPS)))
 
 
