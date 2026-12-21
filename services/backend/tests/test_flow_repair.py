@@ -52,3 +52,13 @@ def test_member_avatar_not_public(client):
     client.post('/api/v1/me/guest-collections/' + token + '/join', headers=headers('bob'), json={})
     assert client.get('/api/v1/collections/' + c['id'], headers=headers()).json()['participants'][0]['avatar'] == 'photo-data'
     assert 'photo-data' not in client.get('/api/v1/public/collections/' + token).text
+
+
+def test_member_who_joined_by_link_can_open_their_collection(client):
+    bind_phone(client)
+    c = collection(client)
+    joined = client.post('/api/v1/me/guest-collections/' + c['share_url'].split('/')[-1] + '/join', headers=headers('bob'), json={}).json()
+    detail = client.get('/api/v1/me/invitations/' + joined['id'], headers=headers('bob'))
+    assert detail.status_code == 200, detail.text
+    assert detail.json()['invitation_state'] == 'ACCEPTED'
+    assert client.get('/api/v1/me/invitations/' + joined['id'], headers=headers('alice')).status_code == 404

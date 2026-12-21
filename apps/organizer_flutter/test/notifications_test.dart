@@ -75,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls, contains('/me/notifications/notification/read'));
     expect(api.calls, contains('/me/invitations/participant?version=1'));
-    expect(find.text('Collection invitation'), findsOneWidget);
+    expect(find.text('Accept invitation'), findsOneWidget);
   });
 
   testWidgets('failed inbox load shows retry instead of an empty success',

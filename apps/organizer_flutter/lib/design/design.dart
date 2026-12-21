@@ -507,3 +507,151 @@ class SkeletonRows extends StatelessWidget {
               ])),
       ]);
 }
+
+/// One quiet marker for test money, in the top bar. Tapping it explains.
+/// Replaces sandbox lines repeated through each screen.
+class TestPill extends StatelessWidget {
+  const TestPill({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: Center(
+          child: Semantics(
+              button: true,
+              label: t('Test payments'),
+              child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => showInfo(
+                      context,
+                      t('Test payments'),
+                      t(
+                          'This version uses test Mobile Money. No real money moves, and receipts are not proof of a real payment.')),
+                  child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                          color: const Color(0xFFFFF1E3),
+                          borderRadius: BorderRadius.circular(20)),
+                      child: Text(t('Test'),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF8A4300))))))));
+}
+
+/// Explanations live here, a tap away, instead of as paragraphs on the screen.
+Future<void> showInfo(BuildContext context, String title, String body) =>
+    showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: SendohColors.surface,
+        builder: (context) => SafeArea(
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(title, style: SendohTextStyles.headingMedium),
+                      const SizedBox(height: 10),
+                      Text(body, style: SendohTextStyles.bodyMedium),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(t('Got it'))),
+                    ]))));
+
+/// A small (i) that opens [showInfo].
+class InfoButton extends StatelessWidget {
+  const InfoButton(this.title, this.body, {super.key});
+  final String title, body;
+  @override
+  Widget build(BuildContext context) => IconButton(
+      tooltip: title,
+      visualDensity: VisualDensity.compact,
+      onPressed: () => showInfo(context, title, body),
+      icon: const Icon(Icons.info_outline,
+          size: 18, color: SendohColors.secondary));
+}
+
+/// The centre of a status screen: one icon, one line, one short sentence.
+class StatusHero extends StatelessWidget {
+  const StatusHero(
+      {super.key,
+      required this.icon,
+      required this.title,
+      this.body,
+      this.tone = SendohColors.teal,
+      this.busy = false});
+  final IconData icon;
+  final String title;
+  final String? body;
+  final Color tone;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) => Semantics(
+      liveRegion: true,
+      child: Column(children: [
+        SizedBox(
+            width: 84,
+            height: 84,
+            child: Stack(alignment: Alignment.center, children: [
+              if (busy)
+                SizedBox.expand(
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: tone,
+                        backgroundColor: tone.withValues(alpha: .12))),
+              CircleAvatar(
+                  radius: 34,
+                  backgroundColor: tone.withValues(alpha: .1),
+                  child: Icon(icon, color: tone, size: 34)),
+            ])),
+        const SizedBox(height: 18),
+        Text(title,
+            textAlign: TextAlign.center, style: SendohTextStyles.headingMedium),
+        if (body != null) ...[
+          const SizedBox(height: 8),
+          Text(body!,
+              textAlign: TextAlign.center,
+              style: SendohTextStyles.bodyMedium
+                  .copyWith(color: SendohColors.secondary)),
+        ],
+      ]));
+}
+
+/// The deep teal card: profile, Home's month, a collection's progress.
+/// One calm surface for "this is yours, it's safe".
+class DeepTealCard extends StatelessWidget {
+  const DeepTealCard(
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(20)});
+  final Widget child;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0B5E57), Color(0xFF0A4F4A)])),
+          child: Stack(children: [
+            // Quiet rings in the corner.
+            for (final r in const [150.0, 110.0, 70.0])
+              Positioned(
+                  right: -r / 2 + 10,
+                  bottom: -r / 2 + 10,
+                  child: Container(
+                      width: r,
+                      height: r,
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: .06),
+                              width: 14)))),
+            Padding(padding: padding, child: child),
+          ])));
+}

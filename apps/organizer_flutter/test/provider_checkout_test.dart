@@ -130,7 +130,7 @@ void main() {
     await open(tester, api);
     await submit(tester);
     expect(find.text('Paid. Thank you!'), findsNothing);
-    expect(find.text('Contribution failed'), findsOneWidget);
+    expect(find.text('Didn’t go through'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

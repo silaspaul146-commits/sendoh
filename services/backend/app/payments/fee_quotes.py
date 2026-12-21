@@ -63,6 +63,13 @@ def configured_policy():
         return None
 
 
+def payout_fee_budgeted(q):
+    """True when the quote came from the pricing table: the payer's debit already
+    holds the 1% payout fee, as for collection settlements. Older custom policies
+    had no agreed payout fee, so they may only send when that fee is zero."""
+    return q.amounts['delivery_fee'] == 0 or str(q.policy.get('version', '')).startswith('person-')
+
+
 def ceiling_div(n, d):
     return (n + d - 1) // d
 

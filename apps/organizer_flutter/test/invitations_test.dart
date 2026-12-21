@@ -67,11 +67,8 @@ void main() {
           'invitation_state': 'PENDING',
           'expected_amount': 5000
         })));
-    await tester.scrollUntilVisible(
-        find.textContaining('does not make a payment'), 150);
-    expect(find.textContaining('does not make a payment'), findsOneWidget);
+    expect(find.textContaining('doesn’t make a payment'), findsOneWidget);
     final button = find.widgetWithText(FilledButton, 'Accept invitation');
-    await tester.scrollUntilVisible(button, 150);
     await tester.tap(button);
     await tester.pump();
     final updating = find.widgetWithText(FilledButton, 'Updating…');
@@ -94,11 +91,8 @@ void main() {
           'invitation_state': 'ACCEPTED',
           'expected_amount': null
         })));
-    expect(find.text('Joined'), findsOneWidget);
     expect(find.text('Accept invitation'), findsNothing);
     expect(find.text('Payment successful'), findsNothing);
-    await tester.scrollUntilVisible(
-        find.textContaining('Follow the group’s progress'), 150);
-    expect(find.textContaining('Follow the group’s progress'), findsOneWidget);
+    expect(find.text('My receipts'), findsOneWidget);
   });
 }

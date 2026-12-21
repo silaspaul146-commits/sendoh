@@ -55,6 +55,19 @@ def configuration(settings):
                          hashlib.sha256(creds.application_key.encode()).hexdigest())
 
 
+def check_share(db, c, member, amount):
+    """A set share is paid once. In a collection where each person owes a set amount,
+    nobody can pay again after their share is covered, or pay more than what's left."""
+    if c.mode != 'EXPECTED_TOTAL' or member is None or not member.expected_amount:
+        return
+    from app.collections.contribution_state import member_position
+    left = member_position(db, member, 'ACCEPTED')['remaining_amount']
+    if left == 0:
+        raise HTTPException(409, 'You’ve already paid your share. There’s nothing more to pay.')
+    if amount > left:
+        raise HTTPException(422, f'You have {left:,} FCFA left to pay.')
+
+
 class Intent(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     collection_id: str | None = Field(default=None, min_length=36, max_length=36)
@@ -372,6 +385,7 @@ def router(database, actor, sessions, config):
                                                      Participant.user_id == user.id))
         if c.organizer_id != user.id and (member is None or member.invitation_state != 'ACCEPTED'):
             raise HTTPException(403, 'Join this collection first, then you can pay.')
+        check_share(db, c, member, data.amount)
         organizer = db.get(User, c.organizer_id).display_name
         base = dict(credited_to=dict(name=user.display_name, collection=c.name, organizer=organizer),
                     method=data.method, payer_masked=masked_phone(data.payer_phone),
@@ -421,6 +435,7 @@ def router(database, actor, sessions, config):
             Payment.collection_id == c.id, Payment.status == 'PENDING'))
         if pending:
             raise HTTPException(409, 'An earlier payment is unresolved. Check its status before starting another.')
+        check_share(db, c, member, data.amount)
         if c.mode == 'MINIMUM_TOTAL' and sandbox_total(db, c.id, member.id) + data.amount < (member.expected_amount or c.expected_amount or 0):
             raise HTTPException(422, 'This is below the minimum for this collection.')
         now = int(time.time())

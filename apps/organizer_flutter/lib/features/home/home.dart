@@ -395,12 +395,7 @@ class MonthSummaryCard extends StatelessWidget {
                 ? t('Collected this month, loading')
                 : t('Collected this month, {amount}',
                     {'amount': coordinationMoney(amount)}),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: SendohColors.teal,
-                borderRadius: BorderRadius.circular(20),
-              ),
+            child: DeepTealCard(
               child: Row(
                 children: [
                   Expanded(

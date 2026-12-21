@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.models import User, MoneyRequest, PersonQuote, PersonOrder, ReceivingDestination, PersonExecution
 from app.payments.receiving import Preflight, identity_phone, current_destination, destination_current
 from app.identity.people import state, person
-from app.payments.fee_quotes import configured_policy, calculate
+from app.payments.fee_quotes import configured_policy, calculate, payout_fee_budgeted
 from app.payments.person_execution_state import request_execution, enabled
 
 
@@ -34,6 +34,16 @@ class AcceptQuote(BaseModel):
 def quote_view(db, q, config=None):
     d = db.get(ReceivingDestination, q.destination_id)
     request = db.get(MoneyRequest, q.request_id) if q.request_id else None
+    live = q.expires_at > int(time.time())
+    # Why a payment can't start, in one word the app can explain; None when it can.
+    if not enabled(config) or not payout_fee_budgeted(q):
+        unavailable = 'PAUSED'
+    elif q.payer_phone not in config.test_phones:
+        unavailable = 'PAYER_NOT_TEST_NUMBER'
+    elif d.phone not in config.test_phones:
+        unavailable = 'RECIPIENT_NOT_TEST_NUMBER'
+    else:
+        unavailable = None
     return dict(id=q.id, purpose='REQUEST_PAYMENT' if q.request_id else 'PERSON_PAYMENT',
         request_id=q.request_id, recipient=person(db.get(User, q.beneficiary_id)),
         reason=request.reason if request else None,
@@ -43,9 +53,8 @@ def quote_view(db, q, config=None):
         payer_masked=q.payer_phone[0] + '•••••' + q.payer_phone[-3:],
         amounts=q.amounts, fee_policy_version=q.policy['version'],
         created_at=q.created_at, expires_at=q.expires_at,
-        expired=q.expires_at <= int(time.time()), mode='SANDBOX', execution_available=bool(enabled(config) and q.expires_at > int(time.time())
-            and q.amounts['delivery_fee'] == 0 and q.payer_phone in config.test_phones
-            and d.phone in config.test_phones))
+        expired=not live, mode='SANDBOX', execution_available=bool(live and unavailable is None),
+        unavailable_reason=unavailable)
 
 
 def order_view(db, o, config=None):

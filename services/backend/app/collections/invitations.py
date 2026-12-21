@@ -321,7 +321,9 @@ def router(database, actor, web_url):
 
     @routes.get('/me/invitations/{invitation_id}')
     def detail(invitation_id: str, version: int | None = None, user=Depends(actor), db=Depends(database)):
-        p = db.scalar(select(Participant).where(Participant.id == invitation_id, recipient_filter(db, user)))
+        # Members who joined by link have no invitation addressed to them; they are the member.
+        p = db.scalar(select(Participant).where(Participant.id == invitation_id,
+            or_(Participant.user_id == user.id, recipient_filter(db, user))))
         if not p or (version is not None and p.invitation_version != version):
             raise HTTPException(404, 'This invitation is no longer available.')
         return invitation_view(db, p, db.get(Collection, p.collection_id), web_url)
