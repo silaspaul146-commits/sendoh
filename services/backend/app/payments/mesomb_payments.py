@@ -65,7 +65,7 @@ def check_share(db, c, member, amount):
     if left == 0:
         raise HTTPException(409, 'You’ve already paid your share. There’s nothing more to pay.')
     if amount > left:
-        raise HTTPException(422, f'You have {left:,} FCFA left to pay.')
+        raise HTTPException(422, 'That’s more than what’s left of your share.')
 
 
 class Intent(BaseModel):
