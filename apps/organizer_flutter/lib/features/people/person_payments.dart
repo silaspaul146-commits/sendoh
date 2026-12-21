@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sendoh_organizer/core/api.dart';
 import 'package:sendoh_organizer/design/design.dart';
+import 'package:sendoh_organizer/core/config.dart';
 
 String paymentStatus(dynamic value) =>
     {
@@ -154,7 +155,9 @@ Widget paymentRow(String label, String value) => Padding(
     }));
 
 Widget paymentPage(String title, List<Widget> children) => Scaffold(
-    appBar: AppBar(title: Text(t('Sendoh'))),
+    appBar: AppBar(
+        title: Text(title),
+        actions: [if (!SendohConfig.paymentsLive) const TestPill()]),
     body: SafeArea(
         child: Align(
             alignment: Alignment.topCenter,
@@ -162,18 +165,8 @@ Widget paymentPage(String title, List<Widget> children) => Scaffold(
                 constraints: const BoxConstraints(maxWidth: 560),
                 child: ListView(
                     key: ValueKey(title),
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      Text(title, style: SendohTextStyles.headingMedium),
-                      const SizedBox(height: 10),
-                      Align(
-                          alignment: Alignment.centerLeft,
-                          // Teal for people payments; orange is collection progress.
-                          child: Container(
-                              width: 36, height: 3, color: SendohColors.teal)),
-                      const SizedBox(height: 28),
-                      ...children
-                    ])))));
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    children: children)))));
 
 /// A consistent surface shared by review, status and receipt details.
 Widget paymentSurface(List<Widget> children) => Container(
@@ -579,9 +572,9 @@ class _PersonCheckoutState extends State<PersonCheckout>
             const Divider(height: 16),
             paymentRow(t('Total to approve'), personMoney(a['total_debit'])),
           ]),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           Text(t('Pay with'), style: SendohTextStyles.titleSmall),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           if (order == null && pending == null)
             PayWithPicker(
                 api: widget.api,
@@ -701,8 +694,11 @@ class _PersonCheckoutState extends State<PersonCheckout>
             child: Text(
                 t('Pay {amount}', {'amount': personMoney(a['total_debit'])}))),
         if (q['execution_available'] != true)
-          Text(t(
-              'Payment is currently unavailable. No payment has been started.')),
+          Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(unavailableReason(q['unavailable_reason']),
+                  textAlign: TextAlign.center,
+                  style: SendohTextStyles.caption)),
         if (expired)
           TextButton(
               onPressed: busy ? null : newQuote,
@@ -808,3 +804,12 @@ class _PersonPaymentHistoryState extends State<PersonPaymentHistory> {
         TextButton(onPressed: busy ? null : load, child: Text(t('Refresh'))),
       ]);
 }
+
+/// Why a test payment can't start, in one plain line. Nothing was charged.
+String unavailableReason(Object? code) => switch (code) {
+      'PAYER_NOT_TEST_NUMBER' =>
+        t('Test payments need a test Mobile Money number. Pick one above.'),
+      'RECIPIENT_NOT_TEST_NUMBER' =>
+        t('They need to receive on a test Mobile Money number first.'),
+      _ => t('Payments are paused right now. Nothing was charged.'),
+    };

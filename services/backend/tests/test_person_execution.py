@@ -294,3 +294,32 @@ def test_payment_push_contains_specific_delivery_message(flow):
     sender=Sender()
     for _ in range(3): dispatch(c,sender)
     assert sender.bodies == ['3000 FCFA delivered to alice']
+
+
+def test_priced_payment_with_payout_fee_is_delivered_in_full(prepared, monkeypatch):
+    """The pricing table budgets the 1% payout fee in the payer's debit, as for
+    settlements, so sending is no longer paused for it; the recipient gets every franc."""
+    c,r = prepared
+    monkeypatch.setenv('SENDOH_SANDBOX_PERSON_PAYMENTS','1')
+    monkeypatch.delenv('SENDOH_SANDBOX_PERSON_FEE_POLICY', raising=False)
+    config=c.app.state.mesomb_config
+    object.__setattr__(config,'test_phones',frozenset(('682248238','690000001')))
+    c.app.state.mesomb_client=Provider()
+    q=quote(c,r['id']).json()
+    assert q['amounts']['delivery_fee']>0
+    assert q['execution_available'] is True
+    o=accept(c,q).json()
+    assert start(c,o).status_code==200
+    sweep(c);sweep(c)
+    assert detail(c,o)['status']=='SUCCEEDED'
+    deposit=[d for kind,d in c.app.state.mesomb_client.calls if kind=='deposit']
+    assert [d['amount'] for d in deposit]==[3000]
+
+
+def test_custom_policy_with_payout_fee_still_pauses(prepared, monkeypatch):
+    c,r = prepared
+    monkeypatch.setenv('SENDOH_SANDBOX_PERSON_PAYMENTS','1')
+    monkeypatch.setenv('SENDOH_SANDBOX_PERSON_FEE_POLICY',json.dumps({**POLICY,'payout_bps':100}))
+    object.__setattr__(c.app.state.mesomb_config,'test_phones',frozenset(('682248238','690000001')))
+    q=quote(c,r['id']).json()
+    assert q['execution_available'] is False

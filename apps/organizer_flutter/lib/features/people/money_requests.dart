@@ -20,7 +20,7 @@ String requestHeadline(Map<String, dynamic> r) {
           ? t('Paid · delivered to {requester}', {'requester': requester})
           : t('Paid · you received {amount}', {'amount': amount});
     case 'PAYMENT_REVIEW':
-      return t('Payment needs attention · nobody pays again');
+      return t('Payment under review. Nobody needs to pay again.');
     case 'DECLINED':
       return mine
           ? t('You declined this request')
@@ -369,63 +369,152 @@ class _MoneyRequestInboxState extends State<MoneyRequestInbox> {
     data = widget.api.request('/money-requests');
   }
 
+  Future<void> open(Widget screen) async {
+    await Navigator.push(
+        context, MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) {
+      setState(load);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: Text(t('Money requests')), actions: [
         IconButton(
-            tooltip: t('Refresh'),
-            onPressed: () => setState(load),
-            icon: const Icon(Icons.refresh))
+            tooltip: t('New request'),
+            onPressed: () =>
+                open(RequestSend(api: widget.api, userId: widget.userId)),
+            icon: const Icon(Icons.add)),
       ]),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextButton(
-            onPressed: () async {
-              await Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                      builder: (_) =>
-                          RequestSend(api: widget.api, userId: widget.userId)));
-              if (mounted) {
-                setState(load);
-              }
-            },
-            child: Text(t('Resume an interrupted request'))),
-        FutureBuilder<dynamic>(
-            future: data,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text(
-                    t('Requests could not load. Use Refresh to try again.'));
-              }
-              if (!snapshot.hasData) {
-                return const LinearProgressIndicator();
-              }
-              final rows = snapshot.data['items'] as List;
-              if (rows.isEmpty) {
-                return Text(t('No money requests yet.'));
-              }
-              return Column(children: [
-                Text(t('Latest 100 requests · sent and received')),
-                ...rows.map((r) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                        '${r['amount']} FCFA · ${r['direction'] == 'SENT' ? r['recipient']['name'] : r['requester']['name']}'),
-                    subtitle: Text(
-                        '${r['reason']} · ${requestHeadline(Map<String, dynamic>.from(r))}'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                              builder: (_) => MoneyRequestDetail(
-                                  api: widget.api, id: r['id'])));
-                      if (mounted) {
-                        setState(load);
-                      }
-                    })),
-              ]);
-            }),
-      ]));
+      body: RefreshIndicator(
+          onRefresh: () async {
+            setState(load);
+            await data.catchError((_) => null);
+          },
+          child: FutureBuilder<dynamic>(
+              future: data,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return ListView(children: [
+                    EmptyState(
+                        icon: Icons.cloud_off_outlined,
+                        title: t('Couldn’t load your requests'),
+                        message: t('Pull down to try again.')),
+                  ]);
+                }
+                if (!snapshot.hasData) {
+                  return const SkeletonRows();
+                }
+                final rows = [
+                  for (final r in snapshot.data['items'] as List)
+                    Map<String, dynamic>.from(r)
+                ];
+                if (rows.isEmpty) {
+                  return ListView(children: [
+                    EmptyState(
+                        icon: Icons.request_page_outlined,
+                        title: t('No requests yet'),
+                        message: t('Ask someone for money and it shows here.')),
+                  ]);
+                }
+                bool needsYou(Map r) =>
+                    r['direction'] == 'RECEIVED' && r['status'] == 'PENDING';
+                final mine = rows.where(needsYou).toList();
+                final rest = rows.where((r) => !needsYou(r)).toList();
+                Widget section(
+                        String title, List<Map<String, dynamic>> items) =>
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                  padding:
+                                      const EdgeInsets.only(left: 4, bottom: 8),
+                                  child: Text(title,
+                                      style: SendohTextStyles.titleSmall)),
+                              SurfaceCard(
+                                  padding: EdgeInsets.zero,
+                                  child: Column(children: [
+                                    for (var i = 0; i < items.length; i++) ...[
+                                      if (i > 0)
+                                        const Divider(height: 1, indent: 68),
+                                      _RequestRow(
+                                          r: items[i],
+                                          onTap: () => open(MoneyRequestDetail(
+                                              api: widget.api,
+                                              id: items[i]['id']))),
+                                    ]
+                                  ])),
+                            ]));
+                return ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    children: [
+                      if (mine.isNotEmpty) section(t('Waiting for you'), mine),
+                      if (rest.isNotEmpty) section(t('Recent'), rest),
+                    ]);
+              })));
+}
+
+/// One request: who, what for, how much, where it stands.
+class _RequestRow extends StatelessWidget {
+  const _RequestRow({required this.r, required this.onTap});
+  final Map<String, dynamic> r;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final sent = r['direction'] == 'SENT';
+    final who = Map<String, dynamic>.from(
+        (sent ? r['recipient'] : r['requester']) as Map);
+    final (label, color) = switch (r['status']) {
+      'PENDING' => sent
+          ? (t('Waiting'), SendohColors.secondary)
+          : (t('To pay'), SendohColors.orange),
+      'PROCESSING' => (t('In progress'), SendohColors.teal),
+      'PAYMENT_REVIEW' => (t('Under review'), SendohColors.amber),
+      'PAID' => (t('Paid'), SendohColors.green),
+      'DECLINED' => (t('Declined'), SendohColors.secondary),
+      'CANCELLED' => (t('Cancelled'), SendohColors.secondary),
+      'EXPIRED' => (t('Expired'), SendohColors.secondary),
+      _ => (t('Checking'), SendohColors.secondary),
+    };
+    final reason = '${r['reason'] ?? ''}'.trim();
+    return InkWell(
+        onTap: onTap,
+        child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              MemberAvatar(who, radius: 20),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text('${who['name']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SendohTextStyles.titleSmall),
+                    Text(
+                        [
+                          sent ? t('You asked') : t('Asked you'),
+                          if (reason.isNotEmpty) reason
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SendohTextStyles.caption),
+                  ])),
+              const SizedBox(width: 10),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(personMoney(r['amount']),
+                    style: SendohTextStyles.titleSmall.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()])),
+                Text(label,
+                    style: SendohTextStyles.caption
+                        .copyWith(color: color, fontWeight: FontWeight.w700)),
+              ]),
+            ])));
+  }
 }
 
 class MoneyRequestDetail extends StatefulWidget {

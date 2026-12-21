@@ -294,3 +294,19 @@ def test_joined_and_organizer_read_same_provider_contribution(client):
 def _pre_pricing_collections(monkeypatch):
     """These tests cover collections created before pricing (payer pays exactly the share)."""
     monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")
+
+
+def test_a_set_share_cannot_be_paid_twice(client):
+    bind_phone(client)
+    c=collection(client,mode='EXPECTED_TOTAL',target_amount=3000,expected_amount=1000)
+    token=c['share_url'].split('/')[-1]
+    assert client.post('/api/v1/me/guest-collections/'+token+'/join',headers=headers('bob'),json={}).status_code==200
+    quote=lambda amount: client.post('/api/v1/provider-payments/quote',headers=headers('bob'),
+        json=dict(collection_id=c['id'],amount=amount,method='MTN',payer_phone='670000000'))
+    assert quote(1500).status_code==422
+    assert create(client,c,amount=1500).status_code==422
+    pid=create(client,c).json()['id'];due(client,pid)
+    assert result(client,pid)['status']=='SUCCEEDED'
+    again=create(client,c,key='second-payment-key')
+    assert again.status_code==409 and 'already paid your share' in again.json()['error']['message']
+    assert quote(1000).status_code==409

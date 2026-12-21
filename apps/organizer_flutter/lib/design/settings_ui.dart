@@ -25,72 +25,46 @@ class ProfileHeaderCard extends StatelessWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-          decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF0B5E57), Color(0xFF0A4F4A)])),
-          child: Stack(children: [
-            // Quiet rings, as on the approved card.
-            for (final r in const [150.0, 110.0, 70.0])
-              Positioned(
-                  right: -r / 2 + 10,
-                  bottom: -r / 2 + 10,
-                  child: Container(
-                      width: r,
-                      height: r,
-                      decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: .06),
-                              width: 14)))),
-            Padding(
-                padding: const EdgeInsets.fromLTRB(18, 20, 8, 20),
-                child: Row(children: [
-                  Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                          color: Colors.white, shape: BoxShape.circle),
-                      child: avatar),
-                  const SizedBox(width: 16),
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 21,
-                                height: 1.2,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white)),
-                        if (username != null) ...[
-                          const SizedBox(height: 2),
-                          Text('@$username',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 15,
-                                  color: Colors.white.withValues(alpha: .8))),
-                        ],
-                      ])),
-                  const SizedBox(width: 8),
-                  Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: IconButton(
-                          tooltip: t('Edit'),
-                          onPressed: onEdit,
-                          style: IconButton.styleFrom(
-                              backgroundColor:
-                                  Colors.white.withValues(alpha: .14),
-                              foregroundColor: Colors.white),
-                          icon: const Icon(Icons.edit_outlined, size: 20))),
-                ])),
-          ])));
+  Widget build(BuildContext context) => DeepTealCard(
+      padding: const EdgeInsets.fromLTRB(18, 20, 8, 20),
+      child: Row(children: [
+        Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(
+                color: Colors.white, shape: BoxShape.circle),
+            child: avatar),
+        const SizedBox(width: 16),
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 21,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white)),
+          if (username != null) ...[
+            const SizedBox(height: 2),
+            Text('@$username',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 15, color: Colors.white.withValues(alpha: .8))),
+          ],
+        ])),
+        const SizedBox(width: 8),
+        Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+                tooltip: t('Edit'),
+                onPressed: onEdit,
+                style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: .14),
+                    foregroundColor: Colors.white),
+                icon: const Icon(Icons.edit_outlined, size: 20))),
+      ]));
 }
 
 /// A section title and its white card of rows.

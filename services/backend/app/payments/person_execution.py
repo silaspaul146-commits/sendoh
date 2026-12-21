@@ -19,7 +19,7 @@ from app.payments.providers.mesomb import validate_transaction, collection_amoun
 from app.payments.provider_claims import claim
 from app.payments.person_execution_state import enabled, request_execution
 from app.payments.receiving import current_destination, destination_current, identity_phone
-from app.payments.fee_quotes import configured_policy
+from app.payments.fee_quotes import configured_policy, payout_fee_budgeted
 
 logger = logging.getLogger('sendoh.payouts')
 
@@ -255,7 +255,7 @@ def dispatch_delivery(sessions, config, api, order_id):
             reason = 'RECEIVING_DETAILS_CHANGED_AFTER_FUNDING'
         elif d.phone not in config.test_phones:
             reason = 'SANDBOX_RECEIVER_NOT_ALLOWED'
-        elif q.amounts['delivery_fee'] != 0:
+        elif not payout_fee_budgeted(q):
             reason = 'PAYOUT_FEE_CONTRACT_NOT_VERIFIED'
         if reason:
             e.state, e.reason = 'REVIEW', reason
@@ -333,7 +333,7 @@ def router(database, actor, sessions, config):
             raise HTTPException(409, 'Something changed. Check the new total before paying.')
         if q.payer_phone not in config.test_phones or d.phone not in config.test_phones:
             raise HTTPException(409, 'In the sandbox, both people must use 600000001 (MTN MoMo) as their Mobile Money number.')
-        if q.amounts['delivery_fee'] != 0:
+        if not payout_fee_budgeted(q):
             raise HTTPException(409, 'Sending is paused while we check payout fees. No money has moved.')
         # Lock request and order with conditional writes before durable dispatch.
         if r:

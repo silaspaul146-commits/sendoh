@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 
 import 'package:sendoh_organizer/core/api.dart';
 import 'package:sendoh_organizer/design/design.dart';
-import 'package:sendoh_organizer/features/onboarding/getting_in.dart' show FieldLabel, PhoneField;
+import 'package:sendoh_organizer/features/onboarding/getting_in.dart'
+    show FieldLabel, PhoneField;
 import 'package:sendoh_organizer/core/i18n.dart';
-import 'package:sendoh_organizer/features/onboarding/onboarding.dart' show OtpBoxes;
+import 'package:sendoh_organizer/features/onboarding/onboarding.dart'
+    show OtpBoxes;
 
 /// MTN or Orange from a Cameroon mobile prefix; null when unknown.
 String? networkOf(String digits) {
@@ -47,7 +49,8 @@ class NetworkBadge extends StatelessWidget {
         alignment: large ? Alignment.center : null,
         padding: large
             ? null
-            : EdgeInsets.symmetric(horizontal: orange ? 5 : 6, vertical: orange ? 7 : 6),
+            : EdgeInsets.symmetric(
+                horizontal: orange ? 5 : 6, vertical: orange ? 7 : 6),
         decoration: BoxDecoration(
             color: orange ? const Color(0xFF111111) : const Color(0xFFFFCC00),
             borderRadius: BorderRadius.circular(large ? 10 : 8)),
@@ -167,14 +170,14 @@ class _MoneyNumbersSectionState extends State<MoneyNumbersSection> {
     final full = numbers.length >= ((data?['limit'] as num?) ?? 3);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (widget.showTitle)
-      Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-          child: Text(t('MOBILE MONEY NUMBERS'),
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                  color: SendohColors.secondary))),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+            child: Text(t('MOBILE MONEY NUMBERS'),
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
+                    color: SendohColors.secondary))),
       SurfaceCard(
           padding: EdgeInsets.zero,
           child: Column(children: [
@@ -350,7 +353,8 @@ class _AddNumberScreenState extends State<AddNumberScreen> {
   Widget use(String label, bool value, ValueChanged<bool> changed) => InkWell(
       onTap: busy ? null : () => changed(!value),
       child: Row(children: [
-        Checkbox(value: value, onChanged: busy ? null : (v) => changed(v == true)),
+        Checkbox(
+            value: value, onChanged: busy ? null : (v) => changed(v == true)),
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(fontSize: 16)),
       ]));
@@ -368,73 +372,76 @@ class _AddNumberScreenState extends State<AddNumberScreen> {
     return Scaffold(
       appBar: AppBar(centerTitle: false, title: Text(t('Mobile money'))),
       body: SafeArea(
-          child: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-        if (!verifying) ...[
-          Text(t('Add a number'), style: _title),
-          const SizedBox(height: 28),
-          FieldLabel(t('Phone number')),
-          PhoneField(
-              controller: phone,
-              enabled: !busy,
-              autofocus: true,
-              onChanged: detect),
-          const SizedBox(height: 24),
-          FieldLabel(t('Network')),
-          SurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(children: [
-                networkRow('MTN'),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                networkRow('ORANGE'),
-              ])),
-          const SizedBox(height: 24),
-          FieldLabel(t('Use this number to')),
-          use(t('Pay'), pay, (v) => setState(() => pay = v)),
-          use(t('Receive money'), receive, (v) => setState(() => receive = v)),
-          const SizedBox(height: 20),
-          Text(t('We’ll text a code to this number.'),
-              style: const TextStyle(
-                  fontSize: 15, color: SendohColors.secondary)),
-          const SizedBox(height: 16),
-          FilledButton(
-              onPressed: busy || !ready ? null : add,
-              child: Text(busy ? t('Please wait…') : t('Send code'))),
-        ] else ...[
-          Text(t('Enter the code'), style: _title),
-          const SizedBox(height: 10),
-          Text(
-              t('Sent to {wallet} {number}',
-                  {'wallet': walletLabel(method), 'number': masked ?? ''}),
-              style: const TextStyle(
-                  fontSize: 15, color: SendohColors.secondary)),
-          const SizedBox(height: 28),
-          OtpBoxes(controller: code, enabled: !busy),
-          if (testCode != null)
-            TestCodeHint(
-                code: testCode!,
-                onUse: () => setState(() => code.text = testCode!)),
-          const SizedBox(height: 8),
-          Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                  onPressed: busy || seconds > 0 ? null : resend,
-                  child: Text(seconds > 0
-                      ? t('Resend in 0:{seconds}',
-                          {'seconds': seconds.toString().padLeft(2, '0')})
-                      : t('Resend code')))),
-          Text(t('A parent’s number? Ask them for the code.'),
-              style: SendohTextStyles.caption),
-          const SizedBox(height: 28),
-          FilledButton(
-              onPressed: busy ? null : verify,
-              child: Text(busy ? t('Please wait…') : t('Verify'))),
-        ],
-        if (error != null)
-          Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Text(error!,
-                  style: const TextStyle(color: SendohColors.red))),
-      ])),
+          child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              children: [
+            if (!verifying) ...[
+              Text(t('Add a number'), style: _title),
+              const SizedBox(height: 28),
+              FieldLabel(t('Phone number')),
+              PhoneField(
+                  controller: phone,
+                  enabled: !busy,
+                  autofocus: true,
+                  onChanged: detect),
+              const SizedBox(height: 24),
+              FieldLabel(t('Network')),
+              SurfaceCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(children: [
+                    networkRow('MTN'),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    networkRow('ORANGE'),
+                  ])),
+              const SizedBox(height: 24),
+              FieldLabel(t('Use this number to')),
+              use(t('Pay'), pay, (v) => setState(() => pay = v)),
+              use(t('Receive money'), receive,
+                  (v) => setState(() => receive = v)),
+              const SizedBox(height: 20),
+              Text(t('We’ll text a code to this number.'),
+                  style: const TextStyle(
+                      fontSize: 15, color: SendohColors.secondary)),
+              const SizedBox(height: 16),
+              FilledButton(
+                  onPressed: busy || !ready ? null : add,
+                  child: Text(busy ? t('Please wait…') : t('Send code'))),
+            ] else ...[
+              Text(t('Enter the code'), style: _title),
+              const SizedBox(height: 10),
+              Text(
+                  t('Sent to {wallet} {number}',
+                      {'wallet': walletLabel(method), 'number': masked ?? ''}),
+                  style: const TextStyle(
+                      fontSize: 15, color: SendohColors.secondary)),
+              const SizedBox(height: 28),
+              OtpBoxes(controller: code, enabled: !busy),
+              if (testCode != null)
+                TestCodeHint(
+                    code: testCode!,
+                    onUse: () => setState(() => code.text = testCode!)),
+              const SizedBox(height: 8),
+              Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                      onPressed: busy || seconds > 0 ? null : resend,
+                      child: Text(seconds > 0
+                          ? t('Resend in 0:{seconds}',
+                              {'seconds': seconds.toString().padLeft(2, '0')})
+                          : t('Resend code')))),
+              Text(t('A parent’s number? Ask them for the code.'),
+                  style: SendohTextStyles.caption),
+              const SizedBox(height: 28),
+              FilledButton(
+                  onPressed: busy ? null : verify,
+                  child: Text(busy ? t('Please wait…') : t('Verify'))),
+            ],
+            if (error != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(error!,
+                      style: const TextStyle(color: SendohColors.red))),
+          ])),
     );
   }
 }
@@ -639,13 +646,6 @@ class _PayWithPickerState extends State<PayWithPicker> {
     if (!loaded) return const LinearProgressIndicator();
     if (numbers.isEmpty && !widget.allowOther) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t('PAY WITH'),
-          style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-              color: SendohColors.secondary)),
-      const SizedBox(height: 8),
       for (final n in numbers)
         Padding(
             padding: const EdgeInsets.only(bottom: 8),

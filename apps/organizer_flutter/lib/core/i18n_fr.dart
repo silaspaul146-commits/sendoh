@@ -1497,4 +1497,74 @@ const Map<String, String> frenchStrings = {
   'You asked them for': 'Vous lui avez demandé',
   'Shown before you approve': 'Affichés avant d’approuver',
   'You’ll see the fees before you approve.': 'Vous verrez les frais avant d’approuver.',
+  'Test payments':
+      'Paiements test',
+  'This version uses test Mobile Money. No real money moves, and receipts are not proof of a real payment.':
+      'Cette version utilise du Mobile Money de test. Aucun argent réel ne circule, et les reçus ne prouvent pas un vrai paiement.',
+  'Test':
+      'Test',
+  'Got it':
+      'J\'ai compris',
+  'How much are you giving?':
+      'Combien donnez-vous ?',
+  'Your share is {amount}':
+      'Votre part est de {amount}',
+  'Check your phone for the Mobile Money prompt.':
+      'Regardez votre téléphone pour la demande Mobile Money.',
+  'Please don’t pay again. You can leave; it’ll be here.':
+      'Ne payez pas une deuxième fois. Vous pouvez partir, ce paiement restera ici.',
+  'Didn’t go through':
+      'N\'a pas abouti',
+  'Nothing was added to the collection. You can try again.':
+      'Rien n\'a été ajouté à la collecte. Vous pouvez réessayer.',
+  'Test payment · not proof of a real payment.':
+      'Paiement test · ne prouve pas un vrai paiement.',
+  'This collection was set up before fees were added on top. The Mobile Money fee comes out of the collection, so you pay only your share.':
+      'Cette collecte a été créée avant l\'ajout des frais. Les frais Mobile Money sont pris sur la collecte, vous payez donc seulement votre part.',
+  'From the collection':
+      'Pris sur la collecte',
+  'Invitation':
+      'Invitation',
+  'Invitation expires':
+      'L\'invitation expire',
+  'Deadline {date}':
+      'Date limite : {date}',
+  'My receipts':
+      'Mes reçus',
+  'Accepting doesn’t make a payment.':
+      'Accepter ne fait aucun paiement.',
+  'Payment under review. Nobody needs to pay again.':
+      'Paiement en vérification. Personne n\'a besoin de repayer.',
+  'New request':
+      'Nouvelle demande',
+  'Couldn’t load your requests':
+      'Impossible de charger vos demandes',
+  'Pull down to try again.':
+      'Tirez vers le bas pour réessayer.',
+  'No requests yet':
+      'Aucune demande pour le moment',
+  'Ask someone for money and it shows here.':
+      'Demandez de l\'argent à quelqu\'un et cela s\'affichera ici.',
+  'Waiting for you':
+      'En attente de vous',
+  'Recent':
+      'Récentes',
+  'Waiting':
+      'En attente',
+  'To pay':
+      'À payer',
+  'Checking':
+      'Vérification',
+  'You asked':
+      'Vous avez demandé',
+  'Asked you':
+      'Vous a demandé',
+  'Test payments need a test Mobile Money number. Pick one above.':
+      'Les paiements test demandent un numéro Mobile Money de test. Choisissez-en un ci-dessus.',
+  'They need to receive on a test Mobile Money number first.':
+      'Cette personne doit d\'abord recevoir sur un numéro Mobile Money de test.',
+  'Payments are paused right now. Nothing was charged.':
+      'Les paiements sont en pause pour le moment. Rien n\'a été débité.',
+  'You’ve given': 'Vous avez donné',
+  'Paid of your {amount} share': 'Payé sur votre part de {amount}',
 };

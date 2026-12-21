@@ -41,6 +41,13 @@ def trip(client, monkeypatch):
     for who in ('bob', 'eve'):
         assert client.post(f'/api/v1/me/guest-collections/{token}/join', headers=headers(who),
                            json={}).status_code == 200
+    # Eve carries most of the trip: her share is larger, so her payment is not an overpayment.
+    from app.core.models import Participant, User
+    with client.app.state.sessions() as db:
+        eve = db.scalar(select(User.id).where(User.username == 'eve'))
+        db.execute(Participant.__table__.update().where(Participant.user_id == eve,
+            Participant.collection_id == c['id']).values(expected_amount=49000))
+        db.commit()
     return client, c
 
 
@@ -116,9 +123,10 @@ def test_pending_contribution_is_named_and_holds_settlement(trip):
     client, c = trip
     ready_to_close(client, c)
     client.app.state.mesomb_client.empty = True
-    pay(client, c, 'bob', 500, settle=False)
+    # Bob's share is paid, so he can't pay again; Alain pays toward his own share.
+    pay(client, c, 'alice', 500, settle=False)
     o = overview(client, c)
-    assert o['raised']['pending'] == [{'name': 'bob', 'amount': 500}]
+    assert o['raised']['pending'] == [{'name': 'alice', 'amount': 500}]
     assert 'PAYMENTS_CONFIRMING' in [b['code'] for b in o['blockers']]
     assert close(client, c, 46560).status_code == 409
     assert deposits(client) == []

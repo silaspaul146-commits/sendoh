@@ -813,7 +813,11 @@ class _MemberShareCardState extends State<MemberShareCard> {
                       .copyWith(color: SendohColors.teal))),
         ])
       else
-        Text(p.expected == null ? t('Your contribution') : t('Your share'),
+        Text(
+            p.expected == null
+                ? t('You’ve given')
+                : t('Paid of your {amount} share',
+                    {'amount': coordinationMoney(p.expected)}),
             style: SendohTextStyles.caption),
       const SizedBox(height: 6),
       Text(coordinationMoney(p.paid),
@@ -825,7 +829,9 @@ class _MemberShareCardState extends State<MemberShareCard> {
         Text(t('{amount} left', {'amount': coordinationMoney(p.remaining)}),
             style: SendohTextStyles.bodyMedium),
       const SizedBox(height: 8),
-      SummaryRow(t('Mobile Money'), coordinationMoney(p.confirmed)),
+      // The split only matters when there's more than one kind of money.
+      if (p.cash > 0 || p.pending > 0)
+        SummaryRow(t('Mobile Money'), coordinationMoney(p.confirmed)),
       if (p.pending > 0)
         SummaryRow(t('Awaiting confirmation'), coordinationMoney(p.pending)),
       if (p.cash > 0) ...[

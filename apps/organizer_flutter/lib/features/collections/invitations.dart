@@ -397,10 +397,8 @@ class _InvitationDetailState extends State<InvitationDetail> {
           error = null;
         });
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() => error = '$e');
-      }
+    } catch (_) {
+      // Keep showing what we have; a failed refresh isn't the member's problem.
     }
   }
 
@@ -470,89 +468,110 @@ class _InvitationDetailState extends State<InvitationDetail> {
     final item = current;
     final c = Map<String, dynamic>.from(item['collection']);
     final pending = item['invitation_state'] == 'PENDING';
+    final joined = item['invitation_state'] == 'ACCEPTED';
+    final description = (c['description'] as String? ?? '').trim();
     return Scaffold(
-      appBar: AppBar(
-          title: Text(
-              pending ? t('Collection invitation') : t('Joined collection'))),
-      body: ListView(padding: const EdgeInsets.all(22), children: [
-        const Center(child: CollectionSymbol()),
-        const SizedBox(height: 20),
-        Text(c['name'] as String,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 10),
-        Text(
-            t('Organized by {organizer_name}',
-                {'organizer_name': c['organizer_name']}),
-            textAlign: TextAlign.center),
-        const SizedBox(height: 20),
-        Center(
-            child: StatusBadge(invitationLabel(item['invitation_state']),
-                pending: pending)),
-        const SizedBox(height: 20),
-        if ((c['description'] as String? ?? '').isNotEmpty)
-          Text(c['description'] as String, style: const TextStyle(height: 1.6)),
-        const SizedBox(height: 16),
-        SurfaceCard(
-            color: SendohColors.teal,
-            child: CollectionProgress(data: c, dark: true)),
-        const SizedBox(height: 16),
-        if (item['invitation_state'] == 'ACCEPTED') ...[
-          MemberShareCard(api: widget.api, item: item),
-          const SizedBox(height: 16),
-          if (c['members_see_status'] == true) ...[
-            WhoHasPaid(api: widget.api, collectionId: item['collection_id']),
+      appBar: AppBar(title: Text(pending ? t('Invitation') : t('Collection'))),
+      body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            // Who, what, how far: one card.
+            DeepTealCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(c['name'] as String,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white)),
+                  const SizedBox(height: 4),
+                  Text(
+                      t('Organized by {organizer_name}',
+                          {'organizer_name': c['organizer_name']}),
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white.withValues(alpha: .8))),
+                  const SizedBox(height: 18),
+                  CollectionProgress(data: c, dark: true),
+                ])),
+            if (description.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(description, style: SendohTextStyles.bodyMedium),
+            ],
             const SizedBox(height: 16),
-          ],
-        ],
-        SurfaceCard(
-            child: Column(children: [
-          SummaryRow(t('Your expected contribution'),
-              _amount(item['expected_amount'])),
-          SummaryRow(t('Deadline'), displayDate(c['deadline_at'])),
-        ])),
-        const SizedBox(height: 20),
-        Text(
-            pending
-                ? t('Accepting adds your verified Sendoh profile to this collection. It does not make a payment.')
-                : t('You’re part of this collection. Follow the group’s progress and keep your contribution receipts here.'),
-            style: const TextStyle(height: 1.6, color: SendohColors.secondary)),
-        if (pending && item['expires_at'] != null) ...[
-          const SizedBox(height: 10),
-          Text(
-              t('Invitation expires {expires_at}', {
-                'expires_at': displayDate(DateTime.fromMillisecondsSinceEpoch(
-                        (item['expires_at'] as int) * 1000,
-                        isUtc: true)
-                    .toIso8601String())
-              }),
-              style: const TextStyle(fontSize: 12, color: SendohColors.muted)),
-        ],
-        if (error != null)
-          Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Text(error!,
-                  style: const TextStyle(color: SendohColors.red))),
-        const SizedBox(height: 24),
-        if (item['invitation_state'] == 'ACCEPTED') ...[
-          if (c['status'] == 'ACTIVE')
-            FilledButton(
-                onPressed: () => payments(), child: Text(t('Contribute'))),
-          const SizedBox(height: 12),
-          OutlinedButton(
-              onPressed: () => payments(history: true),
-              child: Text(t('My contributions and receipts'))),
-        ],
-        if (pending) ...[
-          FilledButton(
-              onPressed: busy ? null : () => respond('accept'),
-              child: Text(busy ? t('Updating…') : t('Accept invitation'))),
-          const SizedBox(height: 12),
-          OutlinedButton(
-              onPressed: busy ? null : () => respond('decline'),
-              child: Text(t('Decline'))),
-        ],
-      ]),
+            if (joined) MemberShareCard(api: widget.api, item: item),
+            if (pending)
+              SurfaceCard(
+                  child: Column(children: [
+                SummaryRow(
+                    t('Your share'),
+                    item['expected_amount'] == null
+                        ? t('Any amount')
+                        : _amount(item['expected_amount']),
+                    bold: true),
+                if (item['expires_at'] != null)
+                  SummaryRow(
+                      t('Invitation expires'),
+                      displayDate(DateTime.fromMillisecondsSinceEpoch(
+                              (item['expires_at'] as int) * 1000,
+                              isUtc: true)
+                          .toIso8601String())),
+              ])),
+            if (c['deadline_at'] != null) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                const Icon(Icons.event_outlined,
+                    size: 18, color: SendohColors.secondary),
+                const SizedBox(width: 8),
+                Text(
+                    t('Deadline {date}',
+                        {'date': displayDate(c['deadline_at'])}),
+                    style: SendohTextStyles.bodyMedium
+                        .copyWith(color: SendohColors.secondary)),
+              ]),
+            ],
+            if (joined && c['members_see_status'] == true) ...[
+              const SizedBox(height: 16),
+              WhoHasPaid(api: widget.api, collectionId: item['collection_id']),
+            ],
+            if (error != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(error!,
+                      style: const TextStyle(color: SendohColors.red))),
+          ]),
+      bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (joined) ...[
+                  if (c['status'] == 'ACTIVE')
+                    FilledButton(
+                        onPressed: () => payments(),
+                        child: Text(t('Contribute'))),
+                  TextButton(
+                      onPressed: () => payments(history: true),
+                      child: Text(t('My receipts'))),
+                ],
+                if (pending) ...[
+                  FilledButton(
+                      onPressed: busy ? null : () => respond('accept'),
+                      child:
+                          Text(busy ? t('Updating…') : t('Accept invitation'))),
+                  TextButton(
+                      onPressed: busy ? null : () => respond('decline'),
+                      child: Text(t('Decline'))),
+                  Text(t('Accepting doesn’t make a payment.'),
+                      textAlign: TextAlign.center,
+                      style: SendohTextStyles.caption),
+                ],
+              ])),
     );
   }
 }
