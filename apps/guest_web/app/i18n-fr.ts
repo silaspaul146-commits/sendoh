@@ -411,4 +411,7 @@ export const FR:Record<string,string>={
  'Your share':'Votre part',
  'Paid. Thank you!':'Payé. Merci !',
  'Collecting money for something? Start your own collection.':'Vous collectez de l’argent ? Lancez votre propre collecte.',
+ 'You’ve already paid your share. There’s nothing more to pay.':'Vous avez déjà payé votre part. Il n’y a plus rien à payer.',
+ 'Total':'Total',
+ 'That’s more than what’s left of your share.':'C’est plus que ce qui reste de votre part.',
 };

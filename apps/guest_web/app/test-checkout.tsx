@@ -6,7 +6,7 @@ import {useT} from './lang';
 import {SANDBOX_PAYER,paymentsLive} from './sandbox';
 import {FIRST_POLL_DELAY,nextPollDelay,SLOW_CONFIRMATION_SECONDS,personalContribution,pendingCopy,byRound,type ContributionSummary,type Phase} from './c/[token]/contribution-state';
 
-type Payment={id:string;round?:number;reference:string;amount:number;method:'MTN'|'ORANGE';status:'PENDING'|'SUCCEEDED'|'FAILED'|'REFUNDED';phase?:Phase;payer_masked?:string|null;mode:string;created_at:number;updated_at:number};
+type Payment={id:string;round?:number;reference:string;amount:number;charged_amount?:number;fees?:{mobile_money:number;sendoh:number;total:number}|null;method:'MTN'|'ORANGE';status:'PENDING'|'SUCCEEDED'|'FAILED'|'REFUNDED';phase?:Phase;payer_masked?:string|null;mode:string;created_at:number;updated_at:number};
 /** The backend's review terms: nothing is created or charged by a quote. */
 type Quote={credited_to:{name:string;collection:string;organizer:string};method:'MTN'|'ORANGE';payer_masked:string;contribution:number;payer_fees:number;total:number;fees_from:string;fees?:{mobile_money:number;sendoh:number}};
 type Stage='amount'|'review'|'pay'|'result'|'receipt'|'history';
@@ -19,7 +19,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [payment,setPayment]=useState<Payment|null>(null),[rows,setRows]=useState<Payment[]>([]);
  const [cursor,setCursor]=useState<string|null>(null),[locked,setLocked]=useState(false);
- const [quote,setQuote]=useState<Quote|null>(null),[standing,setStanding]=useState<string|null>(null);
+ const [quote,setQuote]=useState<Quote|null>(null),[standing,setStanding]=useState<string|null>(null),[sharePaid,setSharePaid]=useState(false);
  const lock=useRef(false),draft=useRef<Draft|null>(null),storageKey=useRef<string|null>(null);
  const unresolvedId=useRef<string|null>(null);
  const alive=useRef(true),heading=useRef<HTMLHeadingElement>(null);
@@ -40,7 +40,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    const d=await guestRequest({action:'context',token});
    const part=d.participant;if(!part||!alive.current)return;
    const s=personalContribution((part.contribution_summary??null) as ContributionSummary|null,part.expected_amount??null);
-   setStanding(s.fulfilled?t('Your share is paid'):s.remaining!==null&&s.remaining>0?t('{amount} left',{amount:money(s.remaining)}):t('{amount} contributed',{amount:money(s.paid+s.cash)}));
+   setSharePaid(s.fulfilled);setStanding(s.fulfilled?t('Your share is paid'):s.remaining!==null&&s.remaining>0?t('{amount} left',{amount:money(s.remaining)}):t('{amount} contributed',{amount:money(s.paid+s.cash)}));
   }catch{/* The collection page shows it on return. */}
  }
  async function loadQuote(){
@@ -150,6 +150,14 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
   if(storageKey.current)sessionStorage.removeItem(storageKey.current);
   draft.current=null;setLocked(false);setPayment(null);setError('');setStage('amount');
  }
+ /** Your share, each fee, and the total you approved: the same on every screen after paying. */
+ const amounts=(p:Payment)=><div className="summary">
+  <Row label={t('Your share')}>{money(p.amount)}</Row>
+  {p.fees&&<><Row label={t('Mobile Money fee')}>{money(p.fees.mobile_money)}</Row><Row label={t('Sendoh fee')}>{money(p.fees.sendoh)}</Row></>}
+  <Row label={t('Total')}><strong>{money(p.charged_amount??p.amount)}</strong></Row>
+ </div>;
+ // A set share that's fully paid can't be paid again; only open amounts invite another.
+ const canGiveMore=!sharePaid&&start!=='history';
  return <>
   <header className="screen-header"><h1 ref={heading} tabIndex={-1}>{title}</h1><span className="badge">{t('Sandbox')}</span></header>
   <div className="screen-content">
@@ -159,7 +167,7 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    {!ready&&!busy&&<button className="button" onClick={()=>void restore()}>{t('Reconnect')}</button>}
    {stage==='amount'&&<>
     <h2>{t('Your contribution')}</h2>
-    {expected!==null&&<p>{t('Suggested contribution: {amount}',{amount:money(expected)})}</p>}
+    {expected!==null&&<p>{t('Your share: {amount}',{amount:money(expected)})}</p>}
     <label className="field">{t('Amount (FCFA)')}<input inputMode="numeric" value={amount} disabled={busy||!ready} onChange={e=>setAmount(e.target.value)} maxLength={10}/></label>
     <fieldset className="methods"><legend>{t('Pay with Mobile Money')}</legend>{(['MTN','ORANGE'] as const).map(m=><label className={`method ${method===m?'chosen':''}`} key={m}><input type="radio" name="method" checked={method===m} disabled={busy||!ready} onChange={()=>setMethod(m)}/><PaymentLogo method={m}/><strong>{methodName(m)}</strong></label>)}</fieldset>
     <label className="field">{t('Mobile Money number')}<input inputMode="tel" autoComplete="tel" value={phone} disabled={busy||!ready} onChange={e=>setPhone(e.target.value)} placeholder="+237" maxLength={13}/></label>
@@ -182,21 +190,24 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
    </>}
    {stage==='pay'&&payment&&<>
     {(()=>{const copy=pendingCopy(payment,methodName(payment.method));return <>
-     <div className="center" aria-live="polite"><Icon name="info" size={40}/><h2>{t(!paymentsLive&&payment.phase==='AWAITING_APPROVAL'?'Confirming your payment':copy.title)}</h2><p>{money(payment.amount)}{payment.payer_masked?` · ${methodName(payment.method)} ${payment.payer_masked}`:''}</p></div>
+     <div className="center" aria-live="polite"><Icon name="info" size={40}/><h2>{t(!paymentsLive&&payment.phase==='AWAITING_APPROVAL'?'Confirming your payment':copy.title)}</h2>{payment.payer_masked&&<p>{methodName(payment.method)} {payment.payer_masked}</p>}</div>
+     {amounts(payment)}
      <p role="status">{t(!paymentsLive&&payment.phase==='AWAITING_APPROVAL'?'In the sandbox there is no prompt to approve. MeSomb usually confirms within two minutes.':copy.body,{method:copy.method})}</p>
     </>;})()}
     <p className="helper">{t('You can return to this link to check your contribution.')}</p>
     <button className="button" disabled={busy} onClick={()=>void run(async()=>present(await guestRequest({action:'payment-refresh',id:payment.id})))}>{t('Check status')}</button>
    </>}
    {stage==='result'&&payment&&<>
-    <div className="center"><Icon name={payment.status==='SUCCEEDED'?'check':'info'} size={48}/><h2>{t(payment.status==='SUCCEEDED'?'Paid. Thank you!':payment.status==='REFUNDED'?'Contribution refunded':'Payment unsuccessful')}</h2><p>{money(payment.amount)}</p>{payment.status==='SUCCEEDED'&&standing&&<p><strong>{standing}</strong></p>}</div>
+    <div className="center"><Icon name={payment.status==='SUCCEEDED'?'check':'info'} size={48}/><h2>{t(payment.status==='SUCCEEDED'?'Paid. Thank you!':payment.status==='REFUNDED'?'Contribution refunded':'Payment unsuccessful')}</h2>{payment.status==='SUCCEEDED'&&standing&&<p><strong>{standing}</strong></p>}</div>
+    {amounts(payment)}
     <p>{t(payment.status==='SUCCEEDED'?'Your contribution is recorded in the collection.':payment.status==='REFUNDED'?'This contribution no longer counts toward the collection.':'This attempt has not increased the collection total.')}</p>
     {payment.status==='SUCCEEDED'?<button className="button" disabled={busy} onClick={()=>void detail(payment.id,true)}>{t('View receipt')}</button>:<button className="button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
-    {payment.status==='SUCCEEDED'&&<button className="text-button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
+    {payment.status==='SUCCEEDED'&&canGiveMore&&<button className="text-button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
     {payment.status==='SUCCEEDED'&&<div className="start-own"><Icon name="people"/><p>{t('Collecting money for something? Start your own collection.')}</p><a className="text-button" href="/#app">{t('Start')}</a></div>}
    </>}
    {stage==='receipt'&&payment&&<>
-    <h2>{money(payment.amount)}</h2>
+    <h2>{money(payment.charged_amount??payment.amount)}</h2>
+    {amounts(payment)}
     <div className="summary"><Row label={t('Contributor')}>{name}</Row><Row label={t('Collection')}>{collection}</Row><Row label={t('Status')}>{t('Confirmed')}</Row><Row label={t('Method')}>{methodName(payment.method)}{payment.payer_masked?` ${payment.payer_masked}`:''}</Row><Row label={t('Reference')}>{payment.reference}</Row><Row label={t('Last verified')}>{new Date(payment.updated_at*1000).toLocaleString(lang==='fr'?'fr-FR':'en-GB',{timeZone:'Africa/Douala'})}</Row></div>
     <p className="helper">{t('Sandbox receipt')}</p>
     <button className="button secondary" onClick={()=>window.print()}>{t('Print / save receipt')}</button>
@@ -209,8 +220,8 @@ export default function ProviderCheckout({token,name,collection,round,expected,s
     </div>)}
     {cursor&&<button className="text-button" disabled={busy} onClick={()=>void history(true)}>{t('Load older contributions')}</button>}
     {locked&&!payment&&<button className="button" disabled={busy} onClick={()=>setStage('review')}>{t('Recover saved contribution')}</button>}
-    {payment&&payment.status!=='PENDING'&&<button className="text-button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
-    {!payment&&!locked&&!rows.some(p=>p.status==='PENDING')&&<button className="text-button" disabled={busy||!ready} onClick={()=>setStage('amount')}>{t('Make another contribution')}</button>}
+    {payment&&payment.status!=='PENDING'&&canGiveMore&&<button className="text-button" disabled={busy} onClick={restart}>{t('Make another contribution')}</button>}
+    {!payment&&!locked&&canGiveMore&&!rows.some(p=>p.status==='PENDING')&&<button className="text-button" disabled={busy||!ready} onClick={()=>setStage('amount')}>{t('Make another contribution')}</button>}
    </>}
    <div className="screen-actions">
     {stage!=='history'&&<button className="text-button" disabled={busy||!ready} onClick={()=>void history()}>{t('Your contributions and receipts')}</button>}
