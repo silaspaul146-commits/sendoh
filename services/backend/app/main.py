@@ -24,6 +24,7 @@ from app.payments.near import router as near_router
 from app.collections.home import router as home_router
 from app.identity.account import router as account_router
 from app.identity.devices import router as devices_router
+from app.admin.dashboard import router as admin_router
 from app.identity.money_numbers import router as money_numbers_router
 from app.identity.sms import router as sms_router
 from app.notifications.push import configured_sender, lifespan_for
@@ -195,6 +196,7 @@ def create_app(database_url=None):
     app.include_router(home_router(database, actor))
     app.include_router(account_router(database, actor))
     app.include_router(devices_router(database, actor, bearer))
+    app.include_router(admin_router(database, actor))
     app.include_router(money_numbers_router(database, actor, settings))
     app.include_router(sms_router(database))
     app.include_router(payout_probe_router(sessions, mesomb_config, settings.environment))
