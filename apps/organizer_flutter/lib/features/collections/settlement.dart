@@ -546,12 +546,13 @@ class _SettlementScreenState extends State<SettlementScreen>
         ],
         SummaryRow(t('Confirmed Mobile Money'),
             coordinationMoney(quote['mobile_money'])),
-        if (quote.containsKey('payout_provider_fee'))
-          // Priced collections: contributors already paid their fees; sending
-          // costs only Mobile Money's payout fee, which the shares included.
-          SummaryRow(t('Mobile Money fee for sending'),
-              '− ${coordinationMoney(quote['fees_total'])}')
-        else ...[
+        if (quote.containsKey('payout_provider_fee')) ...[
+          // Priced collections: contributors already paid their fees. Sending
+          // is free now; older collections show the payout fee their shares held.
+          if (((quote['fees_total'] as num?) ?? 0) > 0)
+            SummaryRow(t('Mobile Money fee for sending'),
+                '− ${coordinationMoney(quote['fees_total'])}'),
+        ] else ...[
           SummaryRow(t('MeSomb fees, already deducted'),
               '− ${coordinationMoney(num.tryParse('${quote['provider_fees']}')?.round())}'),
           SummaryRow(t('Sendoh settlement fee'),
@@ -748,7 +749,9 @@ class _SettlementScreenState extends State<SettlementScreen>
               coordinationMoney(amounts['cash'])),
         SummaryRow(t('Confirmed Mobile Money'),
             coordinationMoney(amounts['mobile_money'])),
-        SummaryRow(t('Fees'), '− ${coordinationMoney(amounts['fees_total'])}'),
+        if (((amounts['fees_total'] as num?) ?? 0) > 0)
+          SummaryRow(
+              t('Fees'), '− ${coordinationMoney(amounts['fees_total'])}'),
         SummaryRow(t('Payout'), amount, bold: true),
       ],
       Text(

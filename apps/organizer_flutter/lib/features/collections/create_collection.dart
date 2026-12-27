@@ -426,7 +426,7 @@ class _CreateCollectionState extends ConsumerState<CreateCollection> {
               _AmountField(controller: amount, onChanged: refreshPreview),
               const SizedBox(height: 10),
               Text(
-                  t('People give what they choose. When the money is sent to you, Mobile Money keeps 1%.'),
+                  t('People give what they choose. Sending the money to you is free.'),
                   style: SendohTextStyles.caption),
             ],
           GivingKind.same => [
@@ -875,10 +875,6 @@ class _PricingSummaryState extends State<_PricingSummary> {
                                       'momo': coordinationMoney(c['collection_fee']),
                                       'sendoh': coordinationMoney(c['sendoh_fee']),
                                     }),
-                                style: SendohTextStyles.caption),
-                            const SizedBox(height: 6),
-                            Text(
-                                t('The share includes about 1% so that, after Mobile Money’s fee for sending it to you, you still get the full amount.'),
                                 style: SendohTextStyles.caption),
                           ]))
                   : const SizedBox(width: double.infinity),

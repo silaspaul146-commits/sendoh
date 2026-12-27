@@ -296,9 +296,9 @@ def test_payment_push_contains_specific_delivery_message(flow):
     assert sender.bodies == ['3000 FCFA delivered to alice']
 
 
-def test_priced_payment_with_payout_fee_is_delivered_in_full(prepared, monkeypatch):
-    """The pricing table budgets the 1% payout fee in the payer's debit, as for
-    settlements, so sending is no longer paused for it; the recipient gets every franc."""
+def test_priced_payment_is_delivered_in_full(prepared, monkeypatch):
+    """With the pricing table, delivery is free and there is no Sendoh fee: the
+    payer covers Mobile Money only, and the recipient gets every franc."""
     c,r = prepared
     monkeypatch.setenv('SENDOH_SANDBOX_PERSON_PAYMENTS','1')
     monkeypatch.delenv('SENDOH_SANDBOX_PERSON_FEE_POLICY', raising=False)
@@ -306,7 +306,7 @@ def test_priced_payment_with_payout_fee_is_delivered_in_full(prepared, monkeypat
     object.__setattr__(config,'test_phones',frozenset(('682248238','690000001')))
     c.app.state.mesomb_client=Provider()
     q=quote(c,r['id']).json()
-    assert q['amounts']['delivery_fee']>0
+    assert q['amounts']['delivery_fee']==0 and q['amounts']['sendoh_fee']==0
     assert q['execution_available'] is True
     o=accept(c,q).json()
     assert start(c,o).status_code==200

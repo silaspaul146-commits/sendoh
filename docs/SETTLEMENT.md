@@ -58,22 +58,29 @@ The MeSomb fees come from one sandbox payment: 20 FCFA on 1,000 FCFA. They are n
 
 The payout cost stays 0. A non-zero payout cost is refused until MeSomb's payout fee contract is verified. In sandbox, the organizer's receiving number must be one of `MESOMB_TEST_PHONES`.
 
-### Pricing from December 2026 (replaces the policies below)
+### Pricing from 27 December 2026 (version 2026-12-v2, replaces the policies below)
 
 Fees now come from the versioned table in `services/backend/app/payments/pricing.py`.
-New collections save the version they were created with.
+New collections save the version they were created with; running collections
+keep theirs.
 
-- **Collections.** The contributor pays share + Mobile Money 2% + Sendoh 0.8%
-  (minimum 25, maximum 10,000, a flat 20 under 1,000). At settlement only
-  Mobile Money's 1% payout fee leaves the pot. Shares are raised about 1% to
-  cover it, so the organizer receives at least what they set.
-  200,000 from 20 people: share 10,102, approve 10,386, organizer gets 200,019.
+MeSomb's FAQ (docs.mesomb.com/products/payments/faq): "The fees are 3% on
+incoming transactions and 0% on outgoing transactions." Sandbox collections
+showed 2%; the live rate is to confirm with MeSomb in writing before launch.
+
+- **Collections.** The contributor pays share + fees, once. Fees = Sendoh 0.7%
+  (minimum 25, maximum 10,000, a flat 20 under 1,000) + Mobile Money. MeSomb
+  keeps 3% of the whole debit, so the debit is worked backwards:
+  `total = ceil((share + Sendoh fee) / 0.97)`. The pot gets the whole share and
+  Sendoh its whole fee. Sending is free, so shares are not raised and the
+  organizer receives the whole pot.
+  10,000 → approve 10,382 (Mobile Money 312, Sendoh 70).
+  200,000 from 20 people: share 10,000, organizer gets 200,000.
 - **Person payments** (Near2Pay, direct, Request and Pay). The recipient gets
-  exactly the amount. The payer covers 2% + 1% + the Sendoh fee:
-  1,500 → approve 1,570.
-- MeSomb's 2% on the whole debit is confirmed from sandbox transactions.
-  Mobile Money keeps a few francs more than the 2% shown; that comes out of
-  Sendoh's fee. The 1% payout rate is still to confirm.
+  exactly the amount. The payer covers Mobile Money only, no Sendoh fee:
+  5,000 → approve 5,155.
+- **Version 2026-12-v1** (collections created before 27 Dec 2026): share +
+  2% + Sendoh 0.8%, shares raised about 1% for an assumed payout fee.
 
 On deploy, **remove `SENDOH_SANDBOX_PERSON_FEE_POLICY`** from the server, or it
 overrides the table. `SENDOH_SANDBOX_SETTLEMENT_FEE_POLICY` only applies to
