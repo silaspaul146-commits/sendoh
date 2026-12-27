@@ -83,6 +83,12 @@ def router(database, actor):
         # Exact public usernames only: never expose a phone-number directory.
         if data.from_qr:
             raise HTTPException(409, 'Scanning isn’t available yet. Search by username instead.')
+        # Lookups are limited so usernames can't be harvested by trying many.
+        from app.core.rate import consume
+        if not consume(db, f'resolve:{user.id}', 60, 3600):
+            db.commit()
+            raise HTTPException(429, 'You’ve looked up a lot of people. Wait a while, then try again.')
+        db.commit()
         name = data.identity.removeprefix('@').lower()
         target = db.scalar(select(User).where(User.username == name))
         if not target or not target.display_name:
@@ -129,11 +135,20 @@ def router(database, actor):
             MoneyRequest.requester_id == user.id, MoneyRequest.created_at > timestamp - 3600))
         if recent >= 20:
             raise HTTPException(429, 'You’ve tried a few times. Wait a few minutes, then try again.')
+        # Asking the same person again and again is pressure, not a reminder.
+        same_person = db.scalar(select(func.count()).select_from(MoneyRequest).where(
+            MoneyRequest.requester_id == user.id, MoneyRequest.recipient_id == recipient.id,
+            MoneyRequest.created_at > timestamp - 86400))
+        if same_person >= 3:
+            raise HTTPException(429, f'You’ve already asked {recipient.display_name} 3 times today. Try again tomorrow.')
         r = MoneyRequest(requester_id=user.id, recipient_id=recipient.id, amount=data.amount,
             reason=data.reason, expires_at=data.expires_at, status='PENDING',
             request_key=idempotency_key, fingerprint=digest, created_at=timestamp)
         try:
-            db.add(r); db.flush(); notify(db, r, recipient.id, 'REQUEST_RECEIVED'); db.commit()
+            db.add(r); db.flush(); notify(db, r, recipient.id, 'REQUEST_RECEIVED')
+            from app.core.audit import audit
+            audit(db, user.id, 'REQUEST_SENT', r.id, r.amount, recipient=recipient.id)
+            db.commit()
         except IntegrityError:
             db.rollback()
             existing = db.scalar(select(MoneyRequest).where(MoneyRequest.requester_id == user.id, MoneyRequest.request_key == idempotency_key))

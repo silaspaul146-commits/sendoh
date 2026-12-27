@@ -259,8 +259,20 @@ class _ContributionCheckoutState extends State<ContributionCheckout>
         await storage.write(
             key: storageKey!,
             value: jsonEncode({'key': requestKey, 'body': submission}));
-        final result = await widget.api
-            .request('/provider-payments', body: submission, key: requestKey);
+        final Map result;
+        try {
+          result = await widget.api
+              .request('/provider-payments', body: submission, key: requestKey);
+        } on ApiException catch (e) {
+          // A clear refusal (a limit, a pause, a closed collection) means nothing
+          // was created: forget the saved attempt so the next try starts fresh.
+          if (e.status >= 400 && e.status < 500 && e.status != 408) {
+            await storage.delete(key: storageKey!);
+            submission = null;
+            requestKey = paymentKey();
+          }
+          rethrow;
+        }
         await storage.write(
             key: storageKey!,
             value: jsonEncode(
@@ -765,9 +777,7 @@ class _StartYourOwn extends StatelessWidget {
                     t('Collecting money for something? Start your own collection.'),
                     style: SendohTextStyles.bodyMedium)),
             TextButton(
-                onPressed: () =>
-                    Navigator.of(context).popUntil((route) => route.isFirst),
-                child: Text(t('Start'))),
+                onPressed: () => goHome(context), child: Text(t('Start'))),
           ]),
         ),
       );

@@ -433,6 +433,9 @@ def router(database, actor, sessions, config):
             if p.user_id and p.user_id != user.id:
                 notify(db, p.user_id, 'CASH_RECORDED', f'cash:{record.id}:{entry.amount}:{now}',
                        collection_id=c.id, participant_id=p.id)
+            from app.core.audit import audit
+            audit(db, user.id, 'CASH_RECORDED', record.id, entry.amount, collection=c.id,
+                  participant=p.id)
         db.commit()
         return overview(db, c, user)
 
@@ -493,6 +496,9 @@ def router(database, actor, sessions, config):
         c.status = 'CLOSED'
         db.add(Activity(organizer_id=user.id, collection_id=c.id,
                         message=f'{c.name} closed · sending {money(s.payout_amount)} · Sandbox'))
+        from app.core.audit import audit
+        audit(db, user.id, 'SETTLEMENT_STARTED', s.id, s.payout_amount, collection=c.id,
+              round=c.round, to_organizer=recipient == user.id)
         try:
             db.commit()  # The reservation is durable before anything is sent.
         except IntegrityError:

@@ -17,6 +17,8 @@ class User(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     username: Mapped[str | None] = mapped_column(String(24), unique=True)
     avatar: Mapped[str | None] = mapped_column(Text)
+    # Unix seconds. None for accounts from before this was recorded (treated as established).
+    created_at: Mapped[int | None] = mapped_column(BigInteger)
 
 class Collection(Base):
     __tablename__ = 'collections'
@@ -172,6 +174,28 @@ class RefreshSession(Base):
     family_id: Mapped[str] = mapped_column(String(36), index=True)
     expires_at: Mapped[int] = mapped_column(BigInteger)
     consumed: Mapped[int] = mapped_column(Integer, default=0)
+
+class AuditEvent(Base):
+    """Append-only record of sensitive actions: who, what, when, how much.
+    No phone numbers, codes or tokens. On PostgreSQL a trigger refuses
+    UPDATE and DELETE on this table."""
+    __tablename__ = 'audit_events'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    at: Mapped[int] = mapped_column(BigInteger, index=True)
+    actor_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    action: Mapped[str] = mapped_column(String(40), index=True)
+    subject_id: Mapped[str | None] = mapped_column(String(36))
+    amount: Mapped[int | None] = mapped_column(BigInteger)
+    detail: Mapped[dict | None] = mapped_column(JSON)
+
+
+class RateCounter(Base):
+    """A fixed-window counter shared by all server workers."""
+    __tablename__ = 'rate_counters'
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    window_start: Mapped[int] = mapped_column(BigInteger)
+    count: Mapped[int] = mapped_column(Integer)
+
 
 class SignInDevice(Base):
     """One row per sign-in (session family): the phone's name, for the devices list."""

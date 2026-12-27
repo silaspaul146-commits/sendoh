@@ -448,6 +448,16 @@ class _PersonCheckoutState extends State<PersonCheckout>
                   'payee': '${q['recipient']['name']}'
                 }));
       }
+    } on ApiException catch (e) {
+      if ([409, 422, 429].contains(e.status)) {
+        // A clear refusal before any money moved (a limit, a pause, a change):
+        // say why, and leave the payment ready to try again later.
+        error = t(e.message);
+      } else {
+        outcomeUnknown = true;
+        error = t(
+            'We could not confirm the latest status. Check this payment before starting another.');
+      }
     } catch (_) {
       outcomeUnknown = true;
       error = t(
@@ -611,8 +621,7 @@ class _PersonCheckoutState extends State<PersonCheckout>
         const SizedBox(height: 24),
         details(),
         const SizedBox(height: 16),
-        FilledButton(
-            onPressed: () => Navigator.pop(context), child: Text(t('Done'))),
+        FilledButton(onPressed: () => goHome(context), child: Text(t('Done'))),
       ]);
     }
     return paymentPage(title, [

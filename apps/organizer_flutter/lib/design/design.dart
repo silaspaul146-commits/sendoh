@@ -561,12 +561,26 @@ Future<void> showInfo(BuildContext context, String title, String body) =>
                           child: Text(t('Got it'))),
                     ]))));
 
+/// The signed-in app (the tabs) is pushed on top of sign-in under this name,
+/// so "go home" stops there and never falls back to the sign-in screen.
+const homeRouteName = 'sendoh-home';
+
+/// Each bump asks the tabs to show Home.
+final homeTabRequests = ValueNotifier<int>(0);
+
+/// Back to Home: close everything above the tabs, then show the Home tab.
+void goHome(BuildContext context) {
+  Navigator.of(context, rootNavigator: true).popUntil(
+      (route) => route.settings.name == homeRouteName || route.isFirst);
+  homeTabRequests.value++;
+}
+
 /// Once money or a request is on its way, the person goes straight back home
 /// and one calm popup says what happens next. Push tells them the outcome.
 void finishToHome(BuildContext context,
     {required IconData icon, required String title, required String body}) {
   final nav = Navigator.of(context, rootNavigator: true);
-  nav.popUntil((route) => route.isFirst);
+  goHome(context);
   showModalBottomSheet<void>(
       context: nav.context,
       showDragHandle: true,

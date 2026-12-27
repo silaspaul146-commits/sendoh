@@ -9,6 +9,7 @@ class PersonApi extends SendohApi {
   PersonApi() : super('https://example.invalid', 'session');
   int executions = 0, accepts = 0;
   bool uncertain = false, acceptUncertain = false;
+  String? refusal;
   final List<String?> acceptKeys = [];
   String status = 'READY';
   String me = 'user-1';
@@ -67,6 +68,7 @@ class PersonApi extends SendohApi {
     }
     if (path.endsWith('/execute')) {
       executions++;
+      if (refusal != null) throw ApiException(429, refusal!);
       status = 'DELIVERING';
       if (uncertain) {
         throw ApiException(408, 'Timed out');
@@ -186,6 +188,21 @@ void main() {
     expect(api.executions, 0);
     await confirm(tester);
     expect(api.executions, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('A limit says why, and nothing is uncertain', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'sendoh-person-payment:https://example.invalid:user-1':
+          '{"quote_id":"quote-1","key":"original-key","order_id":"order-1"}',
+    });
+    final api = PersonApi()
+      ..refusal =
+          'You can send up to 500,000 FCFA a day. Try again tomorrow. No money has moved.';
+    await open(tester, api);
+    await confirm(tester);
+    expect(find.textContaining('500,000 FCFA a day'), findsOneWidget);
+    expect(find.textContaining('could not confirm'), findsNothing);
+    expect(find.text('Got it'), findsNothing); // stays here; nothing to approve
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets('Receipt needs confirmed delivery', (tester) async {
