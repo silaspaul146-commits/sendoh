@@ -572,7 +572,8 @@ class _PersonCheckoutState extends State<PersonCheckout>
                 t('Mobile Money fee'),
                 personMoney(
                     (a['collection_fee'] as num) + (a['delivery_fee'] as num))),
-            paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
+            if ((a['sendoh_fee'] as num) > 0)
+              paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
             paymentRow(t('Total paid'), personMoney(a['total_debit'])),
             paymentRow(t('Method'),
                 q['payer_method'] == 'MTN' ? 'MTN MoMo' : t('Orange Money')),
@@ -670,7 +671,8 @@ class _PersonCheckoutState extends State<PersonCheckout>
                 t('Mobile Money fee'),
                 personMoney(
                     (a['collection_fee'] as num) + (a['delivery_fee'] as num))),
-            paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
+            if ((a['sendoh_fee'] as num) > 0)
+              paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
             const Divider(height: 16),
             paymentRow(t('Total to approve'), personMoney(a['total_debit'])),
           ]),

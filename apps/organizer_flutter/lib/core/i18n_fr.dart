@@ -1525,4 +1525,6 @@ const Map<String, String> frenchStrings = {
       'Approuvez {amount} dans la demande Mobile Money. Nous vous préviendrons quand {payee} l’aura reçu.',
   '{name} will see it in Sendoh. We’ll let you know when they pay.':
       '{name} la verra dans Sendoh. Nous vous préviendrons quand cette personne paiera.',
+  'People give what they choose. Sending the money to you is free.':
+      'Chacun donne ce qu’il veut. L’envoi de l’argent vers vous est gratuit.',
 };

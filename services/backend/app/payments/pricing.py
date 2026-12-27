@@ -1,6 +1,16 @@
 """Sendoh collection pricing.
 
-Everyone gets a fair deal:
+Current model (27 Dec 2026, version 2026-12-v2):
+- The contributor pays their share + one "Fees" amount, once.
+- Fees = Sendoh 0.7% (minimum 25, maximum 10,000; a flat 20 under 1,000) +
+  Mobile Money. MeSomb keeps 3% of everything it collects, fees included, so
+  the debit is worked backwards: total = ceil((share + Sendoh fee) / 0.97).
+  The pot gets every franc of the share and Sendoh keeps its whole fee.
+- Sending the money out is free (MeSomb: 0% on outgoing transactions), so the
+  organizer receives the whole pot. Shares are not raised.
+- Person payments: the payer covers Mobile Money only; no Sendoh fee.
+
+The first version (2026-12-v1), kept for collections created with it:
 - Mobile Money gets its 2% on every contribution, as on any transfer.
 - Sendoh gets a small fee on every contribution: 0.8% (minimum 25, maximum 10,000).
 - The contributor sees only those two on top of their share, the same 2% they
@@ -45,6 +55,10 @@ class Pricing:
     # Paid by the pot when it is sent.
     payout_provider_bps: int  # aggregator payout fee, charged once on the whole pot
     payout_sendoh_bps: int    # Sendoh fee at payout (0: Sendoh earns on contributions only)
+    # v2: the debit is worked backwards so Mobile Money's cut on the whole
+    # debit never comes out of the share or Sendoh's fee.
+    gross_up: bool = False
+    person_sendoh: bool = True  # Sendoh fee on person payments
 
     @property
     def payout_bps(self) -> int:
@@ -65,8 +79,16 @@ class Pricing:
 V1 = Pricing(version='2026-12-v1', collect_bps=200, sendoh_bps=80, sendoh_min=25,
              sendoh_max=10_000, sendoh_small_below=1_000, sendoh_small=20,
              payout_provider_bps=100, payout_sendoh_bps=0)
-CURRENT = V1
-VERSIONS = {V1.version: V1}
+# 27 Dec 2026 business model. MeSomb: 3% on incoming, 0% on outgoing
+# (docs.mesomb.com/products/payments/faq). Contributor: share + fees, where
+# fees = Sendoh 0.7% (min 25, max 10,000; flat 20 under 1,000) + Mobile Money's
+# 3% of the whole debit. Settlement: free. Person payments: Mobile Money only.
+V2 = Pricing(version='2026-12-v2', collect_bps=300, sendoh_bps=70, sendoh_min=25,
+             sendoh_max=10_000, sendoh_small_below=1_000, sendoh_small=20,
+             payout_provider_bps=0, payout_sendoh_bps=0, gross_up=True,
+             person_sendoh=False)
+CURRENT = V2
+VERSIONS = {V1.version: V1, V2.version: V2}
 
 
 def _whole(amount, name='Amount'):
@@ -122,15 +144,21 @@ def sendoh_fee(share: int, p: Pricing = CURRENT) -> int:
 
 
 def contribution(share: int, p: Pricing = CURRENT) -> dict:
-    """What a payer approves for `share`: share + Mobile Money 2% + Sendoh fee.
+    """What a payer approves for `share`: share + Mobile Money fee + Sendoh fee.
 
+    v2 works the debit backwards, so Mobile Money's cut is shown exactly and
+    `sendoh_keeps` is the whole Sendoh fee. v1 showed a plain 2% of the share;
     `provider_takes` is what Mobile Money actually keeps (its rate on the whole
     debit); the difference from the 2% shown comes out of Sendoh's fee, never the
     share. `sendoh_keeps` is Sendoh's fee after that.
     """
     service = sendoh_fee(share, p)
-    collect = ceil_div(share * p.collect_bps, BPS)
-    total = share + collect + service
+    if p.gross_up:
+        total = ceil_div((share + service) * BPS, BPS - p.collect_bps)
+        collect = total - share - service
+    else:
+        collect = ceil_div(share * p.collect_bps, BPS)
+        total = share + collect + service
     if total > LIMIT:
         raise ValueError('This is above the Mobile Money limit.')
     takes = ceil_div(total * p.collect_bps, BPS)

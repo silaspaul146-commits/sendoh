@@ -1,9 +1,9 @@
 """Person payment fees (Near2Pay, direct payments, Request and Pay).
 
-The person receiving gets exactly the amount; the payer covers everything:
-Mobile Money's 2% to collect, Mobile Money's 1% to deliver, and Sendoh's fee
-(0.8%, min 25, max 10,000; a flat 20 under 1,000), all from the versioned
-pricing table in app.payments.pricing. SENDOH_SANDBOX_PERSON_FEE_POLICY, when
+The person receiving gets exactly the amount; the payer covers the costs, all
+from the versioned pricing table in app.payments.pricing. Current (v2): Mobile
+Money's 3% to collect, worked backwards on the whole debit; delivery is free;
+no Sendoh fee. v1: 2% to collect, 1% to deliver, and Sendoh's 0.8% fee. SENDOH_SANDBOX_PERSON_FEE_POLICY, when
 set, overrides it (tests and controlled experiments only).
 """
 import hashlib
@@ -80,10 +80,14 @@ def calculate_priced(principal: int, policy: PricedPolicy):
     that comes out of Sendoh's fee, so the recipient still gets every franc."""
     from app.payments import pricing
     p = policy.pricing
-    service = pricing.sendoh_fee(principal, p)
-    collect = ceiling_div(principal * p.collect_bps, 10000)
+    service = pricing.sendoh_fee(principal, p) if p.person_sendoh else 0
     delivery = ceiling_div(principal * p.payout_provider_bps, 10000)
-    total = principal + collect + delivery + service
+    if p.gross_up:
+        total = ceiling_div((principal + delivery + service) * 10000, 10000 - p.collect_bps)
+        collect = total - principal - delivery - service
+    else:
+        collect = ceiling_div(principal * p.collect_bps, 10000)
+        total = principal + collect + delivery + service
     if total > LIMIT:
         raise ValueError('Total exceeds the payment limit.')
     expected_net = total - ceiling_div(total * p.collect_bps, 10000)
