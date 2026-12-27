@@ -89,6 +89,7 @@ def _window(db, start: int, end: int, series: dict | None = None, recent: list |
         mark(p.updated_at, p.amount, sendoh, 1)
         if recent is not None:
             recent.append(dict(at=p.updated_at, kind='CONTRIBUTION', ref=_ref(p.id), amount=p.amount,
+                               paid=charged, mobile_money=charged - p.amount - sendoh,
                                fees=charged - p.amount, sendoh=sendoh, method=p.method))
 
     rows = db.execute(select(PersonExecution, PersonQuote, PersonOrder)
@@ -111,6 +112,7 @@ def _window(db, start: int, end: int, series: dict | None = None, recent: list |
         mark(ex.updated_at, sent, sendoh, 1)
         if recent is not None:
             recent.append(dict(at=ex.updated_at, kind='PERSON_PAYMENT', ref=_ref(order.id), amount=sent,
+                               paid=charged, mobile_money=charged - sent - sendoh,
                                fees=charged - sent, sendoh=sendoh, method=q.payer_method))
 
     for s in db.scalars(select(Settlement).where(Settlement.state == 'DELIVERED',
@@ -125,6 +127,7 @@ def _window(db, start: int, end: int, series: dict | None = None, recent: list |
         mark(s.updated_at, 0, sendoh, 0)
         if recent is not None:
             recent.append(dict(at=s.updated_at, kind='PAYOUT', ref=_ref(s.id), amount=s.payout_amount,
+                               paid=0, mobile_money=fees - sendoh,
                                fees=fees, sendoh=sendoh, method=s.method))
 
     failed = (_count(db, ProviderPayment, ProviderPayment.status == 'FAILED',
@@ -227,7 +230,7 @@ def overview(db, days: int = 30, now: int | None = None) -> dict:
         all_time=all_time,
         attention=attention,
         daily=[dict(day=d, **v) for d, v in series.items()],
-        recent=recent[:12],
+        recent=recent[:50],
     )
 
 

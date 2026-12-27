@@ -45,6 +45,7 @@ def test_contributions_add_up_and_the_view_is_audited(client, monkeypatch):
     assert sum(d['revenue'] for d in body['daily']) == 25 and len(body['daily']) == 30
     [row] = body['recent']
     assert row['kind'] == 'CONTRIBUTION' and row['fees'] == 57 and len(row['ref']) == 8
+    assert (row['paid'], row['mobile_money'], row['sendoh']) == (1057, 32, 25)
     assert '670000000' not in r.text and 'payer_phone' not in r.text
     with client.app.state.sessions() as db:
         [e] = db.scalars(select(AuditEvent).where(AuditEvent.action == 'DASHBOARD_VIEWED')).all()

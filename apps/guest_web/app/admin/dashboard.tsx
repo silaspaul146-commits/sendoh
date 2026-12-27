@@ -5,7 +5,7 @@ import GuestIdentity, {guestRequest, GuestRequestError} from '../guest-identity'
 import {landingFonts} from '../fonts';
 
 type Day = {day: string; volume: number; revenue: number; count: number};
-type Row = {at: number; kind: string; ref: string; amount: number; fees: number; sendoh: number; method: string};
+type Row = {at: number; kind: string; ref: string; amount: number; paid: number; mobile_money: number; fees: number; sendoh: number; method: string};
 type Totals = {volume: number; revenue: number; transactions: number; paying: number; new_users: number;
   collections_created: number; success_rate: number | null; failed: number; take_rate: number | null;
   average_payment: number | null; revenue_per_payment: number | null};
@@ -76,7 +76,7 @@ export default function Dashboard() {
     <header className="admin-top">
       <a href="/" aria-label="Sendoh home"><Brand/></a>
       <div className="admin-tabs" role="tablist" aria-label="View">
-        <button role="tab" aria-selected={view === 'business'} onClick={() => setView('business')}>Business</button>
+        <button role="tab" aria-selected={view === 'business'} onClick={() => setView('business')}>Finances</button>
         <button role="tab" aria-selected={view === 'system'} onClick={() => setView('system')}>System</button>
       </div>
       <div className="admin-controls">
@@ -103,7 +103,7 @@ function Body({data}: {data: Overview}) {
   const issues = ATTENTION.filter(([k]) => (data.attention[k] ?? 0) > 0);
   return <main className="admin-main" id="main">
     <div className="admin-title">
-      <h1>Sendoh at a glance</h1>
+      <h1>Finances</h1>
       <p>{period}</p>
     </div>
 
@@ -166,19 +166,7 @@ function Body({data}: {data: Overview}) {
         : issues.map(([k, label]) => <p key={k} className="admin-issue"><Icon name="info" size={17}/><span>{label}</span><b>{data.attention[k]}</b></p>)}
     </section>
 
-    <section className="admin-card admin-full">
-      <h2>Latest activity</h2>
-      {data.recent.length === 0 ? <p className="admin-note">No payments in this period.</p> :
-        <div className="admin-table-wrap"><table className="admin-table">
-          <thead><tr><th>When</th><th>What</th><th>Network</th><th className="num">Amount</th><th className="num">Fees</th><th className="num">Sendoh</th></tr></thead>
-          <tbody>{data.recent.map(r => <tr key={r.kind + r.ref}>
-            <td>{when(r.at)}</td>
-            <td><span className={`admin-kind ${r.kind.toLowerCase()}`}>{KIND[r.kind] ?? r.kind}</span><small className="mono">{r.ref}</small></td>
-            <td>{r.method === 'MTN' ? 'MTN' : r.method === 'ORANGE' ? 'Orange' : r.method}</td>
-            <td className="num strong">{money(r.amount)}</td><td className="num">{money(r.fees)}</td><td className="num teal">{money(r.sendoh)}</td>
-          </tr>)}</tbody>
-        </table></div>}
-    </section>
+    <Ledger rows={data.recent} days={data.days}/>
   </main>;
 }
 
@@ -442,4 +430,44 @@ function Signups({daily}: {daily: SystemView['daily']}) {
     </div>
     <div className="admin-area-foot"><span>{dayLabel(daily[0]?.day ?? '')}</span><span>{dayLabel(daily[daily.length - 1]?.day ?? '')}</span></div>
   </div>;
+}
+
+/** Every transaction and how its money splits: what the payer paid, Mobile Money's part, Sendoh's cut. */
+function Ledger({rows, days}: {rows: Row[]; days: number}) {
+  const money_rows = rows.filter(r => r.kind !== 'PAYOUT');
+  const sum = (k: 'amount' | 'paid' | 'mobile_money' | 'sendoh') => money_rows.reduce((n, r) => n + r[k], 0);
+  function download() {
+    const head = 'when,what,reference,network,amount,payer_paid,mobile_money,sendoh_cut';
+    const lines = rows.map(r => [new Date(r.at * 1000).toISOString(), KIND[r.kind] ?? r.kind, r.ref, r.method,
+      r.amount, r.paid, r.mobile_money, r.sendoh].join(','));
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent([head, ...lines].join('\n'));
+    a.download = `sendoh-transactions-${days}d.csv`;
+    a.click();
+  }
+  return <section className="admin-card admin-full">
+    <div className="admin-card-head">
+      <div><h2>Transactions</h2><p className="admin-note">Latest {rows.length} in the last {days} days · how each payment splits</p></div>
+      {rows.length > 0 && <button className="admin-link" onClick={download}>Download CSV</button>}
+    </div>
+    {rows.length === 0 ? <p className="admin-note">No payments in this period.</p> :
+      <div className="admin-table-wrap admin-ledger"><table className="admin-table">
+        <thead><tr><th>When</th><th>What</th><th>Network</th><th className="num">Amount</th><th className="num">Payer paid</th>
+          <th className="num">Mobile Money</th><th className="num">Sendoh’s cut</th></tr></thead>
+        <tbody>{rows.map(r => <tr key={r.kind + r.ref}>
+          <td>{when(r.at)}</td>
+          <td><span className="admin-kind">{KIND[r.kind] ?? r.kind}</span><small className="mono">{r.ref}</small></td>
+          <td>{r.method === 'MTN' ? 'MTN' : r.method === 'ORANGE' ? 'Orange' : r.method}</td>
+          <td className="num strong">{money(r.amount)}</td>
+          <td className="num">{r.kind === 'PAYOUT' ? <span className="admin-muted">sent out</span> : money(r.paid)}</td>
+          <td className="num">{money(r.mobile_money)}</td>
+          <td className="num teal">{money(r.sendoh)}</td>
+        </tr>)}</tbody>
+        {money_rows.length > 0 && <tfoot><tr>
+          <td colSpan={3}>Total for these payments</td>
+          <td className="num">{money(sum('amount'))}</td><td className="num">{money(sum('paid'))}</td>
+          <td className="num">{money(sum('mobile_money'))}</td><td className="num teal">{money(sum('sendoh'))}</td>
+        </tr></tfoot>}
+      </table></div>}
+  </section>;
 }
