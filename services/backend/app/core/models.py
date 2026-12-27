@@ -169,6 +169,16 @@ class RefreshSession(Base):
     expires_at: Mapped[int] = mapped_column(BigInteger)
     consumed: Mapped[int] = mapped_column(Integer, default=0)
 
+class SignInDevice(Base):
+    """One row per sign-in (session family): the phone's name, for the devices list."""
+    __tablename__ = 'sign_in_devices'
+    family_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey('users.id'), index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    platform: Mapped[str] = mapped_column(String(12))
+    signed_in_at: Mapped[int] = mapped_column(BigInteger)
+    last_active_at: Mapped[int] = mapped_column(BigInteger)
+
 class TestPayment(Base):
     """Sandbox-only ledger, deliberately separate from future real payments."""
     __tablename__ = 'test_payments'

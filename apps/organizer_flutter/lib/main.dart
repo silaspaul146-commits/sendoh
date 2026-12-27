@@ -26,6 +26,7 @@ import 'package:sendoh_organizer/features/collections/settlement.dart';
 import 'package:sendoh_organizer/features/people/near2pay.dart';
 import 'package:sendoh_organizer/features/account/account.dart';
 import 'package:sendoh_organizer/design/settings_ui.dart';
+import 'package:sendoh_organizer/features/account/signed_in_phones.dart';
 import 'package:sendoh_organizer/features/home/activity_ui.dart';
 
 final apiProvider =
@@ -608,8 +609,16 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           ]),
           SettingsSection(title: t('Account'), children: [
             SignInNumberRow(api: api),
-            const DeviceUnlockRow(),
             const LanguageRow(),
+          ]),
+          SettingsSection(title: t('Security'), children: [
+            SettingsRow(
+                icon: Icons.devices_outlined,
+                title: t('Signed-in phones'),
+                onTap: () => navigator.push(MaterialPageRoute<void>(
+                    builder: (_) => SignedInPhonesScreen(api: api)))),
+            const PayUnlockRow(),
+            const DeviceUnlockRow(),
           ]),
           SettingsSection(children: [
             SettingsRow(

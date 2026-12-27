@@ -225,11 +225,56 @@ class _DeviceUnlockRowState extends State<DeviceUnlockRow> {
 
   @override
   Widget build(BuildContext context) => SettingsRow(
-      icon: Icons.fingerprint,
-      title: t('Device unlock'),
+      icon: Icons.lock_outline,
+      title: t('Unlock to open Sendoh'),
       onTap: on == null ? null : toggle,
       trailing: Switch(
           value: on ?? false, onChanged: on == null ? null : (_) => toggle()));
+}
+
+/// Unlock to pay: fingerprint, face or phone PIN before money moves. On by
+/// default; turning it off needs the phone's lock too.
+class PayUnlockRow extends StatefulWidget {
+  const PayUnlockRow({super.key});
+  @override
+  State<PayUnlockRow> createState() => _PayUnlockRowState();
+}
+
+class _PayUnlockRowState extends State<PayUnlockRow> {
+  bool? on;
+
+  @override
+  void initState() {
+    super.initState();
+    SessionStore.payUnlock().then((v) {
+      if (mounted) setState(() => on = v);
+    }, onError: (_) {
+      if (mounted) setState(() => on = true);
+    });
+  }
+
+  Future<void> toggle() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final ok = await authenticateDevice(t('Confirm unlock to pay'));
+      if (!ok) return;
+      final enabled = !(on ?? true);
+      await SessionStore.setPayUnlock(enabled);
+      if (mounted) setState(() => on = enabled);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(
+          content:
+              Text(t('Set up a screen lock on this device, then try again.'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SettingsRow(
+      icon: Icons.fingerprint,
+      title: t('Unlock to pay'),
+      onTap: on == null ? null : toggle,
+      trailing: Switch(
+          value: on ?? true, onChanged: on == null ? null : (_) => toggle()));
 }
 
 /// Language: the current one, changed from a short sheet.

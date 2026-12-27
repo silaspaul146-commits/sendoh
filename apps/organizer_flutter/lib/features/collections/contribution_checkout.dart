@@ -1,4 +1,5 @@
 import 'package:sendoh_organizer/core/secure_screen.dart';
+import 'package:sendoh_organizer/core/device_lock.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/account/money_numbers.dart';
 import 'package:sendoh_organizer/core/config.dart';
@@ -242,6 +243,12 @@ class _ContributionCheckoutState extends State<ContributionCheckout>
         }
         if (!RegExp(r'^(?:\+237)?6[0-9]{8}$').hasMatch(phone.text.trim())) {
           throw FormatException(t('Enter a valid Mobile Money number.'));
+        }
+        // A new payment needs the owner's fingerprint or PIN; a retry of the
+        // same one doesn't ask again.
+        if (submission == null &&
+            !await confirmWithDevice(t('Confirm your payment'))) {
+          return;
         }
         submission ??= {
           'collection_id': widget.collectionId,

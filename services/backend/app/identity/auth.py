@@ -44,6 +44,9 @@ class PhoneInput(BaseModel):
 class VerifyInput(PhoneInput):
     challenge_id: str = Field(min_length=36, max_length=36)
     code: str = Field(pattern=r'^[0-9]{6}$')
+    # The phone's name for the signed-in phones list, as the app reports it.
+    device_name: str | None = Field(default=None, max_length=80)
+    platform: str | None = Field(default=None, max_length=12)
 
 
 class ProfileInput(BaseModel):
@@ -158,14 +161,19 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
             raise HTTPException(400, 'That code doesn’t match. Check the SMS and try again.')
         challenge.expires_at = 0
         identity = db.get(PhoneIdentity, data.phone)
+        from app.identity.devices import live_families, record_sign_in
         if identity:
             user = db.get(User, identity.user_id)
+            already_signed_in = bool(live_families(db, user.id, now))
         else:
+            already_signed_in = False
             user = User(display_name='', token_hash=digest(secrets.token_urlsafe(48)))
             db.add(user)
             db.flush()
             db.add(PhoneIdentity(phone=data.phone, user_id=user.id))
-        tokens = issue_session(db, user)
+        family_id = uid()
+        tokens = issue_session(db, user, family_id)
+        record_sign_in(db, user.id, family_id, data.device_name, data.platform, already_signed_in)
         db.commit()
         (otp_directory() / data.challenge_id).unlink(missing_ok=True)
         return {**tokens, 'user': profile(user, settings.environment)}
@@ -189,6 +197,8 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
         user = db.get(User, session.user_id)
         db.execute(update(AuthSession).where(AuthSession.family_id == session.family_id).values(expires_at=0))
         tokens = issue_session(db, user, session.family_id, session.expires_at)
+        from app.identity.devices import touch
+        touch(db, session.family_id)
         db.commit()
         return {**tokens, 'user': profile(user, settings.environment)}
 

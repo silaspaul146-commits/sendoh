@@ -34,6 +34,26 @@ abstract final class SecureWindowControl {
   }
 }
 
+/// The phone's name for the signed-in phones list ("Galaxy A15").
+Future<String?> phoneName() async {
+  if (kIsWeb) return null;
+  if (defaultTargetPlatform == TargetPlatform.iOS) return 'iPhone';
+  if (defaultTargetPlatform != TargetPlatform.android) return null;
+  try {
+    return await SecureWindowControl._channel.invokeMethod<String>('name');
+  } catch (_) {
+    return null;
+  }
+}
+
+String? phonePlatform() => kIsWeb
+    ? 'web'
+    : switch (defaultTargetPlatform) {
+        TargetPlatform.android => 'android',
+        TargetPlatform.iOS => 'ios',
+        _ => null,
+      };
+
 /// Add to a sensitive screen's State: `with SecureWindow<MyScreen>`.
 mixin SecureWindow<T extends StatefulWidget> on State<T> {
   @override

@@ -1,4 +1,5 @@
 import 'package:sendoh_organizer/core/secure_screen.dart';
+import 'package:sendoh_organizer/core/device_lock.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/account/money_numbers.dart';
 import 'dart:async';
@@ -388,6 +389,9 @@ class _PersonCheckoutState extends State<PersonCheckout>
 
   Future<void> confirm() async {
     if (busy || submitting || outcomeUnknown || quote == null || !initialized) {
+      return;
+    }
+    if (!await confirmWithDevice(t('Confirm your payment')) || !mounted) {
       return;
     }
     submitting = true;

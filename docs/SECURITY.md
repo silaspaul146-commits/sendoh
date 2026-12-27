@@ -22,6 +22,16 @@ What protects Sendoh today, and the switches that change it.
   `--dart-define=ALLOW_SCREENSHOTS=true`. Never use that flag for a store build.
 - **Recent apps never show balances or codes.** Android 13+ hides the preview card,
   and a cover appears on every phone when Sendoh leaves the screen.
+- **Unlock to pay.** Approving a contribution, paying a person and sending a
+  collection's money ask for the phone's fingerprint, face or PIN first. On by
+  default (Profile › Security). A phone with no screen lock has nothing to ask.
+- **Lock when away.** With "Unlock to open Sendoh" on, the app locks after two
+  minutes in the background. A quick switch to Mobile Money or the camera doesn't.
+- **Signed-in phones.** Profile › Security lists every phone that can open the
+  account, with its name and when it was last active. Any one, or all the others,
+  can be signed out: its tokens stop working and its notifications stop.
+- **New sign-in alert.** Signing in on a new phone while another is signed in
+  notifies the phones already signed in (inbox and push), with the new phone's name.
 
 ## The website
 
