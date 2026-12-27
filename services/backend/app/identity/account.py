@@ -21,7 +21,7 @@ from sqlalchemy import or_, select, update
 from app.collections.contribution_state import collection_totals
 from app.core.models import (AuthSession, Collection, MoneyRequest, NearCode, OtpChallenge, Participant,
                      PersonExecution, PersonOrder, PhoneIdentity, ProviderPayment, PushDevice,
-                     RefreshSession, Settlement, User)
+                     RefreshSession, Settlement, SignInDevice, User)
 
 DELETED_NAME = 'Deleted user'
 FORMER_MEMBER = 'Former member'
@@ -81,6 +81,7 @@ def delete_account(db, user):
                    .values(invitation_state='CANCELLED'))
         db.execute(OtpChallenge.__table__.delete().where(OtpChallenge.phone == phone))
     db.execute(PhoneIdentity.__table__.delete().where(PhoneIdentity.user_id == user.id))
+    db.execute(SignInDevice.__table__.delete().where(SignInDevice.user_id == user.id))
     db.execute(update(AuthSession).where(AuthSession.user_id == user.id).values(expires_at=0))
     db.execute(update(RefreshSession).where(RefreshSession.user_id == user.id)
                .values(consumed=1, expires_at=0))

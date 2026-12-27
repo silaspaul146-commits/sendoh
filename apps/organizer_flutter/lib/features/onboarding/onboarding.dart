@@ -22,7 +22,7 @@ class Onboarding extends StatefulWidget {
   State<Onboarding> createState() => _OnboardingState();
 }
 
-class _OnboardingState extends State<Onboarding> with SecureWindow<Onboarding> {
+class _OnboardingState extends State<Onboarding> {
   final phone = TextEditingController();
   final code = TextEditingController();
   final name = TextEditingController();
@@ -132,6 +132,7 @@ class _OnboardingState extends State<Onboarding> with SecureWindow<Onboarding> {
 
   @override
   void dispose() {
+    secureCode(false);
     timer?.cancel();
     phone.dispose();
     code.dispose();
@@ -209,12 +210,16 @@ class _OnboardingState extends State<Onboarding> with SecureWindow<Onboarding> {
 
   Future<void> verify() => run(() async {
         if (code.text.length != 6) throw Exception(t('Enter all 6 digits.'));
+        final name = await phoneName();
+        final platform = phonePlatform();
         final result = await publicApi.request(
           '/auth/verify',
           body: {
             'phone': phoneNumber,
             'challenge_id': challenge,
             'code': code.text,
+            if (name != null) 'device_name': name,
+            if (platform != null) 'platform': platform,
           },
         );
         if (!mounted) return;
@@ -630,8 +635,18 @@ class _OnboardingState extends State<Onboarding> with SecureWindow<Onboarding> {
           ),
       };
 
+  /// Onboarding is the app's root, so only the code step blocks screenshots;
+  /// the rest of the app stays free to capture.
+  bool codeSecured = false;
+  void secureCode(bool on) {
+    if (on == codeSecured) return;
+    codeSecured = on;
+    on ? SecureWindowControl.acquire() : SecureWindowControl.release();
+  }
+
   @override
   Widget build(BuildContext context) {
+    secureCode(step == 2);
     if ((restoring || hasSavedSession) && step == 0) return welcomeBack();
     if (step == 0) {
       return Scaffold(

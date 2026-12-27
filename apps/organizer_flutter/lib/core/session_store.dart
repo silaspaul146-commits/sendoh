@@ -15,6 +15,12 @@ class SessionStore {
       await _storage.read(key: 'sendoh_device_lock') == 'true';
   static Future<void> setLocked(bool value) =>
       _storage.write(key: 'sendoh_device_lock', value: '$value');
+
+  /// Unlock before paying: on unless the person turned it off.
+  static Future<bool> payUnlock() async =>
+      await _storage.read(key: 'sendoh_pay_unlock') != 'false';
+  static Future<void> setPayUnlock(bool value) =>
+      _storage.write(key: 'sendoh_pay_unlock', value: '$value');
   static Future<void> clear() async {
     await _storage.delete(key: 'sendoh_session');
     await _storage.delete(key: 'sendoh_device_lock');

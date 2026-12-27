@@ -1,5 +1,6 @@
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/people/person_payments.dart';
+import 'package:sendoh_organizer/features/account/signed_in_phones.dart';
 import 'package:sendoh_organizer/features/account/money_numbers.dart'
     show MoneyNumbersSection;
 import 'package:flutter/material.dart';
@@ -177,6 +178,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 body: ListView(padding: const EdgeInsets.all(20), children: [
                   MoneyNumbersSection(api: widget.api, showTitle: false)
                 ]))));
+      } else if (item['kind'] == 'NEW_SIGN_IN') {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SignedInPhonesScreen(api: widget.api)));
       } else if (item['kind'] == 'RECEIVING_SETUP_NEEDED') {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => ReceivingDetails(api: widget.api)));

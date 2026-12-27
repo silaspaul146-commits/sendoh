@@ -17,6 +17,7 @@ KINDS = {
     'CASH_RECORDED': 'Cash recorded',
     'RECEIVING_SETUP_NEEDED': 'Someone wants to pay you',
     'RECEIVING_CHANGED': 'Your receiving number changed',
+    'NEW_SIGN_IN': 'New sign-in on another phone',
     'ROUND_STARTED': 'A new round is open',
     'CASH_FLAGGED': 'Cash record flagged',
     'CONTRIBUTION_CONFIRMED': 'Contribution confirmed',
@@ -120,6 +121,11 @@ def serialize(db, n):
         from app.payments.payout_guard import changed_title
         return dict(id=n.id, kind=n.kind, collection_name='Security',
             title=changed_title(db, n.user_id, n.event_key),
+            created_at=n.created_at, read_at=n.read_at, invitation_available=False)
+    if n.kind == 'NEW_SIGN_IN':
+        from app.identity.devices import sign_in_title
+        return dict(id=n.id, kind=n.kind, collection_name='Security',
+            title=sign_in_title(db, n.event_key),
             created_at=n.created_at, read_at=n.read_at, invitation_available=False)
     if n.kind == 'RECEIVING_SETUP_NEEDED':
         payer = db.get(User, n.event_key.split(':')[1])

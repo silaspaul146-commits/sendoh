@@ -1170,92 +1170,60 @@ const Map<String, String> frenchStrings = {
   'This number already signs in to another Sendoh account.':
       'Ce numéro sert déjà à se connecter à un autre compte Sendoh.',
   // Cleaner getting in, Profile and Activity
-  'Someone':
-      'Quelqu’un',
-  'Payment to {name}':
-      'Paiement à {name}',
-  'Payment from {name}':
-      'Paiement de {name}',
-  'Needs attention':
-      'À vérifier',
-  'Sending payout':
-      'Versement en cours',
-  'Today':
-      'Aujourd’hui',
-  'Yesterday':
-      'Hier',
-  'Earlier':
-      'Plus tôt',
-  'In progress':
-      'En cours',
-  'Nothing here yet':
-      'Rien pour l’instant',
+  'Someone': 'Quelqu’un',
+  'Payment to {name}': 'Paiement à {name}',
+  'Payment from {name}': 'Paiement de {name}',
+  'Needs attention': 'À vérifier',
+  'Sending payout': 'Versement en cours',
+  'Today': 'Aujourd’hui',
+  'Yesterday': 'Hier',
+  'Earlier': 'Plus tôt',
+  'In progress': 'En cours',
+  'Nothing here yet': 'Rien pour l’instant',
   'Payments and collection updates will show up here.':
       'Les paiements et les nouvelles de vos collectes apparaîtront ici.',
   'Three friends coordinating money together':
       'Trois amis qui coordonnent leur argent ensemble',
-  '{step} of 4':
-      '{step} sur 4',
-  'By continuing, you accept our':
-      'En continuant, vous acceptez nos',
-  'Mobile money':
-      'Mobile Money',
-  'Where you pay from and get paid.':
-      'Pour payer et être payé.',
-  'Pay and receive':
-      'Payer et recevoir',
-  'Mobile money numbers':
-      'Numéros Mobile Money',
-  'Help & legal':
-      'Aide et mentions légales',
-  'Add a number':
-      'Ajouter un numéro',
-  'Network':
-      'Réseau',
-  'Use this number to':
-      'Utiliser ce numéro pour',
-  'Pay':
-      'Payer',
-  'Receive money':
-      'Recevoir de l’argent',
+  '{step} of 4': '{step} sur 4',
+  'By continuing, you accept our': 'En continuant, vous acceptez nos',
+  'Mobile money': 'Mobile Money',
+  'Where you pay from and get paid.': 'Pour payer et être payé.',
+  'Pay and receive': 'Payer et recevoir',
+  'Mobile money numbers': 'Numéros Mobile Money',
+  'Help & legal': 'Aide et mentions légales',
+  'Add a number': 'Ajouter un numéro',
+  'Network': 'Réseau',
+  'Use this number to': 'Utiliser ce numéro pour',
+  'Pay': 'Payer',
+  'Receive money': 'Recevoir de l’argent',
   'We’ll text a code to this number.':
       'Nous enverrons un code par SMS à ce numéro.',
-  'Enter the code':
-      'Saisissez le code',
-  'Sent to {wallet} {number}':
-      'Envoyé au {wallet} {number}',
-  'Resend in 0:{seconds}':
-      'Renvoyer dans 0:{seconds}',
+  'Enter the code': 'Saisissez le code',
+  'Sent to {wallet} {number}': 'Envoyé au {wallet} {number}',
+  'Resend in 0:{seconds}': 'Renvoyer dans 0:{seconds}',
   'A parent’s number? Ask them for the code.':
       'Le numéro d’un parent ? Demandez-lui le code.',
   'We’ll text you a code to sign in.':
       'Nous vous enverrons un code par SMS pour vous connecter.',
-  'Sent to {phoneNumber}':
-      'Envoyé au {phoneNumber}',
-  'Change number':
-      'Changer de numéro',
+  'Sent to {phoneNumber}': 'Envoyé au {phoneNumber}',
+  'Change number': 'Changer de numéro',
   'Check your other signed-in device for the code.':
       'Le code est sur votre autre appareil connecté.',
-  'Add photo':
-      'Ajouter une photo',
-  'Optional':
-      'Facultatif',
-  'Name':
-      'Nom',
+  'Add photo': 'Ajouter une photo',
+  'Optional': 'Facultatif',
+  'Name': 'Nom',
   '3 to 24 letters, numbers or _, starting with a letter':
       '3 à 24 lettres, chiffres ou _, en commençant par une lettre',
   'I’m at least 12 and, if under 18, have a parent or guardian’s permission.':
       'J’ai au moins 12 ans et, si j’ai moins de 18 ans, l’accord d’un parent ou tuteur.',
-  'Change photo':
-      'Changer la photo',
+  'Change photo': 'Changer la photo',
   'Your username can’t be changed':
       'Votre nom d’utilisateur ne peut pas être changé',
   'That code doesn’t match. Check the SMS and try again.':
       'Ce code ne correspond pas. Vérifiez le SMS et réessayez.',
   'This code can’t be used anymore. Ask for a new one.':
       'Ce code n’est plus valable. Demandez-en un nouveau.',
-  'Please sign in to continue.':
-      'Connectez-vous pour continuer.',
+  'Please sign in to continue.': 'Connectez-vous pour continuer.',
   'For your security, please sign in again.':
       'Pour votre sécurité, reconnectez-vous.',
   'For your security, please confirm your number again.':
@@ -1292,8 +1260,7 @@ const Map<String, String> frenchStrings = {
       'Vous avez essayé plusieurs fois. Patientez quelques minutes, puis réessayez.',
   'Payments are paused for a moment. Please try again later.':
       'Les paiements sont en pause. Réessayez un peu plus tard.',
-  'Confirm your number first.':
-      'Confirmez d’abord votre numéro.',
+  'Confirm your number first.': 'Confirmez d’abord votre numéro.',
   'Confirm your number and add your name first.':
       'Confirmez votre numéro et ajoutez votre nom d’abord.',
   'This is below the minimum for this collection.':
@@ -1320,8 +1287,7 @@ const Map<String, String> frenchStrings = {
       'Rejoignez d’abord cette collecte, puis vous pourrez payer.',
   'That’s your own code. Scan the other person’s code.':
       'C’est votre propre code. Scannez celui de l’autre personne.',
-  'Some details need a second look.':
-      'Certains détails sont à vérifier.',
+  'Some details need a second look.': 'Certains détails sont à vérifier.',
   'Sendoh is taking a moment. Please try again.':
       'Sendoh prend un instant. Réessayez.',
   'This payment was cancelled or took too long. Please start again.':
@@ -1331,140 +1297,94 @@ const Map<String, String> frenchStrings = {
   'Something changed while this was being created. Please start again.':
       'Quelque chose a changé pendant la création. Recommencez, s’il vous plaît.',
   'Mobile Money fee': 'Frais Mobile Money',
-  'You can add up to 200 people.':
-      'Vous pouvez ajouter jusqu’à 200 personnes.',
-  'How should people give?':
-      'Comment les gens vont-ils donner ?',
-  'Who is in it?':
-      'Qui participe ?',
-  'Check and create':
-      'Vérifier et créer',
-  'e.g. Kribi trip, August':
-      'ex. Voyage à Kribi, août',
-  'Give it a name':
-      'Donnez-lui un nom',
+  'You can add up to 200 people.': 'Vous pouvez ajouter jusqu’à 200 personnes.',
+  'How should people give?': 'Comment les gens vont-ils donner ?',
+  'Who is in it?': 'Qui participe ?',
+  'Check and create': 'Vérifier et créer',
+  'e.g. Kribi trip, August': 'ex. Voyage à Kribi, août',
+  'Give it a name': 'Donnez-lui un nom',
   'A few words for the group (optional)':
       'Quelques mots pour le groupe (facultatif)',
-  'What is the money for?':
-      'À quoi sert l’argent ?',
+  'What is the money for?': 'À quoi sert l’argent ?',
   'Funerals, gifts, church, birthdays':
       'Deuils, cadeaux, église, anniversaires',
-  'Same amount for everyone':
-      'Le même montant pour tous',
+  'Same amount for everyone': 'Le même montant pour tous',
   'A trip, team kit, sharing a bill':
       'Un voyage, des maillots, une note à partager',
-  'Njangi rounds':
-      'Tours de njangi',
+  'Njangi rounds': 'Tours de njangi',
   'Everyone gives each round, one member receives':
       'Chacun donne à chaque tour, un membre reçoit',
-  'Goal (optional)':
-      'Objectif (facultatif)',
+  'Goal (optional)': 'Objectif (facultatif)',
   'People give what they choose. When the money is sent to you, Mobile Money keeps 1%.':
       'Chacun donne ce qu’il veut. Quand l’argent vous est envoyé, Mobile Money garde 1 %.',
-  'How much do you want to receive?':
-      'Combien voulez-vous recevoir ?',
+  'How much do you want to receive?': 'Combien voulez-vous recevoir ?',
   'How much should each person give you?':
       'Combien chaque personne doit-elle vous donner ?',
-  'Split between':
-      'Partagé entre',
-  'Set the amount per person instead':
-      'Fixer plutôt le montant par personne',
-  'Set the total instead':
-      'Fixer plutôt le total',
+  'Split between': 'Partagé entre',
+  'Set the amount per person instead': 'Fixer plutôt le montant par personne',
+  'Set the total instead': 'Fixer plutôt le total',
   'How much does each member give per round?':
       'Combien chaque membre donne-t-il par tour ?',
-  'Members':
-      'Membres',
+  'Members': 'Membres',
   'Each round, the member receiving gets':
       'À chaque tour, le membre qui reçoit obtient',
   'Add names now, or just share the link after creating it.':
       'Ajoutez des noms maintenant, ou partagez simplement le lien après la création.',
-  'Add':
-      'Ajouter',
-  '1 person added':
-      '1 personne ajoutée',
-  '{count} people added':
-      '{count} personnes ajoutées',
-  'How people give':
-      'Comment on donne',
-  'Goal':
-      'Objectif',
-  'No goal':
-      'Pas d’objectif',
-  'Each person pays':
-      'Chaque personne paie',
-  'Plus fees, paid by each person':
-      'Plus les frais, payés par chacun',
-  'You receive at least':
-      'Vous recevez au moins',
-  'People added':
-      'Personnes ajoutées',
+  'Add': 'Ajouter',
+  '1 person added': '1 personne ajoutée',
+  '{count} people added': '{count} personnes ajoutées',
+  'How people give': 'Comment on donne',
+  'Goal': 'Objectif',
+  'No goal': 'Pas d’objectif',
+  'Each person pays': 'Chaque personne paie',
+  'Plus fees, paid by each person': 'Plus les frais, payés par chacun',
+  'You receive at least': 'Vous recevez au moins',
+  'People added': 'Personnes ajoutées',
   'Creating a collection is free. Anyone with the link can join.':
       'Créer une collecte est gratuit. Toute personne ayant le lien peut rejoindre.',
-  'Step {value} of {count}':
-      'Étape {value} sur {count}',
-  'Enter an amount in FCFA':
-      'Saisissez un montant en FCFA',
-  'Fewer people':
-      'Moins de personnes',
-  'More people':
-      'Plus de personnes',
+  'Step {value} of {count}': 'Étape {value} sur {count}',
+  'Enter an amount in FCFA': 'Saisissez un montant en FCFA',
+  'Fewer people': 'Moins de personnes',
+  'More people': 'Plus de personnes',
   'We couldn’t work out the amounts. Check your connection and try again.':
       'Nous n’avons pas pu calculer les montants. Vérifiez votre connexion et réessayez.',
-  'Each person’s share':
-      'Part de chacun',
-  'Fee details':
-      'Détail des frais',
+  'Each person’s share': 'Part de chacun',
+  'Fee details': 'Détail des frais',
   'Each person pays their share plus {fees} in fees: Mobile Money {momo} and Sendoh {sendoh}.':
       'Chacun paie sa part plus {fees} de frais : Mobile Money {momo} et Sendoh {sendoh}.',
   'The share includes about 1% so that, after Mobile Money’s fee for sending it to you, you still get the full amount.':
       'La part inclut environ 1 % pour que, après les frais Mobile Money de l’envoi, vous receviez le montant complet.',
-  'For {organizer}':
-      'Pour {organizer}',
-  'Paid. Thank you!':
-      'Payé. Merci !',
+  'For {organizer}': 'Pour {organizer}',
+  'Paid. Thank you!': 'Payé. Merci !',
   'Collecting money for something? Start your own collection.':
       'Vous collectez de l’argent ? Lancez votre propre collecte.',
-  'Start':
-      'Commencer',
-  'Not yet':
-      'Pas encore',
-  '1 person has given':
-      '1 personne a donné',
-  '{count} people have given':
-      '{count} personnes ont donné',
+  'Start': 'Commencer',
+  'Not yet': 'Pas encore',
+  '1 person has given': '1 personne a donné',
+  '{count} people have given': '{count} personnes ont donné',
   '{paid} of {total} paid · {left} left':
       '{paid} sur {total} ont payé · {left} restants',
-  'Remind 1 person':
-      'Relancer 1 personne',
-  'Remind {count} people':
-      'Relancer {count} personnes',
+  'Remind 1 person': 'Relancer 1 personne',
+  'Remind {count} people': 'Relancer {count} personnes',
   '{name}: give what you can here {url}':
       '{name} : donnez ce que vous pouvez ici {url}',
   '{name}: your share is {amount}. Pay here {url}':
       '{name} : votre part est de {amount}. Payez ici {url}',
-  'Confirming':
-      'Confirmation en cours',
-  'Mobile Money fee for sending':
-      'Frais Mobile Money pour l’envoi',
-  'Total paid':
-      'Total payé',
-  'Enter how much {name} should give.':
-      'Indiquez combien {name} doit donner.',
+  'Confirming': 'Confirmation en cours',
+  'Mobile Money fee for sending': 'Frais Mobile Money pour l’envoi',
+  'Total paid': 'Total payé',
+  'Enter how much {name} should give.': 'Indiquez combien {name} doit donner.',
   'Add at least one person and their amount.':
       'Ajoutez au moins une personne et son montant.',
-  'A different amount for each person':
-      'Un montant différent pour chacun',
+  'A different amount for each person': 'Un montant différent pour chacun',
   'Family where elders give more, orders':
       'Famille où les aînés donnent plus, commandes',
   'On the next step, add each person and how much you want from them.':
       'À l’étape suivante, ajoutez chaque personne et le montant que vous attendez d’elle.',
   'Add each person and how much you want to receive from them.':
       'Ajoutez chaque personne et le montant que vous voulez recevoir d’elle.',
-  'Amount you want':
-      'Montant souhaité',
-  'People who join by link pay':
-      'Ceux qui rejoignent par le lien paient',
+  'Amount you want': 'Montant souhaité',
+  'People who join by link pay': 'Ceux qui rejoignent par le lien paient',
   'Review and approve': 'Vérifier et approuver',
   'Payment status': 'Statut du paiement',
   'Receipt': 'Reçu',
@@ -1473,92 +1393,77 @@ const Map<String, String> frenchStrings = {
   'Create a collection': 'Créer une collecte',
   'No one has joined yet': 'Personne n’a encore rejoint',
   'No one here yet': 'Personne pour l’instant',
-  'Share the link and people will appear here as they join.': 'Partagez le lien : les personnes apparaîtront ici dès qu’elles rejoignent.',
+  'Share the link and people will appear here as they join.':
+      'Partagez le lien : les personnes apparaîtront ici dès qu’elles rejoignent.',
   'Who has paid': 'Qui a payé',
   '{paid} of {total}': '{paid} sur {total}',
-  'Everyone here sees names and who has paid. Amounts stay private.': 'Chacun ici voit les noms et qui a payé. Les montants restent privés.',
+  'Everyone here sees names and who has paid. Amounts stay private.':
+      'Chacun ici voit les noms et qui a payé. Les montants restent privés.',
   'Couldn’t load who has paid.': 'Impossible de charger qui a payé.',
   '{name} (you)': '{name} (vous)',
   'Members see who has paid': 'Les membres voient qui a payé',
-  'Names and paid or not yet. Amounts stay private.': 'Les noms, et payé ou pas encore. Les montants restent privés.',
-  'The organizer keeps this list private.': 'L’organisateur garde cette liste privée.',
+  'Names and paid or not yet. Amounts stay private.':
+      'Les noms, et payé ou pas encore. Les montants restent privés.',
+  'The organizer keeps this list private.':
+      'L’organisateur garde cette liste privée.',
   'You’re asking {name} for': 'Vous demandez à {name}',
   'Expires {date}': 'Expire le {date}',
-  'Sending a request doesn’t charge anyone. {name} sees it and chooses whether to pay.': 'Envoyer une demande ne débite personne. {name} la voit et choisit de payer ou non.',
+  'Sending a request doesn’t charge anyone. {name} sees it and chooses whether to pay.':
+      'Envoyer une demande ne débite personne. {name} la voit et choisit de payer ou non.',
   'Send request': 'Envoyer la demande',
   'Request sent': 'Demande envoyée',
-  'We’ll let you know when they pay or decline.': 'Nous vous préviendrons quand la personne paie ou refuse.',
+  'We’ll let you know when they pay or decline.':
+      'Nous vous préviendrons quand la personne paie ou refuse.',
   'You’re asking them for': 'Vous lui demandez',
   'Expires': 'Expire',
   'Cost to send': 'Coût de l’envoi',
   'Free': 'Gratuit',
-  '{name} sees it and chooses whether to pay. Nobody is charged by a request.': '{name} la voit et choisit de payer ou non. Une demande ne débite personne.',
+  '{name} sees it and chooses whether to pay. Nobody is charged by a request.':
+      '{name} la voit et choisit de payer ou non. Une demande ne débite personne.',
   'asked you for': 'vous demande',
   'You asked them for': 'Vous lui avez demandé',
   'Shown before you approve': 'Affichés avant d’approuver',
-  'You’ll see the fees before you approve.': 'Vous verrez les frais avant d’approuver.',
-  'Test payments':
-      'Paiements test',
+  'You’ll see the fees before you approve.':
+      'Vous verrez les frais avant d’approuver.',
+  'Test payments': 'Paiements test',
   'This version uses test Mobile Money. No real money moves, and receipts are not proof of a real payment.':
       'Cette version utilise du Mobile Money de test. Aucun argent réel ne circule, et les reçus ne prouvent pas un vrai paiement.',
-  'Test':
-      'Test',
-  'Got it':
-      'J\'ai compris',
-  'How much are you giving?':
-      'Combien donnez-vous ?',
-  'Your share is {amount}':
-      'Votre part est de {amount}',
+  'Test': 'Test',
+  'Got it': 'J\'ai compris',
+  'How much are you giving?': 'Combien donnez-vous ?',
+  'Your share is {amount}': 'Votre part est de {amount}',
   'Check your phone for the Mobile Money prompt.':
       'Regardez votre téléphone pour la demande Mobile Money.',
   'Please don’t pay again. You can leave; it’ll be here.':
       'Ne payez pas une deuxième fois. Vous pouvez partir, ce paiement restera ici.',
-  'Didn’t go through':
-      'N\'a pas abouti',
+  'Didn’t go through': 'N\'a pas abouti',
   'Nothing was added to the collection. You can try again.':
       'Rien n\'a été ajouté à la collecte. Vous pouvez réessayer.',
   'Test payment · not proof of a real payment.':
       'Paiement test · ne prouve pas un vrai paiement.',
   'This collection was set up before fees were added on top. The Mobile Money fee comes out of the collection, so you pay only your share.':
       'Cette collecte a été créée avant l\'ajout des frais. Les frais Mobile Money sont pris sur la collecte, vous payez donc seulement votre part.',
-  'From the collection':
-      'Pris sur la collecte',
-  'Invitation':
-      'Invitation',
-  'Invitation expires':
-      'L\'invitation expire',
-  'Deadline {date}':
-      'Date limite : {date}',
-  'My receipts':
-      'Mes reçus',
-  'Accepting doesn’t make a payment.':
-      'Accepter ne fait aucun paiement.',
+  'From the collection': 'Pris sur la collecte',
+  'Invitation': 'Invitation',
+  'Invitation expires': 'L\'invitation expire',
+  'Deadline {date}': 'Date limite : {date}',
+  'My receipts': 'Mes reçus',
+  'Accepting doesn’t make a payment.': 'Accepter ne fait aucun paiement.',
   'Payment under review. Nobody needs to pay again.':
       'Paiement en vérification. Personne n\'a besoin de repayer.',
-  'New request':
-      'Nouvelle demande',
-  'Couldn’t load your requests':
-      'Impossible de charger vos demandes',
-  'Pull down to try again.':
-      'Tirez vers le bas pour réessayer.',
-  'No requests yet':
-      'Aucune demande pour le moment',
+  'New request': 'Nouvelle demande',
+  'Couldn’t load your requests': 'Impossible de charger vos demandes',
+  'Pull down to try again.': 'Tirez vers le bas pour réessayer.',
+  'No requests yet': 'Aucune demande pour le moment',
   'Ask someone for money and it shows here.':
       'Demandez de l\'argent à quelqu\'un et cela s\'affichera ici.',
-  'Waiting for you':
-      'En attente de vous',
-  'Recent':
-      'Récentes',
-  'Waiting':
-      'En attente',
-  'To pay':
-      'À payer',
-  'Checking':
-      'Vérification',
-  'You asked':
-      'Vous avez demandé',
-  'Asked you':
-      'Vous a demandé',
+  'Waiting for you': 'En attente de vous',
+  'Recent': 'Récentes',
+  'Waiting': 'En attente',
+  'To pay': 'À payer',
+  'Checking': 'Vérification',
+  'You asked': 'Vous avez demandé',
+  'Asked you': 'Vous a demandé',
   'Test payments need a test Mobile Money number. Pick one above.':
       'Les paiements test demandent un numéro Mobile Money de test. Choisissez-en un ci-dessus.',
   'They need to receive on a test Mobile Money number first.':
@@ -1569,10 +1474,35 @@ const Map<String, String> frenchStrings = {
   'Paid of your {amount} share': 'Payé sur votre part de {amount}',
   'For your safety, payouts to your new receiving number start {date} at {time}.':
       'Pour votre sécurité, les versements vers votre nouveau numéro de réception commencent le {date} à {time}.',
-  'Why the wait?':
-      'Pourquoi attendre ?',
+  'Why the wait?': 'Pourquoi attendre ?',
   'If someone took over your SIM, they could point your payouts at their own phone. A day’s wait gives you time to notice. Switching back to a number you used before is instant.':
       'Si quelqu\'un prenait le contrôle de votre SIM, il pourrait rediriger vos versements vers son téléphone. Une journée d\'attente vous laisse le temps de le remarquer. Revenir à un numéro déjà utilisé est immédiat.',
   'They just changed where they receive money. For safety, try again in a day.':
       'Cette personne vient de changer son numéro de réception. Par sécurité, réessayez dans un jour.',
+  'Active {when}': 'Actif {when}',
+  'Confirm sending the money': 'Confirmez l’envoi de l’argent',
+  'Confirm unlock to pay': 'Confirmez le déverrouillage pour payer',
+  'Confirm your payment': 'Confirmez votre paiement',
+  'Could not load your phones.': 'Impossible de charger vos téléphones.',
+  'Only this phone stays signed in. The others will need a new code to open Sendoh.':
+      'Seul ce téléphone reste connecté. Les autres auront besoin d’un nouveau code pour ouvrir Sendoh.',
+  'Phone': 'Téléphone',
+  'Security': 'Sécurité',
+  'Sign out all': 'Tout déconnecter',
+  'Sign out of all other phones': 'Déconnecter tous les autres téléphones',
+  'Sign out of all other phones?': 'Déconnecter tous les autres téléphones ?',
+  'Sign out {name}?': 'Déconnecter {name} ?',
+  'Signed in': 'Connecté',
+  'Signed out.': 'Déconnecté.',
+  'Signed-in phones': 'Téléphones connectés',
+  'That phone will need a new code to open Sendoh.':
+      'Ce téléphone aura besoin d’un nouveau code pour ouvrir Sendoh.',
+  'These phones can open your Sendoh account. If you see one you don’t know, sign it out, then contact Sendoh. Sendoh never asks for your code.':
+      'Ces téléphones peuvent ouvrir votre compte Sendoh. Si vous en voyez un que vous ne connaissez pas, déconnectez-le, puis contactez Sendoh. Sendoh ne demande jamais votre code.',
+  'This phone': 'Ce téléphone',
+  'Unlock to open Sendoh': 'Déverrouiller pour ouvrir Sendoh',
+  'Unlock to pay': 'Déverrouiller pour payer',
+  'That phone is already signed out.': 'Ce téléphone est déjà déconnecté.',
+  'This is the phone you are using. Use Sign out instead.':
+      'C’est le téléphone que vous utilisez. Utilisez plutôt Se déconnecter.',
 };

@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/device_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,8 @@ class PersonApi extends SendohApi {
 }
 
 void main() {
+  // The phone's own lock is not in tests; approve it, as the owner would.
+  setUp(() => paymentUnlock = (_) async => true);
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   Future<void> open(WidgetTester tester, PersonApi api) async {
     await tester.pumpWidget(MaterialApp(

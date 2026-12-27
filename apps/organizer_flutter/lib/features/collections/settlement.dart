@@ -5,6 +5,7 @@
 library;
 
 import 'package:sendoh_organizer/core/secure_screen.dart';
+import 'package:sendoh_organizer/core/device_lock.dart';
 
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/core/config.dart';
@@ -362,6 +363,9 @@ class _SettlementScreenState extends State<SettlementScreen>
   Future<void> closeAndSend() async {
     final quote = overview?['quote'] as Map?;
     if (busy || quote == null) {
+      return;
+    }
+    if (!await confirmWithDevice(t('Confirm sending the money')) || !mounted) {
       return;
     }
     setState(() {

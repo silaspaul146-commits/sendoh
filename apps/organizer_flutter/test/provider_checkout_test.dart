@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/device_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +44,11 @@ class CheckoutApi extends SendohApi {
     if (path == '/provider-payments/quote') {
       quotes++;
       return {
-        'credited_to': {'name': 'Sam', 'collection': 'Birthday', 'organizer': 'Ada'},
+        'credited_to': {
+          'name': 'Sam',
+          'collection': 'Birthday',
+          'organizer': 'Ada'
+        },
         'method': 'MTN',
         'payer_masked': '6•••••001',
         'contribution': 1000,
@@ -63,6 +68,8 @@ class CheckoutApi extends SendohApi {
 }
 
 void main() {
+  // The phone's own lock is not in tests; approve it, as the owner would.
+  setUp(() => paymentUnlock = (_) async => true);
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   Future<void> open(WidgetTester tester, CheckoutApi api) async {
@@ -131,6 +138,21 @@ void main() {
     await submit(tester);
     expect(find.text('Paid. Thank you!'), findsNothing);
     expect(find.text('Didn’t go through'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('No fingerprint or PIN, no payment', (tester) async {
+    final asked = <String>[];
+    paymentUnlock = (reason) async {
+      asked.add(reason);
+      return false;
+    };
+    final api = CheckoutApi();
+    await open(tester, api);
+    await submit(tester);
+    expect(asked, ['Confirm your payment']);
+    expect(api.keys, isEmpty);
+    expect(find.text('Approve 1,000 FCFA'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }
