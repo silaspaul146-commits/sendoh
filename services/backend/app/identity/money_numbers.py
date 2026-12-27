@@ -277,6 +277,8 @@ def router(database, actor, settings):
             n.pay_default = n.receive_default = False
             first = not any(o.verified_at for o in active(db, user.id) if o.id != n.id)
             make_default(db, user, n, asked_pay or first or None, asked_receive or first or None)
+            from app.core.audit import audit
+            audit(db, user.id, 'MONEY_NUMBER_ADDED', n.id, method=n.method)
         db.commit()
         return dict(listing(db, user.id), number=view(n, identity(db, user.id)))
 
@@ -292,6 +294,8 @@ def router(database, actor, settings):
         n = owned(db, user, number_id)
         n.removed_at = int(time.time())
         n.pay_default = n.receive_default = False
+        from app.core.audit import audit
+        audit(db, user.id, 'MONEY_NUMBER_REMOVED', n.id, method=n.method)
         db.commit()
         return listing(db, user.id)
 
@@ -316,6 +320,8 @@ def router(database, actor, settings):
             raise HTTPException(409, 'This number already signs in to another Sendoh account.')
         db.execute(PhoneIdentity.__table__.delete().where(PhoneIdentity.user_id == user.id))
         db.add(PhoneIdentity(phone=new, user_id=user.id))
+        from app.core.audit import audit
+        audit(db, user.id, 'SIGN_IN_NUMBER_CHANGED')
         try:
             db.commit()
         except IntegrityError:

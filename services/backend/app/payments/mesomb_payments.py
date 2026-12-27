@@ -440,6 +440,8 @@ def router(database, actor, sessions, config):
             raise HTTPException(422, 'This is below the minimum for this collection.')
         now = int(time.time())
         charge = charge_for(c, data.amount)
+        from app.payments.risk import check_outgoing
+        check_outgoing(db, user, charge['total'] if charge else data.amount, 'CONTRIBUTION')
         p = Payment(collection_id=c.id, round=c.round, participant_id=member.id, payer_id=user.id,
                     beneficiary_id=c.organizer_id, request_key=idempotency_key, fingerprint=digest,
                     application_hash=config.application_hash, amount=data.amount, method=data.method,
@@ -448,6 +450,9 @@ def router(database, actor, sessions, config):
                         collection_fee=charge['collection_fee'], sendoh_fee=charge['sendoh_fee'],
                         pricing_version=charge['pricing_version'])))
         db.add(p)
+        db.flush()
+        from app.core.audit import audit
+        audit(db, user.id, 'CONTRIBUTION_STARTED', p.id, charged(p), collection=c.id, method=p.method)
         try:
             db.commit()
         except IntegrityError:

@@ -46,6 +46,8 @@ def announce_change(db, user_id, old, new):
     """Tell the person, on every device, that their receiving number changed."""
     if old is None or old.phone == new.phone:
         return
+    from app.core.audit import audit
+    audit(db, user_id, 'RECEIVING_CHANGED', new.id, version=new.version, method=new.method)
     from app.notifications.inbox import notify
     notify(db, user_id, 'RECEIVING_CHANGED', f'receiving-changed:{user_id}:{new.version}')
 

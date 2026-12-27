@@ -187,6 +187,7 @@ class _OnboardingState extends State<Onboarding> {
   Future<void> enter(SendohApi api, Map<String, dynamic> user) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: homeRouteName),
         builder: (_) => ProviderScope(
           overrides: [apiProvider.overrideWithValue(api)],
           child: PopScope(

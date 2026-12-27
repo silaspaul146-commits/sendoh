@@ -338,6 +338,8 @@ def router(database, actor, sessions, config):
             raise HTTPException(409, 'Sending is paused while we check payout fees. No money has moved.')
         if hold_until(db, d):
             raise HTTPException(409, 'They just changed where they receive money. For safety, try again in a day. No money has moved.')
+        from app.payments.risk import check_outgoing
+        check_outgoing(db, user, q.amounts['total_debit'], 'PERSON_PAYMENT', order.beneficiary_id)
         # Lock request and order with conditional writes before durable dispatch.
         if r:
             changed = db.execute(update(MoneyRequest).where(MoneyRequest.id == r.id,
@@ -354,10 +356,13 @@ def router(database, actor, sessions, config):
         leg = PersonPaymentLeg(order_id=id, application_hash=config.application_hash, kind='COLLECT',
             amount=q.amounts['total_debit'], phone=q.payer_phone, method=q.payer_method,
             created_at=now, next_check_at=now+30)
+        from app.core.audit import audit
         try:
             db.add(e)
             db.flush()
             db.add(leg)
+            audit(db, user.id, 'PERSON_PAYMENT_STARTED', id, q.amounts['total_debit'],
+                  recipient=order.beneficiary_id, request=order.request_id)
             db.commit()
         except IntegrityError:
             db.rollback()

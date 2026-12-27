@@ -187,6 +187,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     homeRequests = requestList();
     WidgetsBinding.instance.addObserver(this);
     PushService.updates.addListener(pushUpdated);
+    homeTabRequests.addListener(showHome);
     // Push can be off, denied or late. While Home is on screen, check quietly
     // so a confirmed payment still reaches it.
     homeTimer =
@@ -199,6 +200,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     homeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     PushService.updates.removeListener(pushUpdated);
+    homeTabRequests.removeListener(showHome);
     unawaited(PushService.detach());
     super.dispose();
   }
@@ -360,8 +362,20 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     }
   }
 
+  void showHome() {
+    if (!mounted) return;
+    if (tab != 0) setState(() => tab = 0);
+    reload();
+  }
+
+  // Back on another tab goes to Home, like every other app.
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && tab != 0) setState(() => tab = 0);
+      },
+      child: Scaffold(
         appBar: tab == 0
             ? null
             : AppBar(
@@ -501,7 +515,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                           }
                         },
                       )),
-      );
+      ));
   Widget collectionLibrary() => RefreshIndicator(
         onRefresh: () async {
           reload();

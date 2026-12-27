@@ -68,3 +68,26 @@ def test_cancel_suppresses_stale_received_push_and_is_idempotent(client):
     assert len(notifications)==2
     delivered=next(n for n in notifications if n['id']==sender.sent[0][1])
     assert delivered['kind']=='REQUEST_CANCELLED'
+
+
+def test_same_person_at_most_three_requests_a_day_and_each_is_audited(client):
+    from app.core.models import AuditEvent
+    recipient = client.post('/api/v1/people/resolve', headers=headers(), json={'identity': '@bob'}).json()['id']
+    def ask(i):
+        return client.post('/api/v1/money-requests', headers=headers(key=f'same-person-{i}'),
+                           json={'recipient_id': recipient, 'amount': 1000 + i, 'reason': 'Lunch'})
+    assert [ask(i).status_code for i in range(3)] == [201, 201, 201]
+    refused = ask(3)
+    assert refused.status_code == 429 and '3 times today' in refused.json()['error']['message']
+    with Session(client.app.state.engine) as db:
+        events = db.query(AuditEvent).filter(AuditEvent.action == 'REQUEST_SENT').all()
+        assert len(events) == 3 and {e.amount for e in events} == {1000, 1001, 1002}
+
+
+def test_looking_people_up_is_limited(client):
+    for _ in range(60):
+        assert client.post('/api/v1/people/resolve', headers=headers(), json={'identity': '@bob'}).status_code == 200
+    refused = client.post('/api/v1/people/resolve', headers=headers(), json={'identity': '@bob'})
+    assert refused.status_code == 429
+    # One person's lookups don't limit anyone else.
+    assert client.post('/api/v1/people/resolve', headers=headers('bob'), json={'identity': '@alice'}).status_code == 200

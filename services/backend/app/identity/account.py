@@ -108,6 +108,8 @@ def router(database, actor):
         if found:
             raise HTTPException(409, found[0]['message'])
         delete_account(db, user)
+        from app.core.audit import audit
+        audit(db, user.id, 'ACCOUNT_DELETED')
         db.commit()
         return dict(deleted=True)
 

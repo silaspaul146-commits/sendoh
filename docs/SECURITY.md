@@ -14,6 +14,38 @@ What protects Sendoh today, and the switches that change it.
   and to every signed-in device by push.
 - A receiving number changed after money was collected stops the payout for review.
 
+## Limits
+
+Checked before any money moves, so a refused payment never starts and nothing has to
+be returned. Each refusal is written to the audit log.
+
+| Limit | Default | Setting |
+|---|---|---|
+| Sent per account in 24 hours (contributions + person payments, as charged) | 500,000 FCFA | `SENDOH_DAILY_LIMIT` |
+| The same, during an account's first days | 100,000 FCFA | `SENDOH_NEW_ACCOUNT_DAILY_LIMIT` |
+| How many days an account counts as new | 7 | `SENDOH_NEW_ACCOUNT_DAYS` |
+| New people paid in one hour before the next is paused | 5 | `SENDOH_MAX_NEW_PEOPLE_PER_HOUR` |
+
+Accounts from before this release count as established.
+
+Rate limits (per account): contribution attempts 20/hour, person quotes 60/hour,
+money requests 20/hour and 3/day to the same person, people lookups 60/hour,
+invitations 20/minute, Near2Pay wrong codes (locked after a few), sign-in and
+number codes 1/minute plus daily SMS caps.
+
+## Audit log
+
+`audit_events` records sensitive actions: sign-ins and sign-outs, signing phones
+out, sign-in and Mobile Money number changes, receiving number changes, account
+deletion, every contribution, person payment and settlement started, money
+requests, cash records, and every limit or pause. Each entry holds who, what, on
+which record, how much and when. Never phone numbers, codes, tokens or names.
+
+- Written in the same transaction as the action: no action without its record.
+- Append-only: on PostgreSQL a trigger refuses `UPDATE` and `DELETE`.
+- Read it on Render (Shell): `python -m app.core.audit_report 24` (last 24 hours),
+  `... 24 LIMIT_REACHED` (one action), `... 168 @username` (one person).
+
 ## The app
 
 - **No screenshots or screen recording** on sign-in codes, Mobile Money numbers,

@@ -16,6 +16,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 
+from app.core.audit import audit
 from app.core.models import AuthSession, RefreshSession, SignInDevice
 
 PLATFORMS = {'android', 'ios', 'web'}
@@ -100,6 +101,7 @@ def router(database, actor, bearer):
         if family_id == _current_family(db, credentials):
             raise HTTPException(409, 'This is the phone you are using. Use Sign out instead.')
         revoke_family(db, family_id)
+        audit(db, user.id, 'SIGNED_OUT_PHONE', family_id)
         db.commit()
         return dict(signed_out=1)
 
@@ -109,6 +111,7 @@ def router(database, actor, bearer):
         others = live_families(db, user.id) - {current}
         for family in others:
             revoke_family(db, family)
+        audit(db, user.id, 'SIGNED_OUT_OTHER_PHONES', count=len(others))
         db.commit()
         return dict(signed_out=len(others))
 

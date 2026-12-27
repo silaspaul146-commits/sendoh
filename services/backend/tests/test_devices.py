@@ -150,3 +150,19 @@ def test_cannot_clear_someone_elses(client):
     stranger, _ = sign_in(client, 'Other', phone='+237670999888')
     assert client.post(f'/api/v1/me/notifications/{mine}/clear', headers=stranger).status_code == 404
     assert len(items(client, first)['items']) == 1
+
+
+def test_sign_ins_and_sign_outs_are_audited_without_phone_numbers(client):
+    from app.core.models import AuditEvent
+    a, _ = sign_in(client, 'Phone A')
+    b, _ = sign_in(client, 'Phone B')
+    assert client.post('/api/v1/me/devices/sign-out-others', headers=b).status_code == 200
+    assert client.post('/api/v1/auth/logout', json={}, headers=b).status_code == 200
+    with Session(client.engine) as db:
+        rows = db.query(AuditEvent).order_by(AuditEvent.at, AuditEvent.action).all()
+        actions = [e.action for e in rows]
+        assert actions.count('SIGN_IN') == 2
+        assert 'SIGNED_OUT_OTHER_PHONES' in actions and 'SIGN_OUT' in actions
+        first = [e for e in rows if e.action == 'SIGN_IN'][0]
+        assert first.detail['new_account'] is True
+        assert all(PHONE not in str(e.detail) and PHONE[4:] not in str(e.detail) for e in rows)

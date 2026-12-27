@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.models import User, PhoneIdentity, OtpChallenge, AuthSession, RefreshSession, PushDevice, uid
 from app.identity.avatars import sanitize_avatar
 from app.core.config import Settings
+from app.core.audit import audit
 from app.identity.otp import otp_directory, test_code
 from app.identity.sms import SmsLimit, send_code as send_sms_code
 
@@ -167,13 +168,15 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
             already_signed_in = bool(live_families(db, user.id, now))
         else:
             already_signed_in = False
-            user = User(display_name='', token_hash=digest(secrets.token_urlsafe(48)))
+            user = User(display_name='', token_hash=digest(secrets.token_urlsafe(48)), created_at=now)
             db.add(user)
             db.flush()
             db.add(PhoneIdentity(phone=data.phone, user_id=user.id))
         family_id = uid()
         tokens = issue_session(db, user, family_id)
         record_sign_in(db, user.id, family_id, data.device_name, data.platform, already_signed_in)
+        audit(db, user.id, 'SIGN_IN', family_id, new_account=identity is None,
+              other_phones_signed_in=already_signed_in)
         db.commit()
         (otp_directory() / data.challenge_id).unlink(missing_ok=True)
         return {**tokens, 'user': profile(user, settings.environment)}
@@ -230,6 +233,7 @@ def router(database, actor, bearer, settings: Settings, push_sender=None):
             db.execute(update(PushDevice).where(PushDevice.user_id == user.id,
                 PushDevice.family_id == 'dev:' + user.id).values(active=0))
         db.execute(update(AuthSession).where(AuthSession.token_hash == digest(credentials.credentials)).values(expires_at=0))
+        audit(db, user.id, 'SIGN_OUT', session.family_id if session else None)
         db.commit()
         return {'signed_out': True}
 
