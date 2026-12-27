@@ -49,7 +49,7 @@ def test_contributions_add_up_and_the_view_is_audited(client, monkeypatch):
     assert '670000000' not in r.text and 'payer_phone' not in r.text
     with client.app.state.sessions() as db:
         [e] = db.scalars(select(AuditEvent).where(AuditEvent.action == 'DASHBOARD_VIEWED')).all()
-        assert e.detail == {'days': 30}
+        assert e.detail == {'days': 30, 'via': 'account'}
 
 
 def test_person_payments_count(flow, monkeypatch):
@@ -87,3 +87,33 @@ def test_system_view_counts_people_and_collections(client, monkeypatch):
     assert body['health']['otp_provider'] and body['health']['payments_live'] is False
     assert set(body['health']['queues']) == {'push_waiting', 'payments_pending', 'payouts_sending', 'in_review'}
     assert '+237' not in r.text and 'phone' not in r.text.replace('phones', '')
+
+
+KEY = 'k' * 40
+
+
+def test_the_private_key_opens_it_without_signing_in(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_ADMIN_KEY', KEY)
+    monkeypatch.delenv('SENDOH_ADMIN_USERNAMES', raising=False)
+    r = client.get('/api/v1/admin/overview?days=7', headers={'X-Sendoh-Admin-Key': KEY})
+    assert r.status_code == 200, r.text
+    assert client.get('/api/v1/admin/system?days=7', headers={'X-Sendoh-Admin-Key': KEY}).status_code == 200
+    assert client.get('/api/v1/admin/overview', headers={'X-Sendoh-Admin-Key': 'nope'}).status_code == 404
+    with client.app.state.sessions() as db:
+        e = db.scalars(select(AuditEvent).where(AuditEvent.action == 'DASHBOARD_VIEWED')).first()
+        assert e.actor_id is None and e.detail['via'] == 'key'
+
+
+def test_short_or_missing_key_never_works(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_ADMIN_KEY', 'short')
+    assert client.get('/api/v1/admin/overview', headers={'X-Sendoh-Admin-Key': 'short'}).status_code == 404
+    monkeypatch.delenv('SENDOH_ADMIN_KEY')
+    assert client.get('/api/v1/admin/overview', headers={'X-Sendoh-Admin-Key': ''}).status_code == 404
+
+
+def test_ten_wrong_keys_lock_every_key_for_the_hour(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_ADMIN_KEY', KEY)
+    for _ in range(10):
+        assert client.get('/api/v1/admin/overview', headers={'X-Sendoh-Admin-Key': 'x' * 40}).status_code == 404
+    locked = client.get('/api/v1/admin/overview', headers={'X-Sendoh-Admin-Key': KEY})
+    assert locked.status_code == 429

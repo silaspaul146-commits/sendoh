@@ -1,7 +1,10 @@
 """The operator dashboard: money through Sendoh, and what Sendoh earns.
 
-Only accounts named in SENDOH_ADMIN_USERNAMES (comma-separated usernames) can
-read it; everyone else gets 404, as if it did not exist. Every view is written
+Two ways in; everyone else gets 404, as if it did not exist:
+- the private admin key (SENDOH_ADMIN_KEY, at least 32 characters) in the
+  X-Sendoh-Admin-Key header. The website keeps it in an http-only cookie.
+  After 10 wrong keys in an hour, every key is refused until the hour ends.
+- a signed-in account named in SENDOH_ADMIN_USERNAMES (comma-separated). Every view is written
 to the audit log. The numbers carry no phone numbers or names: amounts, counts,
 states, short references.
 
@@ -18,15 +21,18 @@ What counts:
 
 Everything is sandbox money until live payments are on (`mode` says so).
 """
+import hmac
 import os
 import time
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 
 from app.core.audit import audit
+from app.core.models import RateCounter
+from app.core.rate import consume
 from app.core.models import (AuditEvent, Collection, PersonExecution, PersonOrder, PersonQuote,
                              ProviderPayment, Settlement, User)
 
@@ -37,6 +43,32 @@ STUCK_AFTER = 3_600  # a payment still pending after an hour needs a look
 def admin_usernames() -> set[str]:
     raw = os.getenv('SENDOH_ADMIN_USERNAMES', '')
     return {name.strip().lower().lstrip('@') for name in raw.split(',') if name.strip()}
+
+
+KEY_FAILURES, KEY_WINDOW = 10, 3_600
+
+
+def admin_key() -> str | None:
+    key = os.getenv('SENDOH_ADMIN_KEY', '').strip()
+    return key if len(key) >= 32 else None
+
+
+def _key_locked(db, now) -> bool:
+    row = db.get(RateCounter, 'admin-key-failures')
+    return bool(row and row.window_start > now - KEY_WINDOW and row.count >= KEY_FAILURES)
+
+
+def check_key(db, given: str) -> bool:
+    """True for the right key. Wrong keys are counted; too many lock all keys for the hour."""
+    now = int(time.time())
+    if _key_locked(db, now):
+        raise HTTPException(429, 'Too many attempts. Try again in an hour.')
+    expected = admin_key()
+    if expected and hmac.compare_digest(given.encode(), expected.encode()):
+        return True
+    consume(db, 'admin-key-failures', KEY_FAILURES, KEY_WINDOW)
+    db.commit()
+    return False
 
 
 def is_admin(user) -> bool:
@@ -234,25 +266,33 @@ def overview(db, days: int = 30, now: int | None = None) -> dict:
     )
 
 
-def router(database, actor, status=None):
+def router(database, actor, bearer, status=None):
     """`status` returns the build and configuration facts /health shows."""
     routes = APIRouter(prefix='/api/v1')
 
-    @routes.get('/admin/overview')
-    def admin_overview(days: int = Query(30, ge=1, le=365), user=Depends(actor),
-                       db=Depends(database)):
+    def access(request: Request, credentials=Depends(bearer), db=Depends(database)):
+        """Who is looking: (actor id or None, how). 404 for anyone else."""
+        given = request.headers.get('x-sendoh-admin-key')
+        if given is not None:
+            if check_key(db, given):
+                return None, 'key'
+            raise HTTPException(404, 'Not found.')
+        user = actor(credentials, db)
         if not is_admin(user):
             raise HTTPException(404, 'Not found.')
-        audit(db, user.id, 'DASHBOARD_VIEWED', days=days)
+        return user.id, 'account'
+
+    @routes.get('/admin/overview')
+    def admin_overview(days: int = Query(30, ge=1, le=365), who=Depends(access),
+                       db=Depends(database)):
+        audit(db, who[0], 'DASHBOARD_VIEWED', days=days, via=who[1])
         db.commit()
         return overview(db, days)
 
     @routes.get('/admin/system')
-    def admin_system(days: int = Query(30, ge=1, le=365), user=Depends(actor),
+    def admin_system(days: int = Query(30, ge=1, le=365), who=Depends(access),
                      db=Depends(database)):
-        if not is_admin(user):
-            raise HTTPException(404, 'Not found.')
-        audit(db, user.id, 'DASHBOARD_VIEWED', days=days, view='system')
+        audit(db, who[0], 'DASHBOARD_VIEWED', days=days, view='system', via=who[1])
         db.commit()
         return system(db, days, status=status() if status else None)
 

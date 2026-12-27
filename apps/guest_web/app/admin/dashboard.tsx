@@ -1,7 +1,7 @@
 'use client';
 import {useEffect, useState} from 'react';
 import {Brand, GuestChrome, Icon} from '../components';
-import GuestIdentity, {guestRequest, GuestRequestError} from '../guest-identity';
+import {guestRequest, GuestRequestError} from '../guest-identity';
 import {landingFonts} from '../fonts';
 
 type Day = {day: string; volume: number; revenue: number; count: number};
@@ -67,8 +67,8 @@ export default function Dashboard() {
   if (state === 'signin' || state === 'hidden' || (state === 'loading' && !data)) {
     return <GuestChrome><section className="screen"><header className="screen-header"><h1>Dashboard</h1></header><div className="screen-content">
       {state === 'loading' ? <p role="status">Loading…</p>
-        : state === 'hidden' ? <p>This page isn’t available for this account.</p>
-        : <><p>Sign in with your phone number.</p><GuestIdentity onVerified={() => load()}/></>}
+        : state === 'hidden' ? <p>This page isn’t available.</p>
+        : <KeyForm onOpen={() => load()}/>}
     </div></section></GuestChrome>;
   }
 
@@ -85,6 +85,7 @@ export default function Dashboard() {
           {[7, 30, 90].map(d => <button key={d} aria-pressed={days === d}
             onClick={() => { setDays(d); void load(d); }}>{d}D</button>)}
         </div>
+        <button className="admin-lock" onClick={async () => { await guestRequest({action: 'admin-logout'}).catch(() => null); setData(null); setSys(null); setState('signin'); }}>Lock</button>
         <button className={`admin-refresh${busy ? ' spin' : ''}`} onClick={() => void load()} aria-label="Refresh">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
         </button>
@@ -470,4 +471,26 @@ function Ledger({rows, days}: {rows: Row[]; days: number}) {
         </tr></tfoot>}
       </table></div>}
   </section>;
+}
+
+/** The private admin key, typed once per browser; the server remembers it for 30 days. */
+function KeyForm({onOpen}: {onOpen: () => Promise<void>}) {
+  const [key, setKey] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); if (busy) return;
+    setBusy(true); setError('');
+    try { await guestRequest({action: 'admin-key', key: key.trim()}); setKey(''); await onOpen(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Please try again.'); }
+    finally { setBusy(false); }
+  }
+  return <form onSubmit={submit}>
+    <h2 className="question">Enter the admin key</h2>
+    <p>Paste it once and let your phone save it. This device stays unlocked for 30 days; Lock forgets it.</p>
+    {/* Lets phone password managers save the key and fill it with a fingerprint or Face ID. */}
+    <input type="text" name="username" autoComplete="username" value="Sendoh admin" readOnly hidden/>
+    <label className="field">Admin key<input type="password" name="password" value={key} onChange={e => setKey(e.target.value)}
+      autoComplete="current-password" minLength={32} maxLength={200} required disabled={busy}/></label>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="screen-actions"><button className="button" disabled={busy}>{busy ? 'Please wait…' : 'Open dashboard'}</button></div>
+  </form>;
 }
