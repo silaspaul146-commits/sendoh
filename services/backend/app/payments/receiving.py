@@ -16,6 +16,7 @@ from app.identity.people import state, person
 from app.payments.providers.mesomb import local_phone
 from app.payments.fee_quotes import configured_policy
 from app.payments.person_execution_state import request_execution, enabled
+from app.payments.payout_guard import announce_change, hold_until
 
 
 class DestinationConsent(BaseModel):
@@ -71,6 +72,8 @@ def own_view(db, user_id):
     return dict(account_masked_phone=('+237 •••••' + phone[-4:]) if phone else None, version=d.version if d else 0, destination=None if d is None else dict(
         id=d.id, method=d.method, masked_phone='+237 •••••' + d.phone[-4:],
         identity_current=destination_current(db, d),
+        # A new receiving number waits a day before payouts go to it.
+        payouts_start_at=hold_until(db, d),
         provider_verified=False, created_at=d.created_at))
 
 
@@ -96,8 +99,10 @@ def router(database, actor, config=None):
             return own_view(db, user.id)
         if version != data.expected_version:
             raise HTTPException(409, 'Receiving details changed. Review them before saving.')
-        db.add(ReceivingDestination(user_id=user.id, version=version + 1,
-            phone=phone, method=data.method, created_at=int(time.time())))
+        new = ReceivingDestination(user_id=user.id, version=version + 1,
+            phone=phone, method=data.method, created_at=int(time.time()))
+        db.add(new)
+        announce_change(db, user.id, old, new)
         try:
             db.commit()
         except IntegrityError:

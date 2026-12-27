@@ -1,6 +1,32 @@
 name: Foundation checks
 on: [push, pull_request]
 jobs:
+  security:
+    # The repository is public: catch leaked keys and known-vulnerable libraries before merge.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Look for committed secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Backend libraries with known vulnerabilities
+        run: |
+          pip install pip-audit
+          # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath on crafted TIFF): no fix released yet.
+          # Sendoh never uses ImageMath and only decodes JPEG, PNG and WebP. Remove when fixed.
+          pip-audit -r services/backend/requirements.lock --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Website libraries with known vulnerabilities
+        working-directory: apps/guest_web
+        run: npm audit --omit=dev --audit-level=high
   backend:
     runs-on: ubuntu-latest
     services:

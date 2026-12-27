@@ -12,7 +12,8 @@ def sanitize_avatar(value: str | None) -> str | None:
         raw = base64.b64decode(value, validate=True)
         if len(raw) > 200_000:
             raise ValueError('too large')
-        with Image.open(BytesIO(raw)) as source:
+        # Only these decoders ever run on an upload; TIFF and other parsers are never touched.
+        with Image.open(BytesIO(raw), formats=('JPEG', 'PNG', 'WEBP')) as source:
             if source.format not in ('JPEG', 'PNG', 'WEBP') or source.width * source.height > 4_000_000:
                 raise ValueError('unsupported image')
             source.load()

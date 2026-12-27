@@ -16,6 +16,7 @@ from app.core.models import User, MoneyRequest, PersonQuote, PersonOrder, Receiv
 from app.payments.receiving import Preflight, identity_phone, current_destination, destination_current
 from app.identity.people import state, person
 from app.payments.fee_quotes import configured_policy, calculate, payout_fee_budgeted
+from app.payments.payout_guard import hold_until
 from app.payments.person_execution_state import request_execution, enabled
 
 
@@ -42,6 +43,8 @@ def quote_view(db, q, config=None):
         unavailable = 'PAYER_NOT_TEST_NUMBER'
     elif d.phone not in config.test_phones:
         unavailable = 'RECIPIENT_NOT_TEST_NUMBER'
+    elif hold_until(db, d):
+        unavailable = 'RECIPIENT_NUMBER_JUST_CHANGED'
     else:
         unavailable = None
     return dict(id=q.id, purpose='REQUEST_PAYMENT' if q.request_id else 'PERSON_PAYMENT',

@@ -4,6 +4,8 @@
 /// Did my contribution count? All figures come from the server.
 library;
 
+import 'package:sendoh_organizer/core/secure_screen.dart';
+
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/core/config.dart';
 
@@ -300,7 +302,8 @@ class SettlementScreen extends StatefulWidget {
   State<SettlementScreen> createState() => _SettlementScreenState();
 }
 
-class _SettlementScreenState extends State<SettlementScreen> {
+class _SettlementScreenState extends State<SettlementScreen>
+    with SecureWindow<SettlementScreen> {
   Map<String, dynamic>? overview;
   String? error;
   bool busy = false, showFees = false;

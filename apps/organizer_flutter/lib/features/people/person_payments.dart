@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/secure_screen.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/account/money_numbers.dart';
 import 'dart:async';
@@ -216,7 +217,7 @@ class PersonCheckout extends StatefulWidget {
 }
 
 class _PersonCheckoutState extends State<PersonCheckout>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SecureWindow<PersonCheckout> {
   static const storage = FlutterSecureStorage();
   static bool submitting = false;
   Map<String, dynamic>? quote, order, pending;
@@ -809,6 +810,8 @@ class _PersonPaymentHistoryState extends State<PersonPaymentHistory> {
 String unavailableReason(Object? code) => switch (code) {
       'PAYER_NOT_TEST_NUMBER' =>
         t('Test payments need a test Mobile Money number. Pick one above.'),
+      'RECIPIENT_NUMBER_JUST_CHANGED' =>
+        t('They just changed where they receive money. For safety, try again in a day.'),
       'RECIPIENT_NOT_TEST_NUMBER' =>
         t('They need to receive on a test Mobile Money number first.'),
       _ => t('Payments are paused right now. Nothing was charged.'),

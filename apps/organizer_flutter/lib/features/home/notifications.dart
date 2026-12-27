@@ -1,5 +1,7 @@
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/people/person_payments.dart';
+import 'package:sendoh_organizer/features/account/money_numbers.dart'
+    show MoneyNumbersSection;
 import 'package:flutter/material.dart';
 import 'package:sendoh_organizer/core/api.dart';
 import 'package:sendoh_organizer/design/design.dart';
@@ -8,7 +10,8 @@ import 'package:sendoh_organizer/main.dart' show CollectionDetail;
 import 'package:sendoh_organizer/core/push_service.dart';
 import 'package:sendoh_organizer/features/collections/contribution_checkout.dart';
 import 'package:sendoh_organizer/features/people/money_requests.dart';
-import 'package:sendoh_organizer/features/collections/settlement.dart' show SettlementScreen;
+import 'package:sendoh_organizer/features/collections/settlement.dart'
+    show SettlementScreen;
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
@@ -167,6 +170,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) =>
                 MoneyRequestDetail(api: widget.api, id: item['request_id'])));
+      } else if (item['kind'] == 'RECEIVING_CHANGED') {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+                appBar: AppBar(title: Text(t('Mobile money numbers'))),
+                body: ListView(padding: const EdgeInsets.all(20), children: [
+                  MoneyNumbersSection(api: widget.api, showTitle: false)
+                ]))));
       } else if (item['kind'] == 'RECEIVING_SETUP_NEEDED') {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => ReceivingDetails(api: widget.api)));

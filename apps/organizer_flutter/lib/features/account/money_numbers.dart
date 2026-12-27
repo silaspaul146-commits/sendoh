@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/secure_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -168,7 +169,12 @@ class _MoneyNumbersSectionState extends State<MoneyNumbersSection> {
         .map((n) => Map<String, dynamic>.from(n as Map))
         .toList();
     final full = numbers.length >= ((data?['limit'] as num?) ?? 3);
+    final holdUntil = (data?['payouts_start_at'] as num?)?.toInt();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (holdUntil != null) ...[
+        PayoutHoldNotice(until: holdUntil),
+        const SizedBox(height: 12),
+      ],
       if (widget.showTitle)
         Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
@@ -221,7 +227,8 @@ class AddNumberScreen extends StatefulWidget {
   State<AddNumberScreen> createState() => _AddNumberScreenState();
 }
 
-class _AddNumberScreenState extends State<AddNumberScreen> {
+class _AddNumberScreenState extends State<AddNumberScreen>
+    with SecureWindow<AddNumberScreen> {
   final phone = TextEditingController(), code = TextEditingController();
   String? method, error, testCode, challenge, numberId, masked;
   bool chosenByHand = false, pay = false, receive = true, busy = false;
@@ -456,7 +463,8 @@ class NumberDetailScreen extends StatefulWidget {
   State<NumberDetailScreen> createState() => _NumberDetailScreenState();
 }
 
-class _NumberDetailScreenState extends State<NumberDetailScreen> {
+class _NumberDetailScreenState extends State<NumberDetailScreen>
+    with SecureWindow<NumberDetailScreen> {
   late Map<String, dynamic> n = widget.number;
   bool busy = false, changed = false;
   String? error;
@@ -727,7 +735,8 @@ class ChangeSignInNumberScreen extends StatefulWidget {
       _ChangeSignInNumberScreenState();
 }
 
-class _ChangeSignInNumberScreenState extends State<ChangeSignInNumberScreen> {
+class _ChangeSignInNumberScreenState extends State<ChangeSignInNumberScreen>
+    with SecureWindow<ChangeSignInNumberScreen> {
   final phone = TextEditingController(), code = TextEditingController();
   String? challenge, testCode, error;
   bool busy = false;
@@ -830,4 +839,31 @@ class _ChangeSignInNumberScreenState extends State<ChangeSignInNumberScreen> {
                     style: const TextStyle(color: SendohColors.red))),
         ]),
       );
+}
+
+/// A new receiving number waits a day before payouts go to it, so a stolen
+/// SIM can't redirect a pot before the owner notices.
+class PayoutHoldNotice extends StatelessWidget {
+  const PayoutHoldNotice({super.key, required this.until});
+  final int until;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = DateTime.fromMillisecondsSinceEpoch(until * 1000);
+    final time =
+        '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    return SurfaceCard(
+        color: const Color(0xFFFFF8EC),
+        child: Row(children: [
+          const Icon(Icons.shield_outlined, color: SendohColors.amber),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Text(
+                  t('For your safety, payouts to your new receiving number start {date} at {time}.',
+                      {'date': displayDate(at.toIso8601String()), 'time': time}),
+                  style: SendohTextStyles.bodyMedium)),
+          InfoButton(t('Why the wait?'),
+              t('If someone took over your SIM, they could point your payouts at their own phone. A day’s wait gives you time to notice. Switching back to a number you used before is instant.')),
+        ]));
+  }
 }

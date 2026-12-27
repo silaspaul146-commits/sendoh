@@ -1,0 +1,18 @@
+# Weekly pull requests when a dependency has a known security fix or update.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /services/backend
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /apps/guest_web
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 5
+  - package-ecosystem: pub
+    directory: /apps/organizer_flutter
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}

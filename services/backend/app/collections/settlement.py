@@ -38,6 +38,7 @@ from app.payments import pricing
 from app.payments.provider_claims import claim
 from app.payments.providers.mesomb import ReconciliationRequired, submission_reason
 from app.payments.receiving import current_destination, destination_current
+from app.payments.payout_guard import hold_until
 
 logger = logging.getLogger('sendoh.payouts')
 
@@ -51,6 +52,7 @@ BLOCKER_TEXT = {
     'NOTHING_TO_SEND': 'There is no confirmed Mobile Money to send.',
     'RECEIVING_DETAILS_NEEDED': 'Add where you receive Mobile Money.',
     'SETTLEMENT_NOT_AVAILABLE': 'Settlement is not available yet.',
+    'RECEIVING_NUMBER_JUST_CHANGED': 'The receiving number was just changed. For safety, payouts to a new number start 24 hours after the change.',
     'SANDBOX_RECEIVER_NOT_ALLOWED': 'To receive in the sandbox, add 600000001 (MTN MoMo) to your Mobile Money numbers.',
     'PAYOUT_FEE_CONTRACT_NOT_VERIFIED': 'Payout fees are not yet supported.',
     'FEES_EXCEED_PROCEEDS': 'Fees are larger than the confirmed Mobile Money.',
@@ -171,6 +173,8 @@ def quote(db, c, organizer_id, config, policy):
         blockers.append('SETTLEMENT_NOT_AVAILABLE')
     elif dest is not None and dest.phone not in config.test_phones:
         blockers.append('SANDBOX_RECEIVER_NOT_ALLOWED')
+    if dest is not None and hold_until(db, dest):
+        blockers.append('RECEIVING_NUMBER_JUST_CHANGED')
     amounts = None
     if priced and r['mobile_money'] > 0 and not r['_unverified']:
         # Priced collections: the organizer receives the pricing payout of the shares

@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/secure_screen.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -525,7 +526,8 @@ class MoneyRequestDetail extends StatefulWidget {
   State<MoneyRequestDetail> createState() => _MoneyRequestDetailState();
 }
 
-class _MoneyRequestDetailState extends State<MoneyRequestDetail> {
+class _MoneyRequestDetailState extends State<MoneyRequestDetail>
+    with SecureWindow<MoneyRequestDetail> {
   Map<String, dynamic>? data;
   String? error;
   bool busy = false;

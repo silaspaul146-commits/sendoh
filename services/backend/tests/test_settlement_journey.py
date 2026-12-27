@@ -190,3 +190,23 @@ def test_round_two_starts_clean_and_round_one_stays_paid(trip):
 def _pre_pricing_collections(monkeypatch):
     """These tests cover collections created before pricing (payer pays exactly the share)."""
     monkeypatch.setenv("SENDOH_COLLECTION_PRICING", "0")
+
+
+def test_new_receiving_number_holds_the_payout(trip):
+    """SIM takeover: point payouts at a new phone, then close. The payout waits a day."""
+    import time as _time
+    from app.core.models import MoneyNumber, ReceivingDestination, User
+    client, c = trip
+    ready_to_close(client, c)
+    object.__setattr__(client.app.state.mesomb_config, 'test_phones',
+                       frozenset(('670000000', '682248238', '670111222')))
+    with client.app.state.sessions() as db:
+        alice = db.scalar(select(User.id).where(User.username == 'alice'))
+        now = int(_time.time())
+        db.add(MoneyNumber(user_id=alice, phone='670111222', method='MTN', created_at=now, verified_at=now))
+        db.add(ReceivingDestination(user_id=alice, version=2, phone='670111222', method='MTN', created_at=now))
+        db.commit()
+    o = overview(client, c)
+    assert 'RECEIVING_NUMBER_JUST_CHANGED' in [b['code'] for b in o['blockers']]
+    assert close(client, c, 46560).status_code == 409
+    assert deposits(client) == []

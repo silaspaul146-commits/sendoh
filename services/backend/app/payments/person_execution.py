@@ -20,6 +20,7 @@ from app.payments.provider_claims import claim
 from app.payments.person_execution_state import enabled, request_execution
 from app.payments.receiving import current_destination, destination_current, identity_phone
 from app.payments.fee_quotes import configured_policy, payout_fee_budgeted
+from app.payments.payout_guard import hold_until
 
 logger = logging.getLogger('sendoh.payouts')
 
@@ -335,6 +336,8 @@ def router(database, actor, sessions, config):
             raise HTTPException(409, 'In the sandbox, both people must use 600000001 (MTN MoMo) as their Mobile Money number.')
         if not payout_fee_budgeted(q):
             raise HTTPException(409, 'Sending is paused while we check payout fees. No money has moved.')
+        if hold_until(db, d):
+            raise HTTPException(409, 'They just changed where they receive money. For safety, try again in a day. No money has moved.')
         # Lock request and order with conditional writes before durable dispatch.
         if r:
             changed = db.execute(update(MoneyRequest).where(MoneyRequest.id == r.id,
