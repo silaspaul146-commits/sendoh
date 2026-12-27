@@ -95,7 +95,7 @@ jobs:
       - name: Verify packaged Sendoh branding
         run: bash scripts/verify_apk_brand.sh apps/organizer_flutter/build/app/outputs/flutter-apk/app-release.apk
       - name: Upload Android APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sendoh-android-staging
           path: apps/organizer_flutter/build/app/outputs/flutter-apk/app-release.apk
