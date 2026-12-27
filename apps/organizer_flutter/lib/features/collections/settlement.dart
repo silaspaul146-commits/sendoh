@@ -380,6 +380,13 @@ class _SettlementScreenState extends State<SettlementScreen>
       if (mounted) {
         setState(() => overview = Map<String, dynamic>.from(data));
         schedule();
+        // Sendoh sends it and confirms in the background; push says when it lands.
+        finishToHome(context,
+            icon: Icons.send_rounded,
+            title: t('Sending the money'),
+            body: t(
+                '{amount} is on its way. We’ll let you know when it arrives.',
+                {'amount': coordinationMoney(quote['payout_amount'])}));
       }
     } on ApiException catch (e) {
       // A conflict may mean the payout already exists: show its real state.

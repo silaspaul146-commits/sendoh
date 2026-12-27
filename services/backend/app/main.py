@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import create_engine, select, text, event
 from sqlalchemy.orm import sessionmaker
 from app.payments.payout_probe import router as payout_probe_router
@@ -33,6 +34,12 @@ from app.payments.person_orders import router as person_orders_router
 from app.payments.person_execution import router as person_execution_router
 from app.payments.mesomb_payments import configuration, router as mesomb_router, lifespan_with_payments
 from app.payments.providers.mesomb import MeSombClient
+
+
+
+class ClearActivity(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    id: str | None = Field(default=None, max_length=36)
 
 
 def create_app(database_url=None):
@@ -157,9 +164,21 @@ def create_app(database_url=None):
     @app.get('/api/v1/me/activity')
     def activity(user=Depends(actor), db=Depends(database)):
         rows = db.execute(select(Activity, Collection.name).join(Collection, Collection.id == Activity.collection_id)
-                          .where(Activity.organizer_id == user.id).order_by(Activity.created_at.desc())).all()
+                          .where(Activity.organizer_id == user.id, Activity.cleared_at.is_(None))
+                          .order_by(Activity.created_at.desc())).all()
         return [dict(id=a.id, message=a.message, collection_name=name, created_at=a.created_at.isoformat())
                 for a, name in rows]
+
+    @app.post('/api/v1/me/activity/clear')
+    def clear_activity(data: ClearActivity, user=Depends(actor), db=Depends(database)):
+        """Clear one update ({"id": ...}) or all of them ({}). Records stay."""
+        from sqlalchemy import update as sql_update
+        query = sql_update(Activity).where(Activity.organizer_id == user.id, Activity.cleared_at.is_(None))
+        if data.id is not None:
+            query = query.where(Activity.id == data.id)
+        result = db.execute(query.values(cleared_at=int(time.time())))
+        db.commit()
+        return {'cleared': result.rowcount}
     app.include_router(router(database, actor, bearer, settings, sender))
     app.include_router(invitation_router(database, actor, web_url))
     app.include_router(collection_reminders_router(database, actor))

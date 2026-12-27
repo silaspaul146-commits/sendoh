@@ -237,6 +237,42 @@ class ActivityView extends ConsumerStatefulWidget {
 class _ActivityViewState extends ConsumerState<ActivityView> {
   late Future<List<ActivityItem>> items;
 
+  /// Updates cleared on this screen, hidden at once while the server catches up.
+  final cleared = <String>{};
+
+  Future<void> clear(ActivityItem? item) async {
+    final api = ref.read(apiProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    if (item == null) {
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+                title: Text(t('Clear all updates?')),
+                content: Text(
+                    t('Payments stay. Only collection updates are cleared.')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(d, false),
+                      child: Text(t('Cancel'))),
+                  TextButton(
+                      onPressed: () => Navigator.pop(d, true),
+                      child: Text(t('Clear'))),
+                ],
+              ));
+      if (ok != true) return;
+    }
+    final id = item?.data['id'] as String?;
+    if (id != null) setState(() => cleared.add(id));
+    try {
+      await api.request('/me/activity/clear', body: {if (id != null) 'id': id});
+      if (item == null) onUpdate();
+    } catch (_) {
+      if (id != null && mounted) setState(() => cleared.remove(id));
+      messenger.showSnackBar(
+          SnackBar(content: Text(t('Couldn’t clear that. Try again.'))));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -300,7 +336,10 @@ class _ActivityViewState extends ConsumerState<ActivityView> {
   Widget build(BuildContext context) => FutureBuilder<List<ActivityItem>>(
       future: items,
       builder: (context, snapshot) {
-        final all = snapshot.data ?? const <ActivityItem>[];
+        final all = (snapshot.data ?? const <ActivityItem>[])
+            .where((i) => !cleared.contains(i.data['id']))
+            .toList();
+        final updates = all.where((i) => i.kind == ActivityKind.update);
         final moving = all.where((i) => i.inProgress).toList();
         final history =
             byDay(all.where((i) => !i.inProgress).toList(), DateTime.now());
@@ -327,6 +366,12 @@ class _ActivityViewState extends ConsumerState<ActivityView> {
                         message: t(
                             'Payments and collection updates will show up here.'),
                         icon: Icons.history),
+                  if (updates.isNotEmpty)
+                    Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                            onPressed: () => clear(null),
+                            child: Text(t('Clear updates')))),
                   if (moving.isNotEmpty) ...[
                     InProgressCard(items: moving, onOpen: open),
                     const SizedBox(height: 12),
@@ -338,11 +383,28 @@ class _ActivityViewState extends ConsumerState<ActivityView> {
                             style: const TextStyle(
                                 fontSize: 19, fontWeight: FontWeight.w800))),
                     for (final item in group) ...[
-                      ActivityRow(
-                          item: item,
-                          onTap: item.kind == ActivityKind.update
-                              ? null
-                              : () => open(item)),
+                      // Updates swipe away; payments stay, as receipts.
+                      if (item.kind == ActivityKind.update &&
+                          item.data['id'] is String)
+                        Dismissible(
+                            key: ValueKey('update-${item.data['id']}'),
+                            direction: DismissDirection.endToStart,
+                            background: Container(
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.only(right: 20),
+                                color: SendohColors.tealSoft,
+                                child: Text(t('Clear'),
+                                    style: const TextStyle(
+                                        color: SendohColors.teal,
+                                        fontWeight: FontWeight.w600))),
+                            onDismissed: (_) => clear(item),
+                            child: ActivityRow(item: item, onTap: null))
+                      else
+                        ActivityRow(
+                            item: item,
+                            onTap: item.kind == ActivityKind.update
+                                ? null
+                                : () => open(item)),
                       const Divider(height: 1),
                     ],
                   ],

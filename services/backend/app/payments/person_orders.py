@@ -32,7 +32,7 @@ class AcceptQuote(BaseModel):
     consent: Literal['ACCEPT_QUOTED_TOTAL']
 
 
-def quote_view(db, q, config=None):
+def quote_view(db, q, config=None, photos=True):
     d = db.get(ReceivingDestination, q.destination_id)
     request = db.get(MoneyRequest, q.request_id) if q.request_id else None
     live = q.expires_at > int(time.time())
@@ -48,7 +48,7 @@ def quote_view(db, q, config=None):
     else:
         unavailable = None
     return dict(id=q.id, purpose='REQUEST_PAYMENT' if q.request_id else 'PERSON_PAYMENT',
-        request_id=q.request_id, recipient=person(db.get(User, q.beneficiary_id)),
+        request_id=q.request_id, recipient=person(db.get(User, q.beneficiary_id), photos),
         reason=request.reason if request else None,
         payer_method=q.payer_method, receiving_method=d.method,
         # The recipient's own consented destination, masked; never the payer's choice.
@@ -60,12 +60,12 @@ def quote_view(db, q, config=None):
         unavailable_reason=unavailable)
 
 
-def order_view(db, o, config=None):
+def order_view(db, o, config=None, photos=False):
     from app.payments.person_execution import execution_view
     execution = execution_view(db, o.id)
-    quote = quote_view(db, db.get(PersonQuote, o.quote_id), config)
+    quote = quote_view(db, db.get(PersonQuote, o.quote_id), config, photos)
     status = 'EXPIRED' if o.status == 'READY' and o.expires_at <= int(time.time()) else o.status
-    result = dict(id=o.id, quote=quote, payer=person(db.get(User, o.payer_id)),
+    result = dict(id=o.id, quote=quote, payer=person(db.get(User, o.payer_id), photos),
         status=status, phase=status,
         collection_status=o.collection_status, delivery_status=o.delivery_status,
         receipt_available=False, execution_available=bool(enabled(config) and not execution
@@ -231,7 +231,7 @@ def router(database, actor, config):
 
     @routes.get('/orders/{id}')
     def detail(id: str, user=Depends(actor), db=Depends(database)):
-        return order_view(db, owned(db, id, user), config)
+        return order_view(db, owned(db, id, user), config, photos=True)
 
     @routes.get('/activity')
     def activity(user=Depends(actor), db=Depends(database)):

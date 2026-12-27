@@ -107,6 +107,10 @@ void main() {
     expect(find.text('Paid. Thank you!'), findsNothing);
     expect(find.text('Simulate successful payment'), findsNothing);
     expect(find.text('Confirming your payment'), findsOneWidget);
+    // Approval happens on the phone: one popup, no screen to babysit.
+    expect(find.text('Got it'), findsOneWidget);
+    expect(find.textContaining('Approve 1,000 FCFA in the Mobile Money prompt'),
+        findsOneWidget);
     expect(api.keys.length, 1);
     api.outcome = 'SUCCEEDED';
     await tester.pump(const Duration(seconds: 6));

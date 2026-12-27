@@ -270,6 +270,19 @@ class _ContributionCheckoutState extends State<ContributionCheckout>
             payment = Map<String, dynamic>.from(result);
             step = payment!['status'] == 'PENDING' ? 3 : 4;
           });
+          // Approval happens on the Mobile Money phone; Sendoh confirms in the
+          // background and notifies. Nothing to wait for here.
+          if (payment!['status'] == 'PENDING') {
+            finishToHome(context,
+                icon: Icons.phonelink_ring_outlined,
+                title: t('Approve on your phone'),
+                body: t(
+                    'Approve {amount} in the Mobile Money prompt. We’ll let you know when it’s confirmed.',
+                    {
+                      'amount': coordinationMoney(
+                          payment!['charged_amount'] ?? quote?['total'])
+                    }));
+          }
         }
       });
 
@@ -471,23 +484,13 @@ class _ContributionCheckoutState extends State<ContributionCheckout>
                       : t('Confirming your payment'),
                   body: awaiting
                       ? t('Check your phone for the Mobile Money prompt.')
-                      : t('Please don’t pay again. You can leave; it’ll be here.')),
-              const SizedBox(height: 28),
-              SurfaceCard(
-                  child: Column(children: [
-                ..._amountRows(payment!),
-                const Divider(height: 20),
-                SummaryRow(
-                    t('Using'),
-                    '${payment!['method'] == 'MTN' ? 'MTN MoMo' : 'Orange Money'} ${payment!['payer_masked'] ?? ''}'
-                        .trim()),
-              ])),
+                      : t('Please don’t pay again.')),
               const SizedBox(height: 12),
-              Center(
-                  child: TextButton.icon(
-                      onPressed: busy ? null : reload,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: Text(t('Refresh')))),
+              // It updates by itself; no button to press.
+              Text(
+                  '${coordinationMoney(payment!['charged_amount'] ?? payment!['amount'])} · ${payment!['method'] == 'MTN' ? 'MTN MoMo' : 'Orange Money'}',
+                  textAlign: TextAlign.center,
+                  style: SendohTextStyles.caption),
             ],
             if (step == 4) ...[
               const SizedBox(height: 24),

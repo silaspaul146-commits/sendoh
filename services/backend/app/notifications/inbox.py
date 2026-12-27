@@ -232,7 +232,8 @@ def router(database, actor, bearer, settings, push_enabled):
               user=Depends(actor), db=Depends(database)):
         materialize_invitations(db, user)
         db.commit()
-        query = select(Notification).where(Notification.user_id == user.id)
+        query = select(Notification).where(Notification.user_id == user.id,
+                                           Notification.cleared_at.is_(None))
         if before:
             cursor = db.scalar(select(Notification).where(Notification.id == before, Notification.user_id == user.id))
             if not cursor:
@@ -241,7 +242,8 @@ def router(database, actor, bearer, settings, push_enabled):
                 and_(Notification.created_at == cursor.created_at, Notification.id < cursor.id)))
         rows = db.scalars(query.order_by(Notification.created_at.desc(), Notification.id.desc()).limit(51)).all()
         unread = db.scalar(select(func.count()).select_from(Notification).where(
-            Notification.user_id == user.id, Notification.read_at.is_(None)))
+            Notification.user_id == user.id, Notification.read_at.is_(None),
+            Notification.cleared_at.is_(None)))
         return dict(items=[serialize(db, n) for n in rows[:50]], unread_count=unread,
                     next_cursor=rows[49].id if len(rows) > 50 else None, push_available=push_enabled)
 
@@ -254,6 +256,27 @@ def router(database, actor, bearer, settings, push_enabled):
                    .values(read_at=int(time.time())))
         db.commit()
         return {'ok': True}
+
+    @routes.post('/notifications/{notification_id}/clear')
+    def clear(notification_id: str, user=Depends(actor), db=Depends(database)):
+        now = int(time.time())
+        result = db.execute(update(Notification).where(
+            Notification.id == notification_id, Notification.user_id == user.id)
+            .values(cleared_at=now, read_at=func.coalesce(Notification.read_at, now)))
+        if result.rowcount != 1:
+            db.rollback()
+            raise HTTPException(404, 'Notification not found.')
+        db.commit()
+        return {'ok': True}
+
+    @routes.post('/notifications/clear-all')
+    def clear_all(user=Depends(actor), db=Depends(database)):
+        now = int(time.time())
+        result = db.execute(update(Notification).where(
+            Notification.user_id == user.id, Notification.cleared_at.is_(None))
+            .values(cleared_at=now, read_at=func.coalesce(Notification.read_at, now)))
+        db.commit()
+        return {'cleared': result.rowcount}
 
     @routes.post('/push-devices/register')
     def register(data: RegisterDevice, user=Depends(actor), credentials=Depends(bearer), db=Depends(database)):
