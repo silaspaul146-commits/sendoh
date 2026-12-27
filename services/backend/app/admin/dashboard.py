@@ -1,0 +1,246 @@
+"""The operator dashboard: money through Sendoh, and what Sendoh earns.
+
+Only accounts named in SENDOH_ADMIN_USERNAMES (comma-separated usernames) can
+read it; everyone else gets 404, as if it did not exist. Every view is written
+to the audit log. The numbers carry no phone numbers or names: amounts, counts,
+states, short references.
+
+What counts:
+- Collections: provider payments that SUCCEEDED. `amount` is the share that
+  reaches the pot; Sendoh's fee and the Mobile Money fee were charged on top.
+  Where MeSomb confirmed what it kept (`confirmed_provider_fee`), that is shown
+  next to what was charged, so the real collection rate can be checked.
+- Person payments: executions that SUCCEEDED, with the quote's amounts.
+- Payouts: settlements DELIVERED. Older collections paid a payout fee there,
+  and the first pricing took Sendoh's settlement fee there.
+- Refunded payments count as neither volume nor revenue.
+- Every period is compared with the one just before it, of the same length.
+
+Everything is sandbox money until live payments are on (`mode` says so).
+"""
+import os
+import time
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
+
+from app.core.audit import audit
+from app.core.models import (AuditEvent, Collection, PersonExecution, PersonOrder, PersonQuote,
+                             ProviderPayment, Settlement, User)
+
+DAY = 86_400
+STUCK_AFTER = 3_600  # a payment still pending after an hour needs a look
+
+
+def admin_usernames() -> set[str]:
+    raw = os.getenv('SENDOH_ADMIN_USERNAMES', '')
+    return {name.strip().lower().lstrip('@') for name in raw.split(',') if name.strip()}
+
+
+def is_admin(user) -> bool:
+    return bool(user.username) and user.username.lower() in admin_usernames()
+
+
+def _day(ts: int) -> str:
+    return time.strftime('%Y-%m-%d', time.gmtime(ts))
+
+
+def _ref(value: str) -> str:
+    return value.replace('-', '')[:8].upper()
+
+
+def _count(db, model, *where):
+    return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+
+def _window(db, start: int, end: int, series: dict | None = None, recent: list | None = None) -> dict:
+    """Everything that happened in [start, end)."""
+    col = dict(count=0, shares=0, charged=0, mobile_money_charged=0, sendoh=0,
+               confirmed_count=0, confirmed_charged=0, confirmed_kept=Decimal(0))
+    per = dict(count=0, sent=0, charged=0, mobile_money=0, sendoh=0)
+    out = dict(count=0, sent=0, fees=0, sendoh=0)
+    networks = {'MTN': 0, 'ORANGE': 0}
+    payers = set()
+
+    def mark(ts, volume, revenue, count):
+        bucket = series.get(_day(ts)) if series is not None else None
+        if bucket:
+            bucket['volume'] += volume
+            bucket['revenue'] += revenue
+            bucket['count'] += count
+
+    for p in db.scalars(select(ProviderPayment).where(
+            ProviderPayment.status == 'SUCCEEDED', ProviderPayment.updated_at >= start,
+            ProviderPayment.updated_at < end)):
+        charged, sendoh, mm = p.charged_amount or p.amount, p.sendoh_fee or 0, p.collection_fee or 0
+        col['count'] += 1
+        col['shares'] += p.amount
+        col['charged'] += charged
+        col['mobile_money_charged'] += mm
+        col['sendoh'] += sendoh
+        if p.confirmed_provider_fee is not None:
+            col['confirmed_count'] += 1
+            col['confirmed_charged'] += charged
+            col['confirmed_kept'] += p.confirmed_provider_fee
+        networks[p.method] = networks.get(p.method, 0) + p.amount
+        payers.add(p.payer_id)
+        mark(p.updated_at, p.amount, sendoh, 1)
+        if recent is not None:
+            recent.append(dict(at=p.updated_at, kind='CONTRIBUTION', ref=_ref(p.id), amount=p.amount,
+                               fees=charged - p.amount, sendoh=sendoh, method=p.method))
+
+    rows = db.execute(select(PersonExecution, PersonQuote, PersonOrder)
+                      .join(PersonOrder, PersonOrder.id == PersonExecution.order_id)
+                      .join(PersonQuote, PersonQuote.id == PersonOrder.quote_id)
+                      .where(PersonExecution.state == 'SUCCEEDED',
+                             PersonExecution.updated_at >= start,
+                             PersonExecution.updated_at < end)).all()
+    for ex, q, order in rows:
+        a = q.amounts or {}
+        sent, sendoh = int(a.get('recipient_amount', 0)), int(a.get('sendoh_fee', 0))
+        charged = int(a.get('total_debit', sent))
+        per['count'] += 1
+        per['sent'] += sent
+        per['charged'] += charged
+        per['mobile_money'] += int(a.get('collection_fee', 0)) + int(a.get('delivery_fee', 0))
+        per['sendoh'] += sendoh
+        networks[q.payer_method] = networks.get(q.payer_method, 0) + sent
+        payers.add(order.payer_id)
+        mark(ex.updated_at, sent, sendoh, 1)
+        if recent is not None:
+            recent.append(dict(at=ex.updated_at, kind='PERSON_PAYMENT', ref=_ref(order.id), amount=sent,
+                               fees=charged - sent, sendoh=sendoh, method=q.payer_method))
+
+    for s in db.scalars(select(Settlement).where(Settlement.state == 'DELIVERED',
+                                                 Settlement.updated_at >= start,
+                                                 Settlement.updated_at < end)):
+        a = s.amounts or {}
+        sendoh, fees = int(a.get('sendoh_fee') or a.get('payout_sendoh_fee') or 0), int(a.get('fees_total') or 0)
+        out['count'] += 1
+        out['sent'] += s.payout_amount
+        out['fees'] += fees
+        out['sendoh'] += sendoh
+        mark(s.updated_at, 0, sendoh, 0)
+        if recent is not None:
+            recent.append(dict(at=s.updated_at, kind='PAYOUT', ref=_ref(s.id), amount=s.payout_amount,
+                               fees=fees, sendoh=sendoh, method=s.method))
+
+    failed = (_count(db, ProviderPayment, ProviderPayment.status == 'FAILED',
+                     ProviderPayment.updated_at >= start, ProviderPayment.updated_at < end)
+              + _count(db, PersonExecution, PersonExecution.state == 'FAILED',
+                       PersonExecution.updated_at >= start, PersonExecution.updated_at < end))
+    succeeded = col['count'] + per['count']
+    revenue = col['sendoh'] + per['sendoh'] + out['sendoh']
+    volume = col['shares'] + per['sent']
+    as_dt = lambda ts: datetime.fromtimestamp(ts, timezone.utc)  # noqa: E731
+    return dict(
+        col=col, per=per, out=out, networks=networks,
+        totals=dict(
+            volume=volume, revenue=revenue, transactions=succeeded, paying=len(payers),
+            new_users=_count(db, User, User.created_at >= start, User.created_at < end),
+            collections_created=_count(db, Collection, Collection.created_at >= as_dt(start),
+                                       Collection.created_at < as_dt(end)),
+            success_rate=round(succeeded / (succeeded + failed) * 100, 1) if succeeded + failed else None,
+            failed=failed,
+            take_rate=round(revenue / volume * 100, 2) if volume else None,
+            average_payment=round(volume / succeeded) if succeeded else None,
+            revenue_per_payment=round(revenue / succeeded) if succeeded else None,
+        ),
+    )
+
+
+def _change(now, before):
+    if now is None or before is None:
+        return None
+    if before == 0:
+        return None if now == 0 else 'new'
+    return round((now - before) / before * 100, 1)
+
+
+def overview(db, days: int = 30, now: int | None = None) -> dict:
+    now = now or int(time.time())
+    since = now - days * DAY
+    series = {_day(since + DAY * (i + 1)): dict(volume=0, revenue=0, count=0) for i in range(days)}
+    recent: list = []
+    cur = _window(db, since, now + 1, series, recent)
+    prev = _window(db, since - days * DAY, since)
+    col, per, out = cur['col'], cur['per'], cur['out']
+
+    stuck = now - STUCK_AFTER
+    attention = dict(
+        pending_contributions=_count(db, ProviderPayment, ProviderPayment.status == 'PENDING',
+                                     ProviderPayment.created_at < stuck),
+        payouts_in_review=_count(db, Settlement, Settlement.state == 'REVIEW'),
+        payouts_sending=_count(db, Settlement, Settlement.state == 'SENDING', Settlement.created_at < stuck),
+        person_payments_in_review=_count(db, PersonExecution, PersonExecution.state == 'REVIEW'),
+        failed=cur['totals']['failed'],
+    )
+    refusals = dict(db.execute(select(AuditEvent.action, func.count()).where(
+        AuditEvent.at >= since, AuditEvent.action.in_(('LIMIT_REACHED', 'PAYMENT_PAUSED')))
+        .group_by(AuditEvent.action)).all())
+    attention['limit_reached'] = refusals.get('LIMIT_REACHED', 0)
+    attention['payments_paused'] = refusals.get('PAYMENT_PAUSED', 0)
+
+    # Money in Sendoh's care for organisers (all time): shares in, minus payouts.
+    shares_in = db.scalar(select(func.coalesce(func.sum(ProviderPayment.amount), 0)).where(
+        ProviderPayment.status == 'SUCCEEDED')) or 0
+    paid_out = sum(s.payout_amount + int((s.amounts or {}).get('fees_total') or 0)
+                   for s in db.scalars(select(Settlement).where(Settlement.state != 'REVIEW')))
+
+    # All-time running totals, for the growth line.
+    all_time = dict(
+        volume=(shares_in + sum(int((q.amounts or {}).get('recipient_amount', 0)) for q in db.scalars(
+            select(PersonQuote).join(PersonOrder, PersonOrder.quote_id == PersonQuote.id)
+            .join(PersonExecution, PersonExecution.order_id == PersonOrder.id)
+            .where(PersonExecution.state == 'SUCCEEDED')))),
+        users=_count(db, User),
+        collections=_count(db, Collection),
+        active_collections=_count(db, Collection, Collection.status == 'ACTIVE'),
+    )
+
+    confirmed_rate = None
+    if col['confirmed_charged']:
+        confirmed_rate = round(float(col['confirmed_kept'] / col['confirmed_charged'] * 100), 2)
+
+    totals = cur['totals']
+    change = {k: _change(totals[k], prev['totals'][k]) for k in
+              ('volume', 'revenue', 'transactions', 'paying', 'new_users', 'collections_created',
+               'average_payment')}
+    if totals['success_rate'] is not None and prev['totals']['success_rate'] is not None:
+        change['success_rate'] = round(totals['success_rate'] - prev['totals']['success_rate'], 1)
+
+    recent.sort(key=lambda r: r['at'], reverse=True)
+    return dict(
+        mode='SANDBOX', days=days, since=since, until=now, currency='XAF',
+        totals=totals, previous=prev['totals'], change=change,
+        collections=dict(count=col['count'], shares=col['shares'], charged=col['charged'],
+                         mobile_money_charged=col['mobile_money_charged'], sendoh=col['sendoh'],
+                         mobile_money_confirmed=dict(payments=col['confirmed_count'],
+                                                     kept=int(col['confirmed_kept']),
+                                                     rate=confirmed_rate)),
+        person_payments=per,
+        payouts=out,
+        networks=cur['networks'],
+        held=dict(in_collections=max(0, shares_in - paid_out)),
+        all_time=all_time,
+        attention=attention,
+        daily=[dict(day=d, **v) for d, v in series.items()],
+        recent=recent[:12],
+    )
+
+
+def router(database, actor):
+    routes = APIRouter(prefix='/api/v1')
+
+    @routes.get('/admin/overview')
+    def admin_overview(days: int = Query(30, ge=1, le=365), user=Depends(actor),
+                       db=Depends(database)):
+        if not is_admin(user):
+            raise HTTPException(404, 'Not found.')
+        audit(db, user.id, 'DASHBOARD_VIEWED', days=days)
+        db.commit()
+        return overview(db, days)
+
+    return routes

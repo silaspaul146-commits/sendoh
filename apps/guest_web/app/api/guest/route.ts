@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     input = JSON.parse(text);
   } catch { return new NextResponse(null,{status:400}); }
   if (!input || typeof input !== 'object' || Array.isArray(input)) return new NextResponse(null,{status:400});
-  const {action, phone, code, challenge_id, name, id, version, decision, token, amount, method: paymentMethod, payer_phone, request_key, before} = input;
+  const {action, phone, code, challenge_id, name, id, version, decision, token, amount, method: paymentMethod, payer_phone, request_key, before, days} = input;
   let path = '', body: unknown;
   let method = 'POST';
   const publicAction = action === 'code' || action === 'verify';
@@ -61,6 +61,10 @@ export async function POST(request: NextRequest) {
     case 'payment-history':
       if (typeof token !== 'string') return new NextResponse(null,{status:400});
       path=`/me/provider-payments?payer_only=true&collection_token=${encodeURIComponent(token)}${typeof before === 'string' ? '&before='+encodeURIComponent(before) : ''}`; method='GET'; break;
+    case 'admin-overview':
+      // Operator dashboard; the backend answers 404 to anyone it doesn't name.
+      if (!Number.isInteger(days) || days < 1 || days > 365) return new NextResponse(null,{status:400});
+      path=`/admin/overview?days=${days}`; method='GET'; break;
     case 'logout': path='/auth/logout'; body={}; break;
     case 'account-check': path='/me/account/deletion'; method='GET'; break;
     case 'account-delete':

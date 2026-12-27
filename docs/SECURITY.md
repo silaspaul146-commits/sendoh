@@ -46,6 +46,19 @@ which record, how much and when. Never phone numbers, codes, tokens or names.
 - Read it on Render (Shell): `python -m app.core.audit_report 24` (last 24 hours),
   `... 24 LIMIT_REACHED` (one action), `... 168 @username` (one person).
 
+## Operator dashboard
+
+`/admin` on the website shows money moved, Sendoh's revenue, Mobile Money's
+confirmed cut, money still in collections, and what needs a look.
+
+- Only accounts whose @username is in `SENDOH_ADMIN_USERNAMES` (Render,
+  comma-separated) can read it. Everyone else gets "not available", and the
+  API answers 404 as if it did not exist.
+- Sign-in is the normal phone code; the session stays in an http-only cookie.
+- Every view is written to the audit log as `DASHBOARD_VIEWED`.
+- It shows amounts, counts and short references only: no names, no phone numbers.
+- Search engines are told not to index it.
+
 ## The app
 
 - **No screenshots or screen recording** on sign-in codes, Mobile Money numbers,

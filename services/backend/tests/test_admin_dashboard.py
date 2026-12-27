@@ -1,0 +1,72 @@
+"""The operator dashboard: only named accounts see it, it adds up, and it shows no numbers."""
+from sqlalchemy import select
+
+from app.core.models import AuditEvent
+from test_collections import headers
+from test_mesomb_lifecycle import client, setup, create, due, result  # noqa: F401
+from test_person_execution import Provider, flow, start, sweep  # noqa: F401
+from test_person_orders import prepared  # noqa: F401
+
+
+def view(c, who='alice', days=30):
+    return c.get(f'/api/v1/admin/overview?days={days}', headers=headers(who))
+
+
+def test_hidden_from_everyone_not_named(client, monkeypatch):
+    monkeypatch.delenv('SENDOH_ADMIN_USERNAMES', raising=False)
+    assert view(client).status_code == 404
+    monkeypatch.setenv('SENDOH_ADMIN_USERNAMES', 'alice')
+    assert view(client, 'bob').status_code == 404
+    assert client.get('/api/v1/admin/overview').status_code == 401
+
+
+def test_contributions_add_up_and_the_view_is_audited(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_ADMIN_USERNAMES', ' @Alice , someone ')
+    client.app.state.mesomb_client = Provider()
+    c, _ = setup(client)
+    pid = create(client, c).json()['id']
+    due(client, pid)
+    assert result(client, pid)['status'] == 'SUCCEEDED'
+    r = view(client)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body['mode'] == 'SANDBOX'
+    # 1,000 share: Sendoh 25, Mobile Money 32, payer charged 1,057.
+    assert body['collections']['count'] == 1
+    assert body['collections']['shares'] == 1000 and body['collections']['charged'] == 1057
+    assert body['collections']['sendoh'] == 25 and body['collections']['mobile_money_charged'] == 32
+    assert body['totals']['revenue'] == 25 and body['totals']['volume'] == 1000
+    assert body['held']['in_collections'] == 1000
+    assert body['totals']['paying'] == 1 and body['totals']['success_rate'] == 100.0
+    assert body['totals']['average_payment'] == 1000 and body['totals']['take_rate'] == 2.5
+    # Nothing in the period before: growth reads as new, not as a division by zero.
+    assert body['change']['revenue'] == 'new' and body['previous']['revenue'] == 0
+    assert body['networks']['MTN'] == 1000 and body['all_time']['collections'] >= 1
+    assert sum(d['revenue'] for d in body['daily']) == 25 and len(body['daily']) == 30
+    [row] = body['recent']
+    assert row['kind'] == 'CONTRIBUTION' and row['fees'] == 57 and len(row['ref']) == 8
+    assert '670000000' not in r.text and 'payer_phone' not in r.text
+    with client.app.state.sessions() as db:
+        [e] = db.scalars(select(AuditEvent).where(AuditEvent.action == 'DASHBOARD_VIEWED')).all()
+        assert e.detail == {'days': 30}
+
+
+def test_person_payments_count(flow, monkeypatch):
+    c, r, o = flow
+    monkeypatch.setenv('SENDOH_ADMIN_USERNAMES', 'alice')
+    assert start(c, o).status_code == 200
+    sweep(c); sweep(c)
+    body = view(c).json()
+    amounts = o['quote']['amounts']
+    assert body['person_payments']['count'] == 1
+    assert body['person_payments']['sent'] == amounts['recipient_amount']
+    assert body['person_payments']['sendoh'] == amounts['sendoh_fee']
+    assert body['person_payments']['charged'] == amounts['total_debit']
+    assert body['recent'][0]['kind'] == 'PERSON_PAYMENT'
+
+
+def test_days_are_bounded(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_ADMIN_USERNAMES', 'alice')
+    assert view(client, days=0).status_code == 422
+    assert view(client, days=400).status_code == 422
+    assert len(view(client, days=7).json()['daily']) == 7
