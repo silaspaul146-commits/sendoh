@@ -1,11 +1,11 @@
 'use client';
 import {useEffect, useState} from 'react';
 import {Brand, GuestChrome, Icon} from '../components';
-import GuestIdentity, {guestRequest, GuestRequestError} from '../guest-identity';
+import {guestRequest, GuestRequestError} from '../guest-identity';
 import {landingFonts} from '../fonts';
 
 type Day = {day: string; volume: number; revenue: number; count: number};
-type Row = {at: number; kind: string; ref: string; amount: number; fees: number; sendoh: number; method: string};
+type Row = {at: number; kind: string; ref: string; amount: number; paid: number; mobile_money: number; fees: number; sendoh: number; method: string};
 type Totals = {volume: number; revenue: number; transactions: number; paying: number; new_users: number;
   collections_created: number; success_rate: number | null; failed: number; take_rate: number | null;
   average_payment: number | null; revenue_per_payment: number | null};
@@ -45,12 +45,16 @@ const ATTENTION: [string, string][] = [
 export default function Dashboard() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState<Overview | null>(null);
+  const [sys, setSys] = useState<SystemView | null>(null);
+  const [view, setView] = useState<'business' | 'system'>('business');
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<'loading' | 'signin' | 'hidden' | 'ready' | 'error'>('loading');
   async function load(d = days) {
     setBusy(true);
     try {
-      setData(await guestRequest({action: 'admin-overview', days: d}));
+      const [o, s] = await Promise.all([guestRequest({action: 'admin-overview', days: d}),
+        guestRequest({action: 'admin-system', days: d})]);
+      setData(o); setSys(s);
       setState('ready');
     } catch (e) {
       if (e instanceof GuestRequestError && e.status === 401) setState('signin');
@@ -63,27 +67,32 @@ export default function Dashboard() {
   if (state === 'signin' || state === 'hidden' || (state === 'loading' && !data)) {
     return <GuestChrome><section className="screen"><header className="screen-header"><h1>Dashboard</h1></header><div className="screen-content">
       {state === 'loading' ? <p role="status">Loading…</p>
-        : state === 'hidden' ? <p>This page isn’t available for this account.</p>
-        : <><p>Sign in with your phone number.</p><GuestIdentity onVerified={() => load()}/></>}
+        : state === 'hidden' ? <p>This page isn’t available.</p>
+        : <KeyForm onOpen={() => load()}/>}
     </div></section></GuestChrome>;
   }
 
   return <div className={`admin ${landingFonts}`}>
     <header className="admin-top">
       <a href="/" aria-label="Sendoh home"><Brand/></a>
+      <div className="admin-tabs" role="tablist" aria-label="View">
+        <button role="tab" aria-selected={view === 'business'} onClick={() => setView('business')}>Finances</button>
+        <button role="tab" aria-selected={view === 'system'} onClick={() => setView('system')}>System</button>
+      </div>
       <div className="admin-controls">
         {data?.mode === 'SANDBOX' && <span className="admin-badge" title="Payments run on MeSomb's sandbox until live payments are on.">Test money</span>}
         <div className="admin-range" role="group" aria-label="Period">
           {[7, 30, 90].map(d => <button key={d} aria-pressed={days === d}
             onClick={() => { setDays(d); void load(d); }}>{d}D</button>)}
         </div>
+        <button className="admin-lock" onClick={async () => { await guestRequest({action: 'admin-logout'}).catch(() => null); setData(null); setSys(null); setState('signin'); }}>Lock</button>
         <button className={`admin-refresh${busy ? ' spin' : ''}`} onClick={() => void load()} aria-label="Refresh">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
         </button>
       </div>
     </header>
     {state === 'error' && <p className="error" role="alert">Couldn’t load the numbers. Try again.</p>}
-    {data && <Body data={data}/>}
+    {view === 'business' ? data && <Body data={data}/> : sys && <System data={sys}/>}
   </div>;
 }
 
@@ -95,7 +104,7 @@ function Body({data}: {data: Overview}) {
   const issues = ATTENTION.filter(([k]) => (data.attention[k] ?? 0) > 0);
   return <main className="admin-main" id="main">
     <div className="admin-title">
-      <h1>Sendoh at a glance</h1>
+      <h1>Finances</h1>
       <p>{period}</p>
     </div>
 
@@ -158,19 +167,7 @@ function Body({data}: {data: Overview}) {
         : issues.map(([k, label]) => <p key={k} className="admin-issue"><Icon name="info" size={17}/><span>{label}</span><b>{data.attention[k]}</b></p>)}
     </section>
 
-    <section className="admin-card admin-full">
-      <h2>Latest activity</h2>
-      {data.recent.length === 0 ? <p className="admin-note">No payments in this period.</p> :
-        <div className="admin-table-wrap"><table className="admin-table">
-          <thead><tr><th>When</th><th>What</th><th>Network</th><th className="num">Amount</th><th className="num">Fees</th><th className="num">Sendoh</th></tr></thead>
-          <tbody>{data.recent.map(r => <tr key={r.kind + r.ref}>
-            <td>{when(r.at)}</td>
-            <td><span className={`admin-kind ${r.kind.toLowerCase()}`}>{KIND[r.kind] ?? r.kind}</span><small className="mono">{r.ref}</small></td>
-            <td>{r.method === 'MTN' ? 'MTN' : r.method === 'ORANGE' ? 'Orange' : r.method}</td>
-            <td className="num strong">{money(r.amount)}</td><td className="num">{money(r.fees)}</td><td className="num teal">{money(r.sendoh)}</td>
-          </tr>)}</tbody>
-        </table></div>}
-    </section>
+    <Ledger rows={data.recent} days={data.days}/>
   </main>;
 }
 
@@ -289,4 +286,211 @@ function bar(x: number, base: number, w: number, h: number) {
   const r = Math.min(4, w / 2, h);
   const y = base - h;
   return `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${base}Z`;
+}
+
+type SystemView = {
+  days: number; until: number;
+  people: {total: number; new: number; new_change: Change; with_username: number; active_day: number;
+    active_week: number; active_month: number; push_enabled: number; platforms: Record<string, number>};
+  collections: {total: number; created: number; created_change: Change; active: number; closed: number;
+    settled: number; draft: number; njangi: number; members: number; members_per_collection: number | null;
+    invitations_sent: number; invitations_accepted: number; acceptance_rate: number | null};
+  activity: {money_requests: number; near_codes: number; notifications: number;
+    sms: Record<string, number>; push: Record<string, number>};
+  health: {stage?: string; version?: string; commit?: string | null; push_configured?: boolean; otp_provider?: string;
+    payments_live?: boolean; mesomb_connected?: boolean; last_mesomb_message: number | null;
+    queues: Record<string, number>};
+  daily: {day: string; signups: number; collections: number}[];
+};
+const pct = (a: number, b: number) => b ? `${Math.round(a / b * 100)}%` : '—';
+const ago = (ts: number | null) => {
+  if (!ts) return 'never';
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  return s < 120 ? 'just now' : s < 7200 ? `${Math.round(s / 60)} min ago` : s < 172800 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`;
+};
+const QUEUES: [string, string][] = [
+  ['push_waiting', 'Notifications waiting over an hour'],
+  ['payments_pending', 'Payments pending over an hour'],
+  ['payouts_sending', 'Payouts sending over an hour'],
+  ['in_review', 'Payments and payouts in review'],
+];
+
+/** How the system is used and whether it is healthy. */
+function System({data}: {data: SystemView}) {
+  const p = data.people, c = data.collections, a = data.activity, h = data.health;
+  const smsSent = a.sms.SENT ?? 0, smsFailed = a.sms.FAILED ?? 0;
+  const pushSent = a.push.SENT ?? 0, pushDead = a.push.DEAD ?? 0;
+  const queues = QUEUES.filter(([k]) => (h.queues[k] ?? 0) > 0);
+  const platforms = Object.entries(p.platforms).sort((x, y) => y[1] - x[1]);
+  const platformTotal = platforms.reduce((n, [, v]) => n + v, 0);
+  const NAMES: Record<string, string> = {android: 'Android', ios: 'iPhone', web: 'Web', other: 'Other'};
+  return <main className="admin-main" id="main">
+    <div className="admin-title"><h1>System</h1><p>last {data.days} days · {h.stage ?? ''}{h.commit ? ` · build ${h.commit.slice(0, 7)}` : ''}</p></div>
+
+    <section className="admin-hero admin-hero-system">
+      <div className="admin-hero-copy">
+        <span className="admin-eyebrow">People</span>
+        <strong className="admin-hero-number">{fmt.format(p.total)}</strong>
+        <Delta value={p.new_change} label={`${fmt.format(p.new)} joined in ${data.days} days`} onDark/>
+        <div className="admin-hero-stats">
+          <div><span>Active today</span><b>{fmt.format(p.active_day)}</b></div>
+          <div><span>This week</span><b>{fmt.format(p.active_week)}</b></div>
+          <div><span>This month</span><b>{fmt.format(p.active_month)}</b></div>
+        </div>
+      </div>
+      <Signups daily={data.daily}/>
+    </section>
+
+    <section className="admin-kpis" aria-label="Collections">
+      <Kpi label="Collections created" value={fmt.format(c.created)} change={c.created_change} hint={`${fmt.format(c.total)} in total`}/>
+      <Kpi label="Active collections" value={fmt.format(c.active)} change={undefined} hint={`${fmt.format(c.njangi)} njangis`}/>
+      <Kpi label="Members" value={fmt.format(c.members)} change={undefined}
+        hint={c.members_per_collection == null ? undefined : `${c.members_per_collection} per collection`}/>
+      <Kpi label="Invitations accepted" value={c.acceptance_rate == null ? '—' : `${c.acceptance_rate}%`} change={undefined}
+        hint={`${fmt.format(c.invitations_accepted)} of ${fmt.format(c.invitations_sent)}`}/>
+    </section>
+
+    <section className="admin-card">
+      <h2>People</h2>
+      <Stat label="Finished their profile" value={pct(p.with_username, p.total)} note={`${fmt.format(p.with_username)} with a @username`}/>
+      <Stat label="Notifications on" value={pct(p.push_enabled, p.total)} note={`${fmt.format(p.push_enabled)} people`}/>
+      <Stat label="Monthly active" value={pct(p.active_month, p.total)} note="signed in within 30 days"/>
+      {platformTotal > 0 && <div className="admin-split">
+        <span className="admin-split-title">Phones in use</span>
+        <div className="admin-split-legend admin-platforms">{platforms.map(([k, v]) =>
+          <span key={k}>{NAMES[k] ?? k} <b>{Math.round(v / platformTotal * 100)}%</b></span>)}</div>
+      </div>}
+    </section>
+
+    <section className="admin-card">
+      <h2>Collections</h2>
+      <Stat label="Active" value={fmt.format(c.active)}/>
+      <Stat label="Closed, waiting to send" value={fmt.format(c.closed)}/>
+      <Stat label="Settled" value={fmt.format(c.settled)}/>
+      {c.draft > 0 && <Stat label="Drafts" value={fmt.format(c.draft)}/>}
+      <Stat label="Njangi rounds" value={fmt.format(c.njangi)}/>
+    </section>
+
+    <section className="admin-card">
+      <h2>Activity</h2>
+      <Stat label="Money requests" value={fmt.format(a.money_requests)}/>
+      <Stat label="Pay-nearby codes" value={fmt.format(a.near_codes)}/>
+      <Stat label="Notifications" value={fmt.format(a.notifications)}/>
+      <Stat label="Push delivered" value={fmt.format(pushSent)} note={pushDead ? `${pushDead} couldn’t be delivered` : undefined} warn={pushDead > pushSent / 10 && pushDead > 0}/>
+      <Stat label="SMS sent" value={fmt.format(smsSent)} note={smsFailed ? `${smsFailed} failed` : undefined} warn={smsFailed > 0}/>
+    </section>
+
+    <section className="admin-card admin-span-2">
+      <h2>Health</h2>
+      <div className="admin-health">
+        <Check ok label="API" value={`up · v${h.version ?? ''}`}/>
+        <Check ok={h.otp_provider === 'camoo' || h.otp_provider === 'infobip'} label="Sign-in codes"
+          value={h.otp_provider === 'camoo' ? 'SMS (Camoo)' : h.otp_provider === 'infobip' ? 'SMS (Infobip)' : h.otp_provider === 'log' ? 'Shown on screen (testing)' : h.otp_provider ?? '—'}/>
+        <Check ok={!!h.push_configured} label="Push notifications" value={h.push_configured ? 'On' : 'Off'}/>
+        <Check ok={!!h.payments_live} label="Payments" value={h.payments_live ? 'Live' : h.mesomb_connected ? 'Sandbox (test money)' : 'Off'}/>
+        <Check ok={!!h.last_mesomb_message} label="Last message from MeSomb" value={ago(h.last_mesomb_message)}/>
+      </div>
+    </section>
+
+    <section className="admin-card">
+      <h2>Queues</h2>
+      {queues.length === 0
+        ? <div className="admin-ok"><span><Icon name="check" size={18}/></span><div><b>All moving</b><p>Nothing stuck.</p></div></div>
+        : queues.map(([k, label]) => <p key={k} className="admin-issue"><Icon name="info" size={17}/><span>{label}</span><b>{h.queues[k]}</b></p>)}
+    </section>
+  </main>;
+}
+
+function Check({ok, label, value}: {ok: boolean; label: string; value: string}) {
+  return <div className={`admin-check ${ok ? 'ok' : 'wait'}`}>
+    <span aria-hidden>{ok ? <Icon name="check" size={14}/> : <Icon name="clock" size={14}/>}</span>
+    <div><small>{label}</small><b>{value}</b></div>
+  </div>;
+}
+
+/** New accounts per day on the teal card. */
+function Signups({daily}: {daily: SystemView['daily']}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...daily.map(d => d.signups));
+  const W = 560, H = 210, gap = 3, bw = W / Math.max(1, daily.length);
+  const h = hover == null ? null : daily[hover];
+  return <div className="admin-area">
+    <div className="admin-area-head"><span>New accounts per day</span><span>peak {fmt.format(max)}</span></div>
+    <div className="admin-area-plot">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`New accounts per day, peak ${max}`} onMouseLeave={() => setHover(null)}>
+        {daily.map((d, i) => {
+          const bh = d.signups ? Math.max(3, d.signups / max * (H - 24)) : 0;
+          return <g key={d.day} onMouseEnter={() => setHover(i)}>
+            <rect x={i * bw} y="0" width={bw} height={H} fill="transparent"/>
+            {bh > 0 && <path d={bar(i * bw + gap / 2, H, Math.max(1, bw - gap), bh)} fill="#fff" fillOpacity={hover === i ? 1 : .78}/>}
+          </g>;
+        })}
+      </svg>
+      {h && <div className="admin-tip light" style={{left: `${(hover! + .5) / daily.length * 100}%`}}>
+        <b>{dayLabel(h.day)}</b><span>{h.signups} new accounts</span><small>{h.collections} collections created</small></div>}
+    </div>
+    <div className="admin-area-foot"><span>{dayLabel(daily[0]?.day ?? '')}</span><span>{dayLabel(daily[daily.length - 1]?.day ?? '')}</span></div>
+  </div>;
+}
+
+/** Every transaction and how its money splits: what the payer paid, Mobile Money's part, Sendoh's cut. */
+function Ledger({rows, days}: {rows: Row[]; days: number}) {
+  const money_rows = rows.filter(r => r.kind !== 'PAYOUT');
+  const sum = (k: 'amount' | 'paid' | 'mobile_money' | 'sendoh') => money_rows.reduce((n, r) => n + r[k], 0);
+  function download() {
+    const head = 'when,what,reference,network,amount,payer_paid,mobile_money,sendoh_cut';
+    const lines = rows.map(r => [new Date(r.at * 1000).toISOString(), KIND[r.kind] ?? r.kind, r.ref, r.method,
+      r.amount, r.paid, r.mobile_money, r.sendoh].join(','));
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent([head, ...lines].join('\n'));
+    a.download = `sendoh-transactions-${days}d.csv`;
+    a.click();
+  }
+  return <section className="admin-card admin-full">
+    <div className="admin-card-head">
+      <div><h2>Transactions</h2><p className="admin-note">Latest {rows.length} in the last {days} days · how each payment splits</p></div>
+      {rows.length > 0 && <button className="admin-link" onClick={download}>Download CSV</button>}
+    </div>
+    {rows.length === 0 ? <p className="admin-note">No payments in this period.</p> :
+      <div className="admin-table-wrap admin-ledger"><table className="admin-table">
+        <thead><tr><th>When</th><th>What</th><th>Network</th><th className="num">Amount</th><th className="num">Payer paid</th>
+          <th className="num">Mobile Money</th><th className="num">Sendoh’s cut</th></tr></thead>
+        <tbody>{rows.map(r => <tr key={r.kind + r.ref}>
+          <td>{when(r.at)}</td>
+          <td><span className="admin-kind">{KIND[r.kind] ?? r.kind}</span><small className="mono">{r.ref}</small></td>
+          <td>{r.method === 'MTN' ? 'MTN' : r.method === 'ORANGE' ? 'Orange' : r.method}</td>
+          <td className="num strong">{money(r.amount)}</td>
+          <td className="num">{r.kind === 'PAYOUT' ? <span className="admin-muted">sent out</span> : money(r.paid)}</td>
+          <td className="num">{money(r.mobile_money)}</td>
+          <td className="num teal">{money(r.sendoh)}</td>
+        </tr>)}</tbody>
+        {money_rows.length > 0 && <tfoot><tr>
+          <td colSpan={3}>Total for these payments</td>
+          <td className="num">{money(sum('amount'))}</td><td className="num">{money(sum('paid'))}</td>
+          <td className="num">{money(sum('mobile_money'))}</td><td className="num teal">{money(sum('sendoh'))}</td>
+        </tr></tfoot>}
+      </table></div>}
+  </section>;
+}
+
+/** The private admin key, typed once per browser; the server remembers it for 30 days. */
+function KeyForm({onOpen}: {onOpen: () => Promise<void>}) {
+  const [key, setKey] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); if (busy) return;
+    setBusy(true); setError('');
+    try { await guestRequest({action: 'admin-key', key: key.trim()}); setKey(''); await onOpen(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Please try again.'); }
+    finally { setBusy(false); }
+  }
+  return <form onSubmit={submit}>
+    <h2 className="question">Enter the admin key</h2>
+    <p>Paste it once and let your phone save it. This device stays unlocked for 30 days; Lock forgets it.</p>
+    {/* Lets phone password managers save the key and fill it with a fingerprint or Face ID. */}
+    <input type="text" name="username" autoComplete="username" value="Sendoh admin" readOnly hidden/>
+    <label className="field">Admin key<input type="password" name="password" value={key} onChange={e => setKey(e.target.value)}
+      autoComplete="current-password" minLength={32} maxLength={200} required disabled={busy}/></label>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="screen-actions"><button className="button" disabled={busy}>{busy ? 'Please wait…' : 'Open dashboard'}</button></div>
+  </form>;
 }

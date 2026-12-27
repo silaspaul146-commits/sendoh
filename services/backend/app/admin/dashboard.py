@@ -1,7 +1,10 @@
 """The operator dashboard: money through Sendoh, and what Sendoh earns.
 
-Only accounts named in SENDOH_ADMIN_USERNAMES (comma-separated usernames) can
-read it; everyone else gets 404, as if it did not exist. Every view is written
+Two ways in; everyone else gets 404, as if it did not exist:
+- the private admin key (SENDOH_ADMIN_KEY, at least 32 characters) in the
+  X-Sendoh-Admin-Key header. The website keeps it in an http-only cookie.
+  After 10 wrong keys in an hour, every key is refused until the hour ends.
+- a signed-in account named in SENDOH_ADMIN_USERNAMES (comma-separated). Every view is written
 to the audit log. The numbers carry no phone numbers or names: amounts, counts,
 states, short references.
 
@@ -18,15 +21,18 @@ What counts:
 
 Everything is sandbox money until live payments are on (`mode` says so).
 """
+import hmac
 import os
 import time
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 
 from app.core.audit import audit
+from app.core.models import RateCounter
+from app.core.rate import consume
 from app.core.models import (AuditEvent, Collection, PersonExecution, PersonOrder, PersonQuote,
                              ProviderPayment, Settlement, User)
 
@@ -37,6 +43,32 @@ STUCK_AFTER = 3_600  # a payment still pending after an hour needs a look
 def admin_usernames() -> set[str]:
     raw = os.getenv('SENDOH_ADMIN_USERNAMES', '')
     return {name.strip().lower().lstrip('@') for name in raw.split(',') if name.strip()}
+
+
+KEY_FAILURES, KEY_WINDOW = 10, 3_600
+
+
+def admin_key() -> str | None:
+    key = os.getenv('SENDOH_ADMIN_KEY', '').strip()
+    return key if len(key) >= 32 else None
+
+
+def _key_locked(db, now) -> bool:
+    row = db.get(RateCounter, 'admin-key-failures')
+    return bool(row and row.window_start > now - KEY_WINDOW and row.count >= KEY_FAILURES)
+
+
+def check_key(db, given: str) -> bool:
+    """True for the right key. Wrong keys are counted; too many lock all keys for the hour."""
+    now = int(time.time())
+    if _key_locked(db, now):
+        raise HTTPException(429, 'Too many attempts. Try again in an hour.')
+    expected = admin_key()
+    if expected and hmac.compare_digest(given.encode(), expected.encode()):
+        return True
+    consume(db, 'admin-key-failures', KEY_FAILURES, KEY_WINDOW)
+    db.commit()
+    return False
 
 
 def is_admin(user) -> bool:
@@ -89,6 +121,7 @@ def _window(db, start: int, end: int, series: dict | None = None, recent: list |
         mark(p.updated_at, p.amount, sendoh, 1)
         if recent is not None:
             recent.append(dict(at=p.updated_at, kind='CONTRIBUTION', ref=_ref(p.id), amount=p.amount,
+                               paid=charged, mobile_money=charged - p.amount - sendoh,
                                fees=charged - p.amount, sendoh=sendoh, method=p.method))
 
     rows = db.execute(select(PersonExecution, PersonQuote, PersonOrder)
@@ -111,6 +144,7 @@ def _window(db, start: int, end: int, series: dict | None = None, recent: list |
         mark(ex.updated_at, sent, sendoh, 1)
         if recent is not None:
             recent.append(dict(at=ex.updated_at, kind='PERSON_PAYMENT', ref=_ref(order.id), amount=sent,
+                               paid=charged, mobile_money=charged - sent - sendoh,
                                fees=charged - sent, sendoh=sendoh, method=q.payer_method))
 
     for s in db.scalars(select(Settlement).where(Settlement.state == 'DELIVERED',
@@ -125,6 +159,7 @@ def _window(db, start: int, end: int, series: dict | None = None, recent: list |
         mark(s.updated_at, 0, sendoh, 0)
         if recent is not None:
             recent.append(dict(at=s.updated_at, kind='PAYOUT', ref=_ref(s.id), amount=s.payout_amount,
+                               paid=0, mobile_money=fees - sendoh,
                                fees=fees, sendoh=sendoh, method=s.method))
 
     failed = (_count(db, ProviderPayment, ProviderPayment.status == 'FAILED',
@@ -227,20 +262,124 @@ def overview(db, days: int = 30, now: int | None = None) -> dict:
         all_time=all_time,
         attention=attention,
         daily=[dict(day=d, **v) for d, v in series.items()],
-        recent=recent[:12],
+        recent=recent[:50],
     )
 
 
-def router(database, actor):
+def router(database, actor, bearer, status=None):
+    """`status` returns the build and configuration facts /health shows."""
     routes = APIRouter(prefix='/api/v1')
 
-    @routes.get('/admin/overview')
-    def admin_overview(days: int = Query(30, ge=1, le=365), user=Depends(actor),
-                       db=Depends(database)):
+    def access(request: Request, credentials=Depends(bearer), db=Depends(database)):
+        """Who is looking: (actor id or None, how). 404 for anyone else."""
+        given = request.headers.get('x-sendoh-admin-key')
+        if given is not None:
+            if check_key(db, given):
+                return None, 'key'
+            raise HTTPException(404, 'Not found.')
+        user = actor(credentials, db)
         if not is_admin(user):
             raise HTTPException(404, 'Not found.')
-        audit(db, user.id, 'DASHBOARD_VIEWED', days=days)
+        return user.id, 'account'
+
+    @routes.get('/admin/overview')
+    def admin_overview(days: int = Query(30, ge=1, le=365), who=Depends(access),
+                       db=Depends(database)):
+        audit(db, who[0], 'DASHBOARD_VIEWED', days=days, via=who[1])
         db.commit()
         return overview(db, days)
 
+    @routes.get('/admin/system')
+    def admin_system(days: int = Query(30, ge=1, le=365), who=Depends(access),
+                     db=Depends(database)):
+        audit(db, who[0], 'DASHBOARD_VIEWED', days=days, view='system', via=who[1])
+        db.commit()
+        return system(db, days, status=status() if status else None)
+
     return routes
+
+
+# ---- System: people, collections, activity, health ---------------------------
+
+def _grouped(db, column, *where):
+    return {str(k): v for k, v in db.execute(select(column, func.count()).where(*where).group_by(column)).all()}
+
+
+def system(db, days: int = 30, now: int | None = None, status: dict | None = None) -> dict:
+    from app.core.models import (MeSombWebhook, MoneyRequest, NearCode, Notification, Participant,
+                                 PushDelivery, PushDevice, SignInDevice, SmsSend)
+    now = now or int(time.time())
+    since, before = now - days * DAY, now - 2 * days * DAY
+    as_dt = lambda ts: datetime.fromtimestamp(ts, timezone.utc)  # noqa: E731
+
+    def active(seconds):
+        return db.scalar(select(func.count(func.distinct(SignInDevice.user_id))).where(
+            SignInDevice.last_active_at >= now - seconds)) or 0
+
+    series = {_day(since + DAY * (i + 1)): dict(signups=0, collections=0) for i in range(days)}
+    for ts in db.scalars(select(User.created_at).where(User.created_at >= since)):
+        if _day(ts) in series:
+            series[_day(ts)]['signups'] += 1
+    for created in db.scalars(select(Collection.created_at).where(Collection.created_at >= as_dt(since))):
+        ts = int(created.replace(tzinfo=created.tzinfo or timezone.utc).timestamp())
+        if _day(ts) in series:
+            series[_day(ts)]['collections'] += 1
+
+    new_users = _count(db, User, User.created_at >= since)
+    new_before = _count(db, User, User.created_at >= before, User.created_at < since)
+    created = _count(db, Collection, Collection.created_at >= as_dt(since))
+    created_before = _count(db, Collection, Collection.created_at >= as_dt(before),
+                            Collection.created_at < as_dt(since))
+    by_status = _grouped(db, Collection.status)
+    members = _count(db, Participant, Participant.user_id.is_not(None))
+    total_collections = sum(by_status.values())
+    invitations = _grouped(db, Participant.invitation_state, Participant.invited_at >= since)
+    sent_invites = sum(invitations.values())
+
+    last_webhook = db.scalar(select(func.max(MeSombWebhook.received_at)))
+    stuck = now - STUCK_AFTER
+    return dict(
+        days=days, until=now,
+        people=dict(
+            total=_count(db, User),
+            new=new_users, new_change=_change(new_users, new_before),
+            with_username=_count(db, User, User.username.is_not(None)),
+            active_day=active(DAY), active_week=active(7 * DAY), active_month=active(30 * DAY),
+            push_enabled=db.scalar(select(func.count(func.distinct(PushDevice.user_id))).where(
+                PushDevice.active == 1, PushDevice.expires_at > now)) or 0,
+            platforms=_grouped(db, SignInDevice.platform, SignInDevice.last_active_at >= now - 30 * DAY),
+        ),
+        collections=dict(
+            total=total_collections, created=created, created_change=_change(created, created_before),
+            active=by_status.get('ACTIVE', 0), closed=by_status.get('CLOSED', 0),
+            settled=by_status.get('SETTLED', 0), draft=by_status.get('DRAFT', 0),
+            njangi=_count(db, Collection, Collection.recurring.is_(True)),
+            members=members,
+            members_per_collection=round(members / total_collections, 1) if total_collections else None,
+            invitations_sent=sent_invites,
+            invitations_accepted=invitations.get('ACCEPTED', 0),
+            acceptance_rate=round(invitations.get('ACCEPTED', 0) / sent_invites * 100, 1) if sent_invites else None,
+        ),
+        activity=dict(
+            money_requests=_count(db, MoneyRequest, MoneyRequest.created_at >= since),
+            near_codes=_count(db, NearCode, NearCode.created_at >= since),
+            notifications=_count(db, Notification, Notification.created_at >= since),
+            sms=_grouped(db, SmsSend.status, SmsSend.created_at >= since),
+            push=_grouped(db, PushDelivery.state, PushDelivery.due_at >= since),
+        ),
+        health=dict(
+            **(status or {}),
+            last_mesomb_message=last_webhook,
+            queues=dict(
+                push_waiting=_count(db, PushDelivery, PushDelivery.state.in_(('PENDING', 'SENDING')),
+                                    PushDelivery.due_at < stuck),
+                payments_pending=_count(db, ProviderPayment, ProviderPayment.status == 'PENDING',
+                                        ProviderPayment.created_at < stuck),
+                payouts_sending=_count(db, Settlement, Settlement.state == 'SENDING',
+                                       Settlement.created_at < stuck),
+                in_review=_count(db, Settlement, Settlement.state == 'REVIEW')
+                + _count(db, PersonExecution, PersonExecution.state == 'REVIEW'),
+            ),
+        ),
+        daily=[dict(day=d, **v) for d, v in series.items()],
+    )

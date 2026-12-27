@@ -51,10 +51,14 @@ which record, how much and when. Never phone numbers, codes, tokens or names.
 `/admin` on the website shows money moved, Sendoh's revenue, Mobile Money's
 confirmed cut, money still in collections, and what needs a look.
 
-- Only accounts whose @username is in `SENDOH_ADMIN_USERNAMES` (Render,
-  comma-separated) can read it. Everyone else gets "not available", and the
-  API answers 404 as if it did not exist.
-- Sign-in is the normal phone code; the session stays in an http-only cookie.
+- Opened with the private admin key: `SENDOH_ADMIN_KEY` on Render, at least
+  32 random characters. Typed once per device (phone password managers can
+  save it); the website keeps it in an http-only, same-site cookie for 30
+  days. Lock forgets it. After 10 wrong keys in an hour, every key is refused
+  until the hour ends. Rotate it by changing the Render value: every device
+  is locked out at once.
+- Accounts named in `SENDOH_ADMIN_USERNAMES` can also read the API when
+  signed in. Everyone else gets 404, as if it did not exist.
 - Every view is written to the audit log as `DASHBOARD_VIEWED`.
 - It shows amounts, counts and short references only: no names, no phone numbers.
 - Search engines are told not to index it.

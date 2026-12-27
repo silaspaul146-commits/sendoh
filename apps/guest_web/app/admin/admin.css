@@ -118,3 +118,22 @@
 
 @media (max-width:980px){.admin-main{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-span-2{grid-column:1/-1}.admin-hero{grid-template-columns:minmax(0,1fr)}.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.admin{padding:0 14px 40px}.admin-main{grid-template-columns:minmax(0,1fr)}.admin-hero{padding:24px 22px;border-radius:24px}.admin-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-kpi strong{font-size:26px}.admin-title h1{font-size:24px}}
+
+.admin-tabs{display:inline-flex;gap:4px;background:#EFECE6;border-radius:999px;padding:4px}
+.admin-tabs button{border:0;background:transparent;color:var(--secondary);font-size:13px;font-weight:700;min-height:34px;padding:4px 18px;border-radius:999px}
+.admin-tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0D323222}
+.admin-hero-system{background:radial-gradient(120% 140% at 100% 0%,#13706B 0%,#0B5F5B 40%,#0D3232 100%)}
+.admin-platforms{justify-content:flex-start;gap:18px;margin-top:10px}
+.admin-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.admin-check{display:flex;gap:11px;align-items:flex-start;padding:14px;border-radius:14px;background:#FCFAF7;border:1px solid #EFECE6}
+.admin-check>span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.admin-check.ok>span{background:#E3F3EA;color:#1E7A46}
+.admin-check.wait>span{background:var(--amber-soft);color:var(--amber)}
+.admin-check small{display:block;font-size:11.5px;color:var(--muted)}
+.admin-check b{display:block;font-size:13.5px;margin-top:3px;color:var(--ink);font-weight:650}
+@media (max-width:640px){.admin-tabs{order:3;width:100%;justify-content:center}.admin-tabs button{flex:1}}
+
+.admin-ledger{max-height:560px;overflow-y:auto}
+.admin-table tfoot td{position:sticky;bottom:0;background:#F6F3EE;color:var(--ink);font-weight:700;border-top:1px solid var(--border);padding:12px 10px}
+.admin-muted{color:var(--muted);font-size:12px}
+.admin-lock{border:1px solid var(--border);background:var(--surface);color:var(--secondary);font-size:12px;font-weight:700;min-height:40px;padding:0 14px;border-radius:999px}

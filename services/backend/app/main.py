@@ -196,7 +196,11 @@ def create_app(database_url=None):
     app.include_router(home_router(database, actor))
     app.include_router(account_router(database, actor))
     app.include_router(devices_router(database, actor, bearer))
-    app.include_router(admin_router(database, actor))
+    app.include_router(admin_router(database, actor, bearer, lambda: dict(
+        stage=settings.environment, version='0.6.0',
+        commit=(os.getenv('RENDER_GIT_COMMIT') or os.getenv('SENDOH_COMMIT') or '')[:12] or None,
+        push_configured=sender is not None, otp_provider=settings.otp_provider,
+        payments_live=False, mesomb_connected=mesomb_config is not None)))
     app.include_router(money_numbers_router(database, actor, settings))
     app.include_router(sms_router(database))
     app.include_router(payout_probe_router(sessions, mesomb_config, settings.environment))
