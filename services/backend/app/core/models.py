@@ -89,6 +89,8 @@ class Notification(Base):
     event_key: Mapped[str] = mapped_column(String(160), unique=True)
     created_at: Mapped[int] = mapped_column(BigInteger)
     read_at: Mapped[int | None] = mapped_column(BigInteger)
+    # Cleared from Activity by its owner. The record stays; it just isn't listed.
+    cleared_at: Mapped[int | None] = mapped_column(BigInteger)
 
 class PushDevice(Base):
     __tablename__ = 'push_devices'
@@ -130,6 +132,8 @@ class Activity(Base):
     collection_id: Mapped[str] = mapped_column(ForeignKey('collections.id'))
     message: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # Cleared from the Activity tab by the organizer; the record stays.
+    cleared_at: Mapped[int | None] = mapped_column(BigInteger)
 
 class Idempotency(Base):
     __tablename__ = 'idempotency'

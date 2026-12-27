@@ -76,3 +76,16 @@ def test_concurrent_retries(client):
     assert all(r.status_code==201 for r in responses)
     assert len({r.json()['id'] for r in responses})==1
     assert len(client.get('/api/v1/me/activity',headers=headers()).json())==1
+
+
+def test_clear_activity_updates(client):
+    for i, name in enumerate(('A', 'B')):
+        client.post('/api/v1/collections', json={'name': name}, headers=headers(key=f'create-clear-{i}'))
+    listed = client.get('/api/v1/me/activity', headers=headers()).json()
+    assert len(listed) == 2
+    assert client.post('/api/v1/me/activity/clear', json={'id': listed[0]['id']}, headers=headers()).json() == {'cleared': 1}
+    # Bob can't clear Alice's updates.
+    assert client.post('/api/v1/me/activity/clear', json={}, headers=headers('bob')).json() == {'cleared': 0}
+    assert [a['id'] for a in client.get('/api/v1/me/activity', headers=headers()).json()] == [listed[1]['id']]
+    assert client.post('/api/v1/me/activity/clear', json={}, headers=headers()).json() == {'cleared': 1}
+    assert client.get('/api/v1/me/activity', headers=headers()).json() == []

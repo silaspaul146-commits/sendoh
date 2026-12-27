@@ -38,16 +38,19 @@ def receiving_ready(db, user_id):
     return d is not None and destination_current(db, d)
 
 
-def person(user):
-    return dict(id=user.id, name=user.display_name, identity='@' + user.username)
+def person(user, photo=False):
+    # Photos only on single views: a list of 100 photos would be megabytes.
+    found = dict(id=user.id, name=user.display_name, identity='@' + user.username)
+    return {**found, 'avatar': user.avatar} if photo else found
 
 def state(r):
     return 'EXPIRED' if r.status == 'PENDING' and r.expires_at is not None and r.expires_at <= int(time.time()) else r.status
 
-def view(db, r, actor_id):
+def view(db, r, actor_id, photos=False):
     execution = request_execution(db, r.id)
     return dict(id=r.id, amount=r.amount, currency='XAF', reason=r.reason,
-        requester=person(db.get(User, r.requester_id)), recipient=person(db.get(User, r.recipient_id)),
+        requester=person(db.get(User, r.requester_id), photos),
+        recipient=person(db.get(User, r.recipient_id), photos),
         direction='SENT' if actor_id == r.requester_id else 'RECEIVED',
         status=request_payment_state(db, r.id) or state(r), expires_at=r.expires_at, created_at=r.created_at,
         payment_order_id=execution.order_id if execution else None,
@@ -153,7 +156,7 @@ def router(database, actor):
 
     @routes.get('/money-requests/{id}')
     def detail(id: str, user=Depends(actor), db=Depends(database)):
-        return view(db, owned(db, id, user), user.id)
+        return view(db, owned(db, id, user), user.id, photos=True)
 
     @routes.post('/money-requests/{id}/respond')
     def respond(id: str, data: Respond, user=Depends(actor), db=Depends(database)):

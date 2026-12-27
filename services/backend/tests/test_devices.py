@@ -122,3 +122,31 @@ def test_names_are_cleaned():
     assert clean_name('') == 'Phone'
     assert len(clean_name('x' * 200)) == 60
     assert clean_platform('Android') == 'android' and clean_platform('symbian') == 'other'
+
+
+def items(client, headers):
+    return client.get('/api/v1/me/notifications', headers=headers).json()
+
+
+def test_clear_one_and_clear_all(client):
+    first, _ = sign_in(client, 'Phone A')
+    sign_in(client, 'Phone B')
+    sign_in(client, 'Phone C')
+    listed = items(client, first)
+    assert len(listed['items']) == 2 and listed['unread_count'] == 2
+    one = listed['items'][0]['id']
+    assert client.post(f'/api/v1/me/notifications/{one}/clear', headers=first).json() == {'ok': True}
+    listed = items(client, first)
+    assert [n['id'] for n in listed['items']] != [one] and len(listed['items']) == 1
+    assert listed['unread_count'] == 1
+    assert client.post('/api/v1/me/notifications/clear-all', headers=first).json() == {'cleared': 1}
+    assert items(client, first)['items'] == [] and items(client, first)['unread_count'] == 0
+
+
+def test_cannot_clear_someone_elses(client):
+    first, _ = sign_in(client, 'Phone A')
+    sign_in(client, 'Phone B')
+    mine = items(client, first)['items'][0]['id']
+    stranger, _ = sign_in(client, 'Other', phone='+237670999888')
+    assert client.post(f'/api/v1/me/notifications/{mine}/clear', headers=stranger).status_code == 404
+    assert len(items(client, first)['items']) == 1

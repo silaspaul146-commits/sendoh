@@ -561,6 +561,42 @@ Future<void> showInfo(BuildContext context, String title, String body) =>
                           child: Text(t('Got it'))),
                     ]))));
 
+/// Once money or a request is on its way, the person goes straight back home
+/// and one calm popup says what happens next. Push tells them the outcome.
+void finishToHome(BuildContext context,
+    {required IconData icon, required String title, required String body}) {
+  final nav = Navigator.of(context, rootNavigator: true);
+  nav.popUntil((route) => route.isFirst);
+  showModalBottomSheet<void>(
+      context: nav.context,
+      showDragHandle: true,
+      backgroundColor: SendohColors.surface,
+      builder: (sheet) => SafeArea(
+          child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircleAvatar(
+                    radius: 32,
+                    backgroundColor: SendohColors.teal.withValues(alpha: .1),
+                    child: Icon(icon, color: SendohColors.teal, size: 32)),
+                const SizedBox(height: 16),
+                Text(title,
+                    textAlign: TextAlign.center,
+                    style: SendohTextStyles.headingMedium),
+                const SizedBox(height: 8),
+                Text(body,
+                    textAlign: TextAlign.center,
+                    style: SendohTextStyles.bodyMedium
+                        .copyWith(color: SendohColors.secondary)),
+                const SizedBox(height: 24),
+                SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                        onPressed: () => Navigator.pop(sheet),
+                        child: Text(t('Got it')))),
+              ]))));
+}
+
 /// A small (i) that opens [showInfo].
 class InfoButton extends StatelessWidget {
   const InfoButton(this.title, this.body, {super.key});

@@ -240,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Marie paid · on its way to you'), findsOneWidget);
     expect(find.textContaining('You received'), findsNothing);
-    expect(find.text('From Marie'), findsOneWidget);
+    expect(find.text('Payment details'), findsOneWidget);
     expect(find.textContaining('Pay '),
         findsNothing); // no payer actions for Alain
     api.status = 'SUCCEEDED';

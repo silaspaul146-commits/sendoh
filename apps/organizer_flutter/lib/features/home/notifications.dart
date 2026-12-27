@@ -117,6 +117,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  /// Clear one notification, or all of them (item == null). Records stay.
+  Future<void> clear(Map<String, dynamic>? item) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (item == null) {
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+                title: Text(t('Clear all notifications?')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(d, false),
+                      child: Text(t('Cancel'))),
+                  TextButton(
+                      onPressed: () => Navigator.pop(d, true),
+                      child: Text(t('Clear'))),
+                ],
+              ));
+      if (ok != true || !mounted) return;
+    }
+    final before = rows;
+    setState(() => rows = item == null
+        ? []
+        : rows.where((r) => (r as Map)['id'] != item['id']).toList());
+    try {
+      await widget.api.request(
+          item == null
+              ? '/me/notifications/clear-all'
+              : '/me/notifications/${item['id']}/clear',
+          body: {});
+    } catch (_) {
+      if (mounted) setState(() => rows = before);
+      messenger.showSnackBar(
+          SnackBar(content: Text(t('Couldn’t clear that. Try again.'))));
+    }
+  }
+
   Future<void> togglePush() async {
     setState(() => changingPush = true);
 
@@ -299,11 +335,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         appBar: AppBar(
           title: Text(t('Notifications')),
           actions: [
-            IconButton(
-              tooltip: t('Refresh notifications'),
-              onPressed: busy ? null : () => load(),
-              icon: const Icon(Icons.refresh),
-            ),
+            if (rows.isNotEmpty)
+              TextButton(
+                onPressed: busy ? null : () => clear(null),
+                child: Text(t('Clear all')),
+              ),
           ],
         ),
         body: RefreshIndicator(
@@ -312,22 +348,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(22),
             children: [
-              Text(
-                t('Stay in the loop.'),
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                t('Your invitations and collection updates, all in one place.'),
-                style: TextStyle(
-                  color: SendohColors.secondary,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 20),
               SurfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,39 +413,56 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 final unavailable = item['kind'] == 'INVITED' &&
                     item['invitation_available'] == false;
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: SurfaceCard(
-                    color:
-                        unread ? SendohColors.tealSoft : SendohColors.surface,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          unread
-                              ? Icons.mark_email_unread_outlined
-                              : Icons.drafts_outlined,
-                          color: SendohColors.teal,
-                        ),
-                        title: Text(
-                          item['title'] as String,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight:
-                                unread ? FontWeight.w600 : FontWeight.w400,
+                return Dismissible(
+                    key: ValueKey('notification-${item['id']}'),
+                    direction: DismissDirection.endToStart,
+                    onDismissed: (_) => clear(item),
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                          color: SendohColors.tealSoft,
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Text(t('Clear'),
+                          style: const TextStyle(
+                              color: SendohColors.teal,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: SurfaceCard(
+                        color: unread
+                            ? SendohColors.tealSoft
+                            : SendohColors.surface,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              unread
+                                  ? Icons.mark_email_unread_outlined
+                                  : Icons.drafts_outlined,
+                              color: SendohColors.teal,
+                            ),
+                            title: Text(
+                              item['title'] as String,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight:
+                                    unread ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${item['collection_name']}\n$date'
+                              '${unavailable ? '\nInvitation is no longer pending' : ''}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => open(item),
                           ),
                         ),
-                        subtitle: Text(
-                          '${item['collection_name']}\n$date'
-                          '${unavailable ? '\nInvitation is no longer pending' : ''}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => open(item),
                       ),
-                    ),
-                  ),
-                );
+                    ));
               }),
               if (cursor != null)
                 OutlinedButton(

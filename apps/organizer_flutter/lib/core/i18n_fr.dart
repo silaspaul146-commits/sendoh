@@ -1505,4 +1505,24 @@ const Map<String, String> frenchStrings = {
   'That phone is already signed out.': 'Ce téléphone est déjà déconnecté.',
   'This is the phone you are using. Use Sign out instead.':
       'C’est le téléphone que vous utilisez. Utilisez plutôt Se déconnecter.',
+  'Asked on': 'Demandé le',
+  'Clear': 'Effacer',
+  'Clear all': 'Tout effacer',
+  'Clear all notifications?': 'Effacer toutes les notifications ?',
+  'Clear all updates?': 'Effacer toutes les mises à jour ?',
+  'Clear updates': 'Effacer les mises à jour',
+  'Couldn’t clear that. Try again.': 'Impossible d’effacer. Réessayez.',
+  'Payment': 'Paiement',
+  'Payments stay. Only collection updates are cleared.':
+      'Les paiements restent. Seules les mises à jour des collectes sont effacées.',
+  'Sending the money': 'Envoi de l’argent',
+  'To': 'À',
+  '{amount} is on its way. We’ll let you know when it arrives.':
+      '{amount} est en route. Nous vous préviendrons à son arrivée.',
+  'Approve {amount} in the Mobile Money prompt. We’ll let you know when it’s confirmed.':
+      'Approuvez {amount} dans la demande Mobile Money. Nous vous préviendrons une fois confirmé.',
+  'Approve {amount} in the Mobile Money prompt. We’ll let you know when {payee} has it.':
+      'Approuvez {amount} dans la demande Mobile Money. Nous vous préviendrons quand {payee} l’aura reçu.',
+  '{name} will see it in Sendoh. We’ll let you know when they pay.':
+      '{name} la verra dans Sendoh. Nous vous préviendrons quand cette personne paiera.',
 };

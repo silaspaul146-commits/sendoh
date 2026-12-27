@@ -434,6 +434,19 @@ class _PersonCheckoutState extends State<PersonCheckout>
           body: {}));
       if (terminal) {
         await clearOwnPending();
+      } else if (mounted) {
+        // Approval happens on the Mobile Money phone; Sendoh follows it and
+        // notifies both people. Nothing to wait for on this screen.
+        final q = quote!;
+        finishToHome(context,
+            icon: Icons.phonelink_ring_outlined,
+            title: t('Approve on your phone'),
+            body: t(
+                'Approve {amount} in the Mobile Money prompt. We’ll let you know when {payee} has it.',
+                {
+                  'amount': personMoney(q['amounts']['total_debit']),
+                  'payee': '${q['recipient']['name']}'
+                }));
       }
     } catch (_) {
       outcomeUnknown = true;
@@ -527,6 +540,81 @@ class _PersonCheckoutState extends State<PersonCheckout>
             ? t('Pay {payee}', {'payee': payee})
             : t('Review payment'))
         : copy.title;
+    Widget details() {
+      final q = quote!;
+      return ExpansionTile(
+          key: const ValueKey('payment-details'),
+          tilePadding: EdgeInsets.zero,
+          title: Text(delivered ? t('View receipt') : t('Payment details')),
+          children: [
+            paymentRow(t('From'), payer),
+            paymentRow('To', payee),
+            if (q['reason'] != null) paymentRow(t('For'), '${q['reason']}'),
+            paymentRow(
+                t('Received on'),
+                '${walletLabel(q['receiving_method'])} ${q['receiving_masked'] ?? ''}'
+                    .trim()),
+            paymentRow(t('Payment collection'),
+                paymentStatus(order!['collection_status'])),
+            paymentRow(t('Recipient delivery'),
+                paymentStatus(order!['delivery_status'])),
+            paymentRow(
+                t('Mobile Money fee'),
+                personMoney(
+                    (a['collection_fee'] as num) + (a['delivery_fee'] as num))),
+            paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
+            paymentRow(t('Total paid'), personMoney(a['total_debit'])),
+            paymentRow(t('Method'),
+                q['payer_method'] == 'MTN' ? 'MTN MoMo' : t('Orange Money')),
+            Align(alignment: Alignment.centerLeft, child: Text(t('Reference'))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: SelectableText('${order!['id']}')),
+          ]);
+    }
+
+    // A payment already on its way: one centred picture of where it is.
+    if (order != null && (!ready || isRecipient)) {
+      final other = isRecipient ? payer : payee;
+      final Map? who =
+          isRecipient ? order!['payer'] as Map? : q?['recipient'] as Map?;
+      final photo = who == null ? null : who['avatar'];
+      return paymentPage(t('Payment'), [
+        if (busy) const LinearProgressIndicator(color: SendohColors.teal),
+        const SizedBox(height: 24),
+        Center(child: PersonAvatar(other, radius: 40, photo: photo as String?)),
+        const SizedBox(height: 20),
+        Text(personMoney(a['recipient_amount']),
+            textAlign: TextAlign.center, style: SendohTextStyles.displayLarge),
+        const SizedBox(height: 10),
+        Semantics(
+            liveRegion: true,
+            child: Text(copy.title,
+                textAlign: TextAlign.center,
+                style: SendohTextStyles.headingMedium)),
+        if (copy.body.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(copy.body,
+              textAlign: TextAlign.center,
+              style: SendohTextStyles.bodyMedium
+                  .copyWith(color: SendohColors.secondary)),
+        ],
+        if (error != null) ...[
+          const SizedBox(height: 16),
+          Text(error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: SendohColors.error)),
+          const SizedBox(height: 8),
+          OutlinedButton(
+              onPressed: busy ? null : refresh, child: Text(t('Try again'))),
+        ],
+        const SizedBox(height: 24),
+        details(),
+        const SizedBox(height: 16),
+        FilledButton(
+            onPressed: () => Navigator.pop(context), child: Text(t('Done'))),
+      ]);
+    }
     return paymentPage(title, [
       if (busy) const LinearProgressIndicator(color: SendohColors.teal),
       if (q != null) ...[
@@ -639,44 +727,6 @@ class _PersonCheckoutState extends State<PersonCheckout>
           Semantics(
               liveRegion: true,
               child: Text(copy.body, style: SendohTextStyles.bodyMedium)),
-        if (!ready && !terminal && !isRecipient)
-          Text(t('You can leave and come back; this payment will be here.'),
-              style: SendohTextStyles.caption),
-        if (order != null && !ready)
-          ExpansionTile(
-              key: const ValueKey('payment-details'),
-              tilePadding: EdgeInsets.zero,
-              title: Text(delivered ? t('View receipt') : t('Payment details')),
-              children: [
-                paymentRow(t('From'), payer),
-                paymentRow('To', payee),
-                if (q['reason'] != null) paymentRow(t('For'), '${q['reason']}'),
-                paymentRow(
-                    t('Received on'),
-                    '${walletLabel(q['receiving_method'])} ${q['receiving_masked'] ?? ''}'
-                        .trim()),
-                paymentRow(t('Payment collection'),
-                    paymentStatus(order!['collection_status'])),
-                paymentRow(t('Recipient delivery'),
-                    paymentStatus(order!['delivery_status'])),
-                paymentRow(
-                    t('Mobile Money fee'),
-                    personMoney((a['collection_fee'] as num) +
-                        (a['delivery_fee'] as num))),
-                paymentRow(t('Sendoh fee'), personMoney(a['sendoh_fee'])),
-                paymentRow(t('Total paid'), personMoney(a['total_debit'])),
-                paymentRow(
-                    t('Method'),
-                    q['payer_method'] == 'MTN'
-                        ? 'MTN MoMo'
-                        : t('Orange Money')),
-                Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(t('Reference'))),
-                Align(
-                    alignment: Alignment.centerLeft,
-                    child: SelectableText('${order!['id']}')),
-              ]),
       ],
       if (error != null) ...[
         const SizedBox(height: 16),
@@ -727,9 +777,10 @@ class _PersonCheckoutState extends State<PersonCheckout>
         FilledButton(
             onPressed: busy ? null : newQuote,
             child: Text(t('Review new quote'))),
-      if ((order != null && !terminal) || error != null)
+      // It updates by itself every few seconds; a button only after a problem.
+      if (error != null)
         OutlinedButton(
-            onPressed: busy ? null : refresh, child: Text(t('Check status'))),
+            onPressed: busy ? null : refresh, child: Text(t('Try again'))),
       if (widget.nearby && ready && order == null)
         TextButton(
             onPressed: () => Navigator.pop(context),

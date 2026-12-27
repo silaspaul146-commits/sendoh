@@ -228,6 +228,14 @@ class _RequestSendState extends State<RequestSend> {
         setState(() => result = Map<String, dynamic>.from(data));
       }
       await storage.delete(key: storageKey);
+      if (mounted) {
+        finishToHome(context,
+            icon: Icons.check_rounded,
+            title: t('Request sent'),
+            body: t(
+                '{name} will see it in Sendoh. We’ll let you know when they pay.',
+                {'name': '${result?['recipient']?['name'] ?? ''}'}));
+      }
     } catch (e) {
       if (e is ApiException && [403, 404, 422, 429].contains(e.status)) {
         await storage.delete(key: storageKey);
@@ -612,16 +620,12 @@ class _MoneyRequestDetailState extends State<MoneyRequestDetail>
     final d = data;
     final received = d?['direction'] == 'RECEIVED';
     final pending = d?['status'] == 'PENDING';
-    final other = d == null
-        ? ''
-        : '${received ? d['requester']['name'] : d['recipient']['name']}';
+    final Map? person =
+        d == null ? null : (received ? d['requester'] : d['recipient']) as Map?;
+    final other = '${person?['name'] ?? ''}';
+    final created = d?['created_at'];
     return Scaffold(
-        appBar: AppBar(title: Text(t('Money request')), actions: [
-          IconButton(
-              tooltip: t('Refresh'),
-              onPressed: busy ? null : load,
-              icon: const Icon(Icons.refresh))
-        ]),
+        appBar: AppBar(title: Text(t('Money request'))),
         bottomNavigationBar: d == null
             ? null
             : pending
@@ -649,45 +653,55 @@ class _MoneyRequestDetailState extends State<MoneyRequestDetail>
         body: Column(children: [
           if (busy) const LinearProgressIndicator(),
           Expanded(
-              child: _centered([
-            if (d != null) ...[
-              _RequestHero(
-                  name: other,
-                  line: received ? t('asked you for') : t('You asked them for'),
-                  amount: personMoney(d['amount']),
-                  reason: d['reason']?.toString()),
-              // Waiting is said once, in a popup; final states stay on screen.
-              if (!pending) ...[
-                const SizedBox(height: 18),
-                Center(
-                    child: Semantics(
-                        liveRegion: true,
-                        child: StatusBadge(requestHeadline(d),
-                            pending: d['status'] != 'PAID'))),
-              ],
-              const SizedBox(height: 24),
-              SurfaceCard(
-                  child: Column(children: [
-                SummaryRow(
-                    t('Expires'),
-                    d['expires_at'] == null
-                        ? t('No expiry')
-                        : expiryDate(d['expires_at'])),
-              ])),
-              if (received && pending) ...[
-                const SizedBox(height: 14),
-                Text(t('You’ll see the fees before you approve.'),
-                    textAlign: TextAlign.center,
-                    style: SendohTextStyles.caption),
-              ],
-            ],
-            if (error != null)
-              Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text(error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: SendohColors.red))),
-          ])),
+              child: RefreshIndicator(
+                  onRefresh: load,
+                  child: _centered([
+                    if (d != null) ...[
+                      _RequestHero(
+                          name: other,
+                          photo: person?['avatar'] as String?,
+                          line: received
+                              ? t('asked you for')
+                              : t('You asked them for'),
+                          amount: personMoney(d['amount']),
+                          reason: d['reason']?.toString()),
+                      // Waiting is said once, in a popup; final states stay on screen.
+                      if (!pending) ...[
+                        const SizedBox(height: 18),
+                        Center(
+                            child: Semantics(
+                                liveRegion: true,
+                                child: StatusBadge(requestHeadline(d),
+                                    pending: d['status'] != 'PAID'))),
+                      ],
+                      const SizedBox(height: 24),
+                      SurfaceCard(
+                          child: Column(children: [
+                        SummaryRow(received ? t('From') : t('To'),
+                            '$other ${person?['identity'] ?? ''}'.trim()),
+                        if (created is num)
+                          SummaryRow(t('Asked on'), expiryDate(created)),
+                        SummaryRow(
+                            t('Expires'),
+                            d['expires_at'] == null
+                                ? t('No expiry')
+                                : expiryDate(d['expires_at'])),
+                        SummaryRow(t('Status'), requestStatus(d['status'])),
+                      ])),
+                      if (received && pending) ...[
+                        const SizedBox(height: 14),
+                        Text(t('You’ll see the fees before you approve.'),
+                            textAlign: TextAlign.center,
+                            style: SendohTextStyles.caption),
+                      ],
+                    ],
+                    if (error != null)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Text(error!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: SendohColors.red))),
+                  ]))),
         ]));
   }
 
@@ -721,12 +735,13 @@ class _RequestHero extends StatelessWidget {
       {required this.name,
       required this.line,
       required this.amount,
-      this.reason});
+      this.reason,
+      this.photo});
   final String name, line, amount;
-  final String? reason;
+  final String? reason, photo;
   @override
   Widget build(BuildContext context) => Column(children: [
-        PersonAvatar(name, radius: 36),
+        PersonAvatar(name, radius: 44, photo: photo),
         const SizedBox(height: 14),
         Text(name,
             textAlign: TextAlign.center, style: SendohTextStyles.titleSmall),
@@ -757,6 +772,7 @@ class _RequestHero extends StatelessWidget {
 /// Content centered in the space above the pinned actions; scrolls if tall.
 Widget _centered(List<Widget> children) => LayoutBuilder(
     builder: (context, box) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
         child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: box.maxHeight - 32),
