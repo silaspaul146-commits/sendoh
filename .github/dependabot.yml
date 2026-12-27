@@ -1,18 +1,52 @@
-# Weekly pull requests when a dependency has a known security fix or update.
+# Quiet by design: at most one grouped pull request per area each month,
+# with only minor and patch updates. Major upgrades (new APIs that can break
+# the app) are left out here and done by hand in their own branch, with tests.
+#
+# Security fixes are separate: with "Dependabot security updates" on in the
+# repository settings, a known vulnerability still gets its own pull request
+# straight away, major version or not.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /services/backend
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      backend:
+        patterns: ["*"]
+
   - package-ecosystem: npm
     directory: /apps/guest_web
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      website:
+        patterns: ["*"]
+
   - package-ecosystem: pub
     directory: /apps/organizer_flutter
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      app:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns: ["*"]
