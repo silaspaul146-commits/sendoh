@@ -62,9 +62,10 @@ export async function POST(request: NextRequest) {
       if (typeof token !== 'string') return new NextResponse(null,{status:400});
       path=`/me/provider-payments?payer_only=true&collection_token=${encodeURIComponent(token)}${typeof before === 'string' ? '&before='+encodeURIComponent(before) : ''}`; method='GET'; break;
     case 'admin-overview':
+    case 'admin-system':
       // Operator dashboard; the backend answers 404 to anyone it doesn't name.
       if (!Number.isInteger(days) || days < 1 || days > 365) return new NextResponse(null,{status:400});
-      path=`/admin/overview?days=${days}`; method='GET'; break;
+      path=`/admin/${action === 'admin-system' ? 'system' : 'overview'}?days=${days}`; method='GET'; break;
     case 'logout': path='/auth/logout'; body={}; break;
     case 'account-check': path='/me/account/deletion'; method='GET'; break;
     case 'account-delete':

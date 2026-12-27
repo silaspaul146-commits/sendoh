@@ -70,3 +70,19 @@ def test_days_are_bounded(client, monkeypatch):
     assert view(client, days=0).status_code == 422
     assert view(client, days=400).status_code == 422
     assert len(view(client, days=7).json()['daily']) == 7
+
+
+def test_system_view_counts_people_and_collections(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_ADMIN_USERNAMES', 'alice')
+    c, _ = setup(client)
+    assert client.get('/api/v1/admin/system', headers=headers('bob')).status_code == 404
+    r = client.get('/api/v1/admin/system?days=7', headers=headers())
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body['people']['total'] >= 2
+    assert body['collections']['total'] >= 1 and body['collections']['active'] >= 1
+    assert body['collections']['created'] >= 1 and len(body['daily']) == 7
+    assert sum(d['collections'] for d in body['daily']) >= 1
+    assert body['health']['otp_provider'] and body['health']['payments_live'] is False
+    assert set(body['health']['queues']) == {'push_waiting', 'payments_pending', 'payouts_sending', 'in_review'}
+    assert '+237' not in r.text and 'phone' not in r.text.replace('phones', '')

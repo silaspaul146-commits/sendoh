@@ -231,7 +231,8 @@ def overview(db, days: int = 30, now: int | None = None) -> dict:
     )
 
 
-def router(database, actor):
+def router(database, actor, status=None):
+    """`status` returns the build and configuration facts /health shows."""
     routes = APIRouter(prefix='/api/v1')
 
     @routes.get('/admin/overview')
@@ -243,4 +244,99 @@ def router(database, actor):
         db.commit()
         return overview(db, days)
 
+    @routes.get('/admin/system')
+    def admin_system(days: int = Query(30, ge=1, le=365), user=Depends(actor),
+                     db=Depends(database)):
+        if not is_admin(user):
+            raise HTTPException(404, 'Not found.')
+        audit(db, user.id, 'DASHBOARD_VIEWED', days=days, view='system')
+        db.commit()
+        return system(db, days, status=status() if status else None)
+
     return routes
+
+
+# ---- System: people, collections, activity, health ---------------------------
+
+def _grouped(db, column, *where):
+    return {str(k): v for k, v in db.execute(select(column, func.count()).where(*where).group_by(column)).all()}
+
+
+def system(db, days: int = 30, now: int | None = None, status: dict | None = None) -> dict:
+    from app.core.models import (MeSombWebhook, MoneyRequest, NearCode, Notification, Participant,
+                                 PushDelivery, PushDevice, SignInDevice, SmsSend)
+    now = now or int(time.time())
+    since, before = now - days * DAY, now - 2 * days * DAY
+    as_dt = lambda ts: datetime.fromtimestamp(ts, timezone.utc)  # noqa: E731
+
+    def active(seconds):
+        return db.scalar(select(func.count(func.distinct(SignInDevice.user_id))).where(
+            SignInDevice.last_active_at >= now - seconds)) or 0
+
+    series = {_day(since + DAY * (i + 1)): dict(signups=0, collections=0) for i in range(days)}
+    for ts in db.scalars(select(User.created_at).where(User.created_at >= since)):
+        if _day(ts) in series:
+            series[_day(ts)]['signups'] += 1
+    for created in db.scalars(select(Collection.created_at).where(Collection.created_at >= as_dt(since))):
+        ts = int(created.replace(tzinfo=created.tzinfo or timezone.utc).timestamp())
+        if _day(ts) in series:
+            series[_day(ts)]['collections'] += 1
+
+    new_users = _count(db, User, User.created_at >= since)
+    new_before = _count(db, User, User.created_at >= before, User.created_at < since)
+    created = _count(db, Collection, Collection.created_at >= as_dt(since))
+    created_before = _count(db, Collection, Collection.created_at >= as_dt(before),
+                            Collection.created_at < as_dt(since))
+    by_status = _grouped(db, Collection.status)
+    members = _count(db, Participant, Participant.user_id.is_not(None))
+    total_collections = sum(by_status.values())
+    invitations = _grouped(db, Participant.invitation_state, Participant.invited_at >= since)
+    sent_invites = sum(invitations.values())
+
+    last_webhook = db.scalar(select(func.max(MeSombWebhook.received_at)))
+    stuck = now - STUCK_AFTER
+    return dict(
+        days=days, until=now,
+        people=dict(
+            total=_count(db, User),
+            new=new_users, new_change=_change(new_users, new_before),
+            with_username=_count(db, User, User.username.is_not(None)),
+            active_day=active(DAY), active_week=active(7 * DAY), active_month=active(30 * DAY),
+            push_enabled=db.scalar(select(func.count(func.distinct(PushDevice.user_id))).where(
+                PushDevice.active == 1, PushDevice.expires_at > now)) or 0,
+            platforms=_grouped(db, SignInDevice.platform, SignInDevice.last_active_at >= now - 30 * DAY),
+        ),
+        collections=dict(
+            total=total_collections, created=created, created_change=_change(created, created_before),
+            active=by_status.get('ACTIVE', 0), closed=by_status.get('CLOSED', 0),
+            settled=by_status.get('SETTLED', 0), draft=by_status.get('DRAFT', 0),
+            njangi=_count(db, Collection, Collection.recurring.is_(True)),
+            members=members,
+            members_per_collection=round(members / total_collections, 1) if total_collections else None,
+            invitations_sent=sent_invites,
+            invitations_accepted=invitations.get('ACCEPTED', 0),
+            acceptance_rate=round(invitations.get('ACCEPTED', 0) / sent_invites * 100, 1) if sent_invites else None,
+        ),
+        activity=dict(
+            money_requests=_count(db, MoneyRequest, MoneyRequest.created_at >= since),
+            near_codes=_count(db, NearCode, NearCode.created_at >= since),
+            notifications=_count(db, Notification, Notification.created_at >= since),
+            sms=_grouped(db, SmsSend.status, SmsSend.created_at >= since),
+            push=_grouped(db, PushDelivery.state, PushDelivery.due_at >= since),
+        ),
+        health=dict(
+            **(status or {}),
+            last_mesomb_message=last_webhook,
+            queues=dict(
+                push_waiting=_count(db, PushDelivery, PushDelivery.state.in_(('PENDING', 'SENDING')),
+                                    PushDelivery.due_at < stuck),
+                payments_pending=_count(db, ProviderPayment, ProviderPayment.status == 'PENDING',
+                                        ProviderPayment.created_at < stuck),
+                payouts_sending=_count(db, Settlement, Settlement.state == 'SENDING',
+                                       Settlement.created_at < stuck),
+                in_review=_count(db, Settlement, Settlement.state == 'REVIEW')
+                + _count(db, PersonExecution, PersonExecution.state == 'REVIEW'),
+            ),
+        ),
+        daily=[dict(day=d, **v) for d, v in series.items()],
+    )
