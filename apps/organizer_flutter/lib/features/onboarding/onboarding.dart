@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/secure_screen.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/onboarding/getting_in.dart';
 import 'package:sendoh_organizer/features/account/money_numbers.dart';
@@ -21,7 +22,7 @@ class Onboarding extends StatefulWidget {
   State<Onboarding> createState() => _OnboardingState();
 }
 
-class _OnboardingState extends State<Onboarding> {
+class _OnboardingState extends State<Onboarding> with SecureWindow<Onboarding> {
   final phone = TextEditingController();
   final code = TextEditingController();
   final name = TextEditingController();
@@ -361,7 +362,8 @@ class _OnboardingState extends State<Onboarding> {
                   Text(
                     restoring
                         ? t('Opening your account…')
-                        : (error ?? t('Unlock to continue where you left off.')),
+                        : (error ??
+                            t('Unlock to continue where you left off.')),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -527,8 +529,8 @@ class _OnboardingState extends State<Onboarding> {
                 child: Stack(children: [
                   ListenableBuilder(
                       listenable: name,
-                      builder: (_, __) => PersonAvatar(name.text,
-                          radius: 40, photo: avatar)),
+                      builder: (_, __) =>
+                          PersonAvatar(name.text, radius: 40, photo: avatar)),
                   const Positioned(
                     right: 0,
                     bottom: 0,

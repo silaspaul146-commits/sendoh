@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/secure_screen.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/people/person_payments.dart';
 import 'package:sendoh_organizer/features/home/home.dart';
@@ -72,10 +73,11 @@ class _SendohAppState extends State<SendohApp> {
       locale: Locale(appLanguage.value.name),
       supportedLocales: const [Locale('en'), Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => DeviceLock(
-          child: child!,
-          onSignIn: () =>
-              sendohNavigator.currentState?.popUntil((route) => route.isFirst)),
+      builder: (context, child) => PrivacyCover(
+          child: DeviceLock(
+              child: child!,
+              onSignIn: () => sendohNavigator.currentState
+                  ?.popUntil((route) => route.isFirst))),
       debugShowCheckedModeBanner: false,
       theme: sendohTheme(),
       home: const Onboarding());

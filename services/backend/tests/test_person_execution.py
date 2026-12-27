@@ -323,3 +323,22 @@ def test_custom_policy_with_payout_fee_still_pauses(prepared, monkeypatch):
     object.__setattr__(c.app.state.mesomb_config,'test_phones',frozenset(('682248238','690000001')))
     q=quote(c,r['id']).json()
     assert q['execution_available'] is False
+
+
+def test_new_receiving_number_pauses_person_payments(prepared, monkeypatch):
+    import time as _time
+    from app.core.models import MoneyNumber, ReceivingDestination
+    from app.payments.receiving import current_destination
+    c,r = prepared
+    monkeypatch.setenv('SENDOH_SANDBOX_PERSON_PAYMENTS','1')
+    monkeypatch.delenv('SENDOH_SANDBOX_PERSON_FEE_POLICY', raising=False)
+    object.__setattr__(c.app.state.mesomb_config,'test_phones',frozenset(('682248238','690000001','670111222')))
+    with c.app.state.sessions() as db:
+        old = db.get(PersonQuote, quote(c,r['id']).json()['id'])
+        d = db.get(ReceivingDestination, old.destination_id)
+        now = int(_time.time())
+        db.add(MoneyNumber(user_id=d.user_id, phone='670111222', method='MTN', created_at=now, verified_at=now))
+        db.add(ReceivingDestination(user_id=d.user_id, version=d.version+1, phone='670111222', method='MTN', created_at=now))
+        db.commit()
+    q = quote(c,r['id']).json()
+    assert q['execution_available'] is False and q['unavailable_reason'] == 'RECIPIENT_NUMBER_JUST_CHANGED'

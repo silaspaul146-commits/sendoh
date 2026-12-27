@@ -1,3 +1,4 @@
+import 'package:sendoh_organizer/core/secure_screen.dart';
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/account/money_numbers.dart';
 import 'package:sendoh_organizer/core/config.dart';
@@ -33,7 +34,8 @@ class ContributionCheckout extends StatefulWidget {
   State<ContributionCheckout> createState() => _ContributionCheckoutState();
 }
 
-class _ContributionCheckoutState extends State<ContributionCheckout> {
+class _ContributionCheckoutState extends State<ContributionCheckout>
+    with SecureWindow<ContributionCheckout> {
   late final amount =
       TextEditingController(text: widget.expected?.toString() ?? '');
   final note = TextEditingController();
@@ -457,7 +459,7 @@ class _ContributionCheckoutState extends State<ContributionCheckout> {
                   icon: awaiting
                       ? Icons.phonelink_ring_outlined
                       : Icons.hourglass_top_rounded,
-                      title: awaiting
+                  title: awaiting
                       ? t('Approve on your phone')
                       : t('Confirming your payment'),
                   body: awaiting

@@ -1567,4 +1567,12 @@ const Map<String, String> frenchStrings = {
       'Les paiements sont en pause pour le moment. Rien n\'a été débité.',
   'You’ve given': 'Vous avez donné',
   'Paid of your {amount} share': 'Payé sur votre part de {amount}',
+  'For your safety, payouts to your new receiving number start {date} at {time}.':
+      'Pour votre sécurité, les versements vers votre nouveau numéro de réception commencent le {date} à {time}.',
+  'Why the wait?':
+      'Pourquoi attendre ?',
+  'If someone took over your SIM, they could point your payouts at their own phone. A day’s wait gives you time to notice. Switching back to a number you used before is instant.':
+      'Si quelqu\'un prenait le contrôle de votre SIM, il pourrait rediriger vos versements vers son téléphone. Une journée d\'attente vous laisse le temps de le remarquer. Revenir à un numéro déjà utilisé est immédiat.',
+  'They just changed where they receive money. For safety, try again in a day.':
+      'Cette personne vient de changer son numéro de réception. Par sécurité, réessayez dans un jour.',
 };

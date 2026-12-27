@@ -92,7 +92,11 @@ def view(n: MoneyNumber, signin: str | None):
 
 def listing(db, user_id):
     signin = identity(db, user_id)
+    from app.payments.payout_guard import hold_until
+    from app.payments.receiving import current_destination
     return dict(numbers=[view(n, signin) for n in active(db, user_id)], limit=LIMIT,
+                # When a new receive default can be paid out to; None when it already can.
+                payouts_start_at=hold_until(db, current_destination(db, user_id)),
                 sign_in_masked=('+237 ' + masked(signin)) if signin else None,
                 sign_in_network=network(signin) if signin else None)
 
@@ -199,8 +203,11 @@ def router(database, actor, settings):
                         .order_by(ReceivingDestination.version.desc()).limit(1))
         if old and old.phone == n.phone and old.method == n.method:
             return
-        db.add(ReceivingDestination(user_id=user_id, version=(old.version if old else 0) + 1,
-                                    phone=n.phone, method=n.method, created_at=int(time.time())))
+        new = ReceivingDestination(user_id=user_id, version=(old.version if old else 0) + 1,
+                                   phone=n.phone, method=n.method, created_at=int(time.time()))
+        db.add(new)
+        from app.payments.payout_guard import announce_change
+        announce_change(db, user_id, old, new)
 
     @routes.get('/money-numbers')
     def read(user=Depends(actor), db=Depends(database)):
