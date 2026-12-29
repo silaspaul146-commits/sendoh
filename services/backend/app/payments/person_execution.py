@@ -254,7 +254,7 @@ def dispatch_delivery(sessions, config, api, order_id):
             reason = 'FUNDING_NOT_VERIFIED'
         elif current is None or current.id != d.id or not destination_current(db, d):
             reason = 'RECEIVING_DETAILS_CHANGED_AFTER_FUNDING'
-        elif d.phone not in config.test_phones:
+        elif not config.allows(d.phone):
             reason = 'SANDBOX_RECEIVER_NOT_ALLOWED'
         elif not payout_fee_budgeted(q):
             reason = 'PAYOUT_FEE_CONTRACT_NOT_VERIFIED'
@@ -332,7 +332,7 @@ def router(database, actor, sessions, config):
         from app.identity.money_numbers import can_pay_with
         if not can_pay_with(db, user.id, q.payer_phone) or not destination_current(db,d) or d.id != q.destination_id:
             raise HTTPException(409, 'Something changed. Check the new total before paying.')
-        if q.payer_phone not in config.test_phones or d.phone not in config.test_phones:
+        if not config.allows(q.payer_phone) or not config.allows(d.phone):
             raise HTTPException(409, 'In the sandbox, both people must use 600000001 (MTN MoMo) as their Mobile Money number.')
         if not payout_fee_budgeted(q):
             raise HTTPException(409, 'Sending is paused while we check payout fees. No money has moved.')

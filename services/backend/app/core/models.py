@@ -258,7 +258,7 @@ class ProviderPayment(Base):
         UniqueConstraint('application_hash', 'provider_id', name='uq_provider_transaction'),
         Index('uq_pending_provider_collection', 'payer_id', 'collection_id', unique=True,
               sqlite_where=text("status = 'PENDING'"), postgresql_where=text("status = 'PENDING'")),
-        CheckConstraint("mode = 'SANDBOX'"),
+        CheckConstraint("mode IN ('SANDBOX','LIVE')", name='ck_provider_payment_mode'),
         CheckConstraint("status IN ('PENDING','SUCCEEDED','FAILED','REFUNDED')"),
         CheckConstraint('amount > 0 AND amount <= 1000000000'),
         CheckConstraint("method IN ('MTN','ORANGE')"),
@@ -272,6 +272,8 @@ class ProviderPayment(Base):
     fingerprint: Mapped[str] = mapped_column(String(64))
     application_hash: Mapped[str] = mapped_column(String(64))
     mode: Mapped[str] = mapped_column(String(12), default='SANDBOX')
+    # Which payment provider carried it. Lets a second provider sit beside MeSomb.
+    provider: Mapped[str] = mapped_column(String(20), default='MESOMB', server_default='MESOMB')
     amount: Mapped[int] = mapped_column(BigInteger)
     method: Mapped[str] = mapped_column(String(8))
     payer_phone: Mapped[str] = mapped_column(String(16))

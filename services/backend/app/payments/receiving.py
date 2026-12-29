@@ -141,8 +141,8 @@ def router(database, actor, config=None):
             blockers.append('FEE_QUOTE_NOT_CONFIGURED')
         if not enabled(config):
             blockers.append('RECIPIENT_DELIVERY_NOT_ENABLED')
-        if config and (identity_phone(db, user.id) not in config.test_phones or
-                       (destination is not None and destination.phone not in config.test_phones)):
+        if config and (not config.allows(identity_phone(db, user.id)) or
+                       (destination is not None and not config.allows(destination.phone))):
             blockers.append('PAYMENT_ROUTE_UNAVAILABLE')
         # Do not expose a recipient phone or internal destination ID to a payer.
         # This is not a quote/reservation: later execution MUST recheck expiry,

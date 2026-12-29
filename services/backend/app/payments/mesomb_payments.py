@@ -1,4 +1,4 @@
-"""Sandbox collection payments shared by authenticated Flutter and guest actors.
+"""Collection payments (MeSomb sandbox or live) shared by Flutter and guest actors.
 
 Persist before dispatch. Dispatch exactly once in this process; after any crash or
 uncertain response only GET reconciliation is permitted. No client-set outcome.
@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.models import (User, Collection, Participant, PhoneIdentity, Activity,
                      ProviderPayment as Payment, ProviderPaymentEvent, MeSombWebhook)
 from app.payments import pricing
+from app.payments.mode import LIVE, SANDBOX, active
 from app.payments.providers.mesomb import Credentials, MeSombClient, ReconciliationRequired, local_phone, validate_transaction, safe_amount_evidence, collection_amounts
 
 logger = logging.getLogger(__name__)
@@ -34,25 +35,49 @@ class PaymentConfig:
     webhook_secret: str = field(repr=False)
     test_phones: frozenset[str]
     application_hash: str
+    mode: str = SANDBOX
+    provider: str = 'MESOMB'
+
+    def allows(self, phone) -> bool:
+        """Live: any Cameroon Mobile Money number. Sandbox: only the provider's test numbers."""
+        return self.mode == LIVE or phone in self.test_phones
 
 
 def configuration(settings):
-    mode = os.getenv('SENDOH_MESOMB_MODE', 'disabled')
+    """The payment setup from the server's settings, or None when payments are off.
+
+    sandbox: test money, never in production, test numbers only.
+    live: real money. Needs SENDOH_LIVE_PAYMENTS_CONFIRMED=1, and runs only in
+    production, or on staging with SENDOH_ALLOW_LIVE_ON_STAGING=1 for a small
+    real-money test. Anything else stops the server from starting.
+    """
+    mode = os.getenv('SENDOH_MESOMB_MODE', 'disabled').strip().lower()
     if mode == 'disabled':
         return None
-    if mode != 'sandbox' or settings.environment == 'production':
-        raise RuntimeError('This increment permits MeSomb sandbox only, outside production.')
-    if os.getenv('MESOMB_SANDBOX_CONFIRMED') != '1':
-        raise RuntimeError('Confirm that these credentials belong to an authorized MeSomb test application.')
+    if mode not in ('sandbox', 'live'):
+        raise RuntimeError('SENDOH_MESOMB_MODE must be disabled, sandbox or live.')
     names = ('MESOMB_APPLICATION_KEY', 'MESOMB_ACCESS_KEY', 'MESOMB_SECRET_KEY', 'MESOMB_WEBHOOK_SECRET')
     if any(not os.getenv(n) for n in names):
-        raise RuntimeError('Missing MeSomb sandbox credentials or webhook secret.')
+        raise RuntimeError(f'Missing MeSomb {mode} credentials or webhook secret.')
+    creds = Credentials(*(os.environ[n] for n in names[:3]))
+    app_hash = hashlib.sha256(creds.application_key.encode()).hexdigest()
+    if mode == 'live':
+        if os.getenv('SENDOH_LIVE_PAYMENTS_CONFIRMED') != '1':
+            raise RuntimeError('Set SENDOH_LIVE_PAYMENTS_CONFIRMED=1 to confirm these are live MeSomb '
+                               'credentials and that real money will move.')
+        if settings.environment == 'staging' and os.getenv('SENDOH_ALLOW_LIVE_ON_STAGING') != '1':
+            raise RuntimeError('Live payments on staging need SENDOH_ALLOW_LIVE_ON_STAGING=1.')
+        if settings.environment not in ('production', 'staging'):
+            raise RuntimeError('Live payments run only on production or staging.')
+        return PaymentConfig(creds, os.environ[names[3]], frozenset(), app_hash, mode=LIVE)
+    if settings.environment == 'production':
+        raise RuntimeError('Production never runs on the MeSomb sandbox.')
+    if os.getenv('MESOMB_SANDBOX_CONFIRMED') != '1':
+        raise RuntimeError('Confirm that these credentials belong to an authorized MeSomb test application.')
     phones = frozenset(local_phone(p.strip()) for p in os.getenv('MESOMB_TEST_PHONES', '').split(',') if p.strip())
     if not phones:
         raise RuntimeError('MESOMB_TEST_PHONES must contain documented MeSomb sandbox numbers.')
-    creds = Credentials(*(os.environ[n] for n in names[:3]))
-    return PaymentConfig(creds, os.environ[names[3]], phones,
-                         hashlib.sha256(creds.application_key.encode()).hexdigest())
+    return PaymentConfig(creds, os.environ[names[3]], phones, app_hash, mode=SANDBOX)
 
 
 def check_share(db, c, member, amount):
@@ -133,7 +158,7 @@ def masked_phone(phone):
 
 
 def view(p):
-    return dict(id=p.id, reference=p.id, mode='SANDBOX', provider='MESOMB', phase=phase(p),
+    return dict(id=p.id, reference=p.id, mode=p.mode, provider=p.provider or 'MESOMB', phase=phase(p),
                 payer_masked=masked_phone(p.payer_phone),
                 purpose='COLLECTION_CONTRIBUTION', collection_id=p.collection_id, round=p.round,
                 participant_id=p.participant_id, payer_id=p.payer_id,
@@ -152,13 +177,14 @@ def view(p):
                     net=str(p.confirmed_net) if p.confirmed_net is not None else None,
                     currency='XAF', verified_at=p.accounting_verified_at,
                     recipient_delivery_confirmed=False),
-                notice='MeSomb sandbox transaction. No real money moved. Not proof of live payment.')
+                notice=('MeSomb sandbox transaction. No real money moved. Not proof of live payment.'
+                        if p.mode == SANDBOX else None))
 
 
 def sandbox_total(db, collection_id, participant_id=None):
     from app.collections.contribution_state import current_round
     q = select(func.coalesce(func.sum(Payment.amount), 0)).where(
-        Payment.collection_id == collection_id, Payment.status == 'SUCCEEDED', Payment.mode == 'SANDBOX',
+        Payment.collection_id == collection_id, Payment.status == 'SUCCEEDED', Payment.mode == active(),
         current_round(Payment))
     if participant_id:
         q = q.where(Payment.participant_id == participant_id)
@@ -375,7 +401,7 @@ def router(database, actor, sessions, config):
         """The review before approval: who is credited, method, masked number,
         contribution, payer fees and total. Creates nothing and charges nothing."""
         require_enabled()
-        if data.payer_phone not in config.test_phones:
+        if not config.allows(data.payer_phone):
             raise HTTPException(422, SANDBOX_PAYER)
         target = Collection.id == data.collection_id if data.collection_id else Collection.public_token == data.collection_token
         c = db.scalar(select(Collection).where(target))
@@ -389,7 +415,7 @@ def router(database, actor, sessions, config):
         organizer = db.get(User, c.organizer_id).display_name
         base = dict(credited_to=dict(name=user.display_name, collection=c.name, organizer=organizer),
                     method=data.method, payer_masked=masked_phone(data.payer_phone),
-                    contribution=data.amount, currency='XAF', environment='SANDBOX')
+                    contribution=data.amount, currency='XAF', environment=config.mode)
         charge = charge_for(c, data.amount)
         if charge is None:
             # Collections from before pricing: the payer approves exactly the
@@ -404,7 +430,7 @@ def router(database, actor, sessions, config):
                idempotency_key: str = Header(min_length=8, max_length=120),
                user=Depends(actor), db=Depends(database)):
         require_enabled()
-        if data.payer_phone not in config.test_phones:
+        if not config.allows(data.payer_phone):
             raise HTTPException(422, SANDBOX_PAYER)
         db.scalar(select(User).where(User.id == user.id).with_for_update())
         digest = hashlib.sha256(json.dumps(data.model_dump(), sort_keys=True).encode()).hexdigest()
@@ -444,7 +470,8 @@ def router(database, actor, sessions, config):
         check_outgoing(db, user, charge['total'] if charge else data.amount, 'CONTRIBUTION')
         p = Payment(collection_id=c.id, round=c.round, participant_id=member.id, payer_id=user.id,
                     beneficiary_id=c.organizer_id, request_key=idempotency_key, fingerprint=digest,
-                    application_hash=config.application_hash, amount=data.amount, method=data.method,
+                    application_hash=config.application_hash, mode=config.mode, provider=config.provider,
+                    amount=data.amount, method=data.method,
                     payer_phone=data.payer_phone, created_at=now, updated_at=now, next_check_at=now+30,
                     **({} if charge is None else dict(charged_amount=charge['total'],
                         collection_fee=charge['collection_fee'], sendoh_fee=charge['sendoh_fee'],

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
+from app.payments.mode import active
 from app.core.models import CashRecord, Collection, ProviderPayment, ProviderPaymentEvent, User
 
 DOUALA = timezone(timedelta(hours=1))  # Cameroon: UTC+1, no daylight saving
@@ -49,7 +50,7 @@ def router(database, actor):
                   for p, at, name in confirmed[:10]]
         return dict(collected_this_month=dict(amount=mobile + cash_total, mobile_money=mobile,
                                               cash=cash_total, collections=len(collections),
-                                              month=month, environment='SANDBOX'),
+                                              month=month, environment=active()),
                     recent=recent)
 
     @routes.get('/settlements')

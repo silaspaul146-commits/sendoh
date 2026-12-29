@@ -30,6 +30,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from sqlalchemy import select, update, func
 from sqlalchemy.exc import IntegrityError
 
+from app.payments.mode import active
 from app.core.models import (Activity, CashRecord, Collection, Participant, ProviderPayment,
                      Settlement, User)
 from app.collections.contribution_state import money, current_round
@@ -89,7 +90,8 @@ def configured_policy():
 
 
 def enabled(config):
-    return config is not None and os.getenv(FLAG) == '1'
+    # Live payments carry live payouts: one switch, not two.
+    return config is not None and (config.mode == 'LIVE' or os.getenv(FLAG) == '1')
 
 
 def ceiling_div(n, d):
@@ -112,7 +114,7 @@ def round_settlement(db, c):
 
 def raised(db, c):
     paid = list(db.scalars(select(ProviderPayment).where(
-        ProviderPayment.collection_id == c.id, ProviderPayment.mode == 'SANDBOX',
+        ProviderPayment.collection_id == c.id, ProviderPayment.mode == active(),
         ProviderPayment.status == 'SUCCEEDED', current_round(ProviderPayment))))
     pending_rows = list(db.scalars(select(ProviderPayment).where(
         ProviderPayment.collection_id == c.id, ProviderPayment.status == 'PENDING',
@@ -171,7 +173,7 @@ def quote(db, c, organizer_id, config, policy):
     priced = c.pricing is not None
     if (policy is None and not priced) or not enabled(config):
         blockers.append('SETTLEMENT_NOT_AVAILABLE')
-    elif dest is not None and dest.phone not in config.test_phones:
+    elif dest is not None and not config.allows(dest.phone):
         blockers.append('SANDBOX_RECEIVER_NOT_ALLOWED')
     if dest is not None and hold_until(db, dest):
         blockers.append('RECEIVING_NUMBER_JUST_CHANGED')
@@ -219,7 +221,7 @@ def settlement_view(s):
                 state=s.state, payout_amount=s.payout_amount,
                 method=s.method, destination=masked(s.phone), amounts=s.amounts,
                 delivered=s.state == 'DELIVERED', review_reason=s.review_reason,
-                environment='SANDBOX', created_at=s.created_at, updated_at=s.updated_at)
+                environment=active(), created_at=s.created_at, updated_at=s.updated_at)
 
 
 def notify_settlement(db, s, c, newly_delivered=True):
@@ -397,7 +399,7 @@ def router(database, actor, sessions, config):
                     settlement=settlement_view(s),
                     policy_version=(pricing.for_collection(c.pricing).version if c.pricing is not None
                                     else policy.version if policy else None),
-                    environment='SANDBOX')
+                    environment=active())
 
     @routes.get('/{collection_id}/settlement')
     def read(collection_id: str, user=Depends(actor), db=Depends(database)):

@@ -19,7 +19,7 @@ What counts:
 - Refunded payments count as neither volume nor revenue.
 - Every period is compared with the one just before it, of the same length.
 
-Everything is sandbox money until live payments are on (`mode` says so).
+`mode` says which money: SANDBOX (test) or LIVE (real).
 """
 import hmac
 import os
@@ -33,6 +33,7 @@ from sqlalchemy import func, select
 from app.core.audit import audit
 from app.core.models import RateCounter
 from app.core.rate import consume
+from app.payments.mode import active
 from app.core.models import (AuditEvent, Collection, PersonExecution, PersonOrder, PersonQuote,
                              ProviderPayment, Settlement, User)
 
@@ -248,7 +249,7 @@ def overview(db, days: int = 30, now: int | None = None) -> dict:
 
     recent.sort(key=lambda r: r['at'], reverse=True)
     return dict(
-        mode='SANDBOX', days=days, since=since, until=now, currency='XAF',
+        mode=active(), days=days, since=since, until=now, currency='XAF',
         totals=totals, previous=prev['totals'], change=change,
         collections=dict(count=col['count'], shares=col['shares'], charged=col['charged'],
                          mobile_money_charged=col['mobile_money_charged'], sendoh=col['sendoh'],
