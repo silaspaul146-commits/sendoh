@@ -24,7 +24,8 @@ from app.core.models import (User, Collection, Participant, PhoneIdentity, Activ
                      ProviderPayment as Payment, ProviderPaymentEvent, MeSombWebhook)
 from app.payments import pricing
 from app.payments.mode import LIVE, SANDBOX, active
-from app.payments.providers.mesomb import Credentials, MeSombClient, ReconciliationRequired, local_phone, validate_transaction, safe_amount_evidence, collection_amounts
+from app.payments.gateway import ReconciliationRequired, as_gateway, local_phone
+from app.payments.providers.mesomb import Credentials
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,10 @@ def configuration(settings):
     mode = os.getenv('SENDOH_MESOMB_MODE', 'disabled').strip().lower()
     if mode == 'disabled':
         return None
+    from app.payments.gateway import GATEWAYS
+    provider = os.getenv('SENDOH_PAYMENTS_PROVIDER', 'mesomb').strip().upper()
+    if provider not in GATEWAYS:
+        raise RuntimeError(f'SENDOH_PAYMENTS_PROVIDER must be one of: {", ".join(sorted(GATEWAYS)).lower()}.')
     if mode not in ('sandbox', 'live'):
         raise RuntimeError('SENDOH_MESOMB_MODE must be disabled, sandbox or live.')
     names = ('MESOMB_APPLICATION_KEY', 'MESOMB_ACCESS_KEY', 'MESOMB_SECRET_KEY', 'MESOMB_WEBHOOK_SECRET')
@@ -69,7 +74,7 @@ def configuration(settings):
             raise RuntimeError('Live payments on staging need SENDOH_ALLOW_LIVE_ON_STAGING=1.')
         if settings.environment not in ('production', 'staging'):
             raise RuntimeError('Live payments run only on production or staging.')
-        return PaymentConfig(creds, os.environ[names[3]], frozenset(), app_hash, mode=LIVE)
+        return PaymentConfig(creds, os.environ[names[3]], frozenset(), app_hash, mode=LIVE, provider=provider)
     if settings.environment == 'production':
         raise RuntimeError('Production never runs on the MeSomb sandbox.')
     if os.getenv('MESOMB_SANDBOX_CONFIRMED') != '1':
@@ -77,7 +82,7 @@ def configuration(settings):
     phones = frozenset(local_phone(p.strip()) for p in os.getenv('MESOMB_TEST_PHONES', '').split(',') if p.strip())
     if not phones:
         raise RuntimeError('MESOMB_TEST_PHONES must contain documented MeSomb sandbox numbers.')
-    return PaymentConfig(creds, os.environ[names[3]], phones, app_hash, mode=SANDBOX)
+    return PaymentConfig(creds, os.environ[names[3]], phones, app_hash, mode=SANDBOX, provider=provider)
 
 
 def check_share(db, c, member, amount):
@@ -244,22 +249,20 @@ def reconcile(sessions, config, api, payment_id):
     reason = None
     desired = None
     amounts = None
+    gateway = as_gateway(api)
     try:
-        rows = api.lookup(payment_id)
+        rows = gateway.lookup(payment_id)
         if len(rows) != 1:
             reason = 'NO_MATCH_YET' if not rows else 'MULTIPLE_PROVIDER_MATCHES'
         else:
             transaction = rows[0]
-            desired = validate_transaction(transaction, **expected)
+            desired = gateway.verify_collection(transaction, **expected)
             if desired == 'SUCCEEDED':
-                amounts = collection_amounts(transaction, amount=expected['amount'])
-            if len(transaction['pk']) > 120 or len(str(transaction.get('status', ''))) > 40:
-                raise ReconciliationRequired('Malformed provider identifier/status.')
+                amounts = gateway.collection_amounts(transaction, amount=expected['amount'])
     except ReconciliationRequired as exc:
         reason = unverified_reason(str(exc))
-        logger.warning('MESOMB_DIAGNOSTIC attempt=%s check=%s amounts=%s',
-                       payment_id, str(exc),
-                       safe_amount_evidence(transaction) if isinstance(transaction, dict) else {})
+        logger.warning('PROVIDER_DIAGNOSTIC provider=%s attempt=%s check=%s amounts=%s',
+                       gateway.name, payment_id, str(exc), gateway.evidence(transaction))
     except Exception:
         # Unexpected SDK/transport behaviour must not result in a new debit.
         reason = 'RECONCILIATION_ERROR'
@@ -279,7 +282,7 @@ def reconcile(sessions, config, api, payment_id):
                 p.review_reason = reason
         if desired is not None and reason is None:
             from app.payments.provider_claims import claim
-            if not claim(db, config.application_hash, transaction['pk'], p.id):
+            if not claim(db, config.application_hash, gateway.reference(transaction), p.id):
                 reason = 'DUPLICATE_PROVIDER_TRANSACTION'
                 p.review_reason = reason
         if desired is not None and reason is None:
@@ -292,8 +295,8 @@ def reconcile(sessions, config, api, payment_id):
                 if desired == 'SUCCEEDED' and amounts is not None and p.accounting_verified_at is None:
                     p.confirmed_gross, p.confirmed_provider_fee, p.confirmed_net = amounts
                     p.accounting_verified_at = p.updated_at
-                p.provider_id = transaction['pk']
-                p.provider_status = transaction['status']
+                p.provider_id = gateway.reference(transaction)
+                p.provider_status = gateway.status(transaction)
                 if desired != p.status:
                     p.status = desired
                     db.add(ProviderPaymentEvent(payment_id=p.id, status=desired, created_at=p.updated_at))
@@ -491,7 +494,7 @@ def router(database, actor, sessions, config):
         # The record is durable before dispatch. Even a process crash now does not
         # permit a retrying request to issue a second provider call.
         try:
-            request.app.state.mesomb_client.collect(external_id=p.id, amount=charged(p),
+            as_gateway(request.app.state.mesomb_client).collect(external_id=p.id, amount=charged(p),
                 payer=p.payer_phone, service=p.method, fees_included=True)
         except Exception:
             p.review_reason = 'INITIATION_UNCERTAIN'

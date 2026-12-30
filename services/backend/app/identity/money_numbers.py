@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.models import MoneyNumber, NumberChallenge, PhoneIdentity, ReceivingDestination, User
 from app.identity.otp import test_code
 from app.identity.sms import SmsLimit, send_code
-from app.payments.providers.mesomb import local_phone
+from app.payments.gateway import local_phone
 
 LIMIT = 3
 CODE_TTL = 300

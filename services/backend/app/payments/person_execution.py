@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.models import (PersonExecution, PersonPaymentLeg, PersonOrder, PersonQuote,
     ReceivingDestination, User, MoneyRequest, Notification, PushDevice, PushDelivery)
-from app.payments.providers.mesomb import validate_transaction, collection_amounts, local_phone, ReconciliationRequired, payment_state, submission_reason
+from app.payments.gateway import ReconciliationRequired, as_gateway, local_phone
 from app.payments.provider_claims import claim
 from app.payments.person_execution_state import enabled, request_execution
 from app.payments.receiving import current_destination, destination_current, identity_phone
@@ -25,23 +25,10 @@ from app.payments.payout_guard import hold_until
 logger = logging.getLogger('sendoh.payouts')
 
 
-def delivery_evidence(t, leg):
-    if not isinstance(t, dict):
-        raise ReconciliationRequired('INVALID_PAYOUT_EVIDENCE')
-    try:
-        amount, fee, gross = (Decimal(str(t[k])) for k in ('amount', 'fees', 'trxamount'))
-        valid = (all(x.is_finite() for x in (amount, fee, gross))
-            and amount == gross == leg.amount and fee == 0
-            and t.get('type') == 'DEPOSIT' and t.get('country') == 'CM'
-            and t.get('currency') == 'XAF' and t.get('service') == leg.method
-            and local_phone(t.get('b_party')) == leg.phone
-            and isinstance(t.get('pk'), str) and 0 < len(t['pk']) <= 120
-            and (leg.provider_id is None or leg.provider_id == t['pk']))
-    except (KeyError, ValueError, TypeError, InvalidOperation):
-        valid = False
-    if not valid:
-        raise ReconciliationRequired('PAYOUT_EVIDENCE_UNVERIFIED')
-    return payment_state(t.get('status')), amount, fee
+def delivery_evidence(t, leg, api=None):
+    """(state, delivered, fee) of a payout record for `leg`, checked by the provider's adapter."""
+    return as_gateway(api).verify_delivery(t, amount=leg.amount, service=leg.method,
+                                           phone=leg.phone, provider_id=leg.provider_id)
 
 
 def emit_state(db, e, order):
@@ -132,13 +119,14 @@ def submit_once(sessions, api, leg_id):
         leg = db.get(PersonPaymentLeg, leg_id)
         args = dict(external_id=leg.id, amount=leg.amount, service=leg.method)
         kind, phone = leg.kind, leg.phone
+    gateway = as_gateway(api)
     try:
         if kind == 'COLLECT':
-            api.collect(**args, payer=phone, fees_included=True)
+            gateway.collect(**args, payer=phone, fees_included=True)
         else:
-            api.deposit(**args, receiver=phone)
+            gateway.deposit(**args, receiver=phone)
     except Exception as exc:
-        logger.warning('PAYMENT_SUBMISSION leg=%s kind=%s reason=%s', leg_id, kind, submission_reason(exc))
+        logger.warning('PAYMENT_SUBMISSION leg=%s kind=%s reason=%s', leg_id, kind, as_gateway(api).failure(exc))
         with sessions() as db:
             db.execute(update(PersonPaymentLeg).where(PersonPaymentLeg.id == leg_id,
                 PersonPaymentLeg.status == 'PENDING').values(review_reason='SUBMISSION_UNCERTAIN'))
@@ -160,21 +148,22 @@ def reconcile_leg(sessions, config, api, leg_id):
         desired = net = fee = transaction = None
         reason = None
         try:
-            rows = api.lookup(leg.id)
+            gateway = as_gateway(api)
+            rows = gateway.lookup(leg.id)
             if len(rows) != 1:
                 reason = 'NO_MATCH_YET' if not rows else 'MULTIPLE_MATCHES'
             else:
                 transaction = rows[0]
                 if kind == 'COLLECT':
-                    desired = validate_transaction(transaction, amount=leg.amount,
+                    desired = gateway.verify_collection(transaction, amount=leg.amount,
                         service=leg.method, payer=leg.phone, provider_id=leg.provider_id)
                     if desired == 'SUCCEEDED':
-                        evidence = collection_amounts(transaction, amount=leg.amount)
+                        evidence = gateway.collection_amounts(transaction, amount=leg.amount)
                         if evidence is None:
                             raise ReconciliationRequired('ACCOUNTING_MISSING')
                         _, fee, net = evidence
                 else:
-                    desired, net, fee = delivery_evidence(transaction, leg)
+                    desired, net, fee = delivery_evidence(transaction, leg, gateway)
         except Exception:
             reason = 'PROVIDER_EVIDENCE_UNVERIFIED'
     with sessions() as db:
@@ -188,14 +177,14 @@ def reconcile_leg(sessions, config, api, leg_id):
         q = db.get(PersonQuote, order.quote_id)
         row.attempts += 1
         if reason is None and desired is not None:
-            if not claim(db, config.application_hash, transaction['pk'], row.id):
+            if not claim(db, config.application_hash, gateway.reference(transaction), row.id):
                 reason = 'DUPLICATE_PROVIDER_TRANSACTION'
             elif row.status != 'PENDING' and desired not in (row.status, 'REFUNDED'):
                 reason = 'CONFLICTING_PROVIDER_OUTCOME'
             elif row.net is not None and net is not None and (row.net != net or row.fee != fee):
                 reason = 'CONFLICTING_PROVIDER_ACCOUNTING'
         if reason is None and desired is not None:
-            row.provider_id = transaction['pk']
+            row.provider_id = gateway.reference(transaction)
             row.status = desired
             if net is not None:
                 row.net, row.fee = net, fee

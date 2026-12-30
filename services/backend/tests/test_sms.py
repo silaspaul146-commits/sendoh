@@ -22,3 +22,10 @@ def test_sms_provider_acceptance(monkeypatch, group, accepted):
         with pytest.raises(RuntimeError):
             deliver_otp(settings, '+237670123456', 'challenge', '123456')
     assert sent[0]['json']['messages'][0]['destinations'] == [{'to':'237670123456'}]
+
+
+def test_every_allowed_sms_provider_has_an_adapter():
+    from app.core.config import VALID_OTP_PROVIDERS
+    from app.identity.otp import SENDERS
+
+    assert set(SENDERS) == VALID_OTP_PROVIDERS

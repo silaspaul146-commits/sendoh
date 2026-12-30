@@ -1,4 +1,8 @@
-"""MeSomb transport foundation; intentionally not registered as a public route.
+"""MeSomb: the transport (MeSombClient) and Sendoh's adapter for it (MeSombGateway).
+
+MeSombGateway implements app.payments.gateway.PaymentGateway. Everything that
+knows MeSomb's record format (b_party, trxamount, COLLECT/DEPOSIT types) lives
+here, so the payment flows never do.
 
 Call collect only after persisting a payment attempt. A timeout is ambiguous:
 recover by external reference, never blindly repeat collect. Provider references
@@ -14,11 +18,9 @@ import secrets
 import httpx
 from pymesomb.signature import Signature
 
+from app.payments.gateway import ReconciliationRequired, local_phone  # noqa: F401  (re-exported)
+
 BASE_URL = 'https://mesomb.hachther.com/api/v1.1/'
-
-
-class ReconciliationRequired(Exception):
-    """No trustworthy outcome is available. Do not initiate a replacement charge."""
 
 
 @dataclass(frozen=True)
@@ -30,12 +32,6 @@ class Credentials:
     def __post_init__(self):
         if not all((self.application_key, self.access_key, self.secret_key)):
             raise ValueError('All MeSomb credentials are required.')
-
-
-def local_phone(phone: str) -> str:
-    if not isinstance(phone, str) or not re.fullmatch(r'(?:\+?237)?6[0-9]{8}', phone):
-        raise ValueError('Use a Cameroon mobile number in local or +237 format.')
-    return phone[-9:]
 
 
 def reference(value: str) -> str:
@@ -247,3 +243,69 @@ class MeSombClient:
         # Empty is unresolved, not permission to initiate again. Multiple records
         # require investigation; do not pick one arbitrarily.
         return data
+
+
+def delivery_evidence(t, *, amount: int, service: str, phone: str, provider_id: str | None):
+    """(state, delivered, fee) of a MeSomb DEPOSIT record, after checking it matches."""
+    if not isinstance(t, dict):
+        raise ReconciliationRequired('INVALID_PAYOUT_EVIDENCE')
+    try:
+        delivered, fee, gross = (Decimal(str(t[k])) for k in ('amount', 'fees', 'trxamount'))
+        valid = (all(x.is_finite() for x in (delivered, fee, gross))
+            and delivered == gross == amount and fee == 0
+            and t.get('type') == 'DEPOSIT' and t.get('country') == 'CM'
+            and t.get('currency') == 'XAF' and t.get('service') == service
+            and local_phone(t.get('b_party')) == phone
+            and isinstance(t.get('pk'), str) and 0 < len(t['pk']) <= 120
+            and (provider_id is None or provider_id == t['pk']))
+    except (KeyError, ValueError, TypeError, InvalidOperation):
+        valid = False
+    if not valid:
+        raise ReconciliationRequired('PAYOUT_EVIDENCE_UNVERIFIED')
+    return payment_state(t.get('status')), delivered, fee
+
+
+class MeSombGateway:
+    """Sendoh's PaymentGateway for MeSomb. `client` is the transport: MeSombClient,
+    or a fake speaking MeSomb's format in tests."""
+    name = 'MESOMB'
+
+    def __init__(self, client):
+        self.client = client
+
+    def collect(self, *, external_id, amount, payer, service, fees_included):
+        return self.client.collect(external_id=external_id, amount=amount, payer=payer,
+                                   service=service, fees_included=fees_included)
+
+    def deposit(self, *, external_id, amount, receiver, service):
+        return self.client.deposit(external_id=external_id, amount=amount, receiver=receiver,
+                                   service=service)
+
+    def lookup(self, external_id):
+        return self.client.lookup(external_id)
+
+    def verify_collection(self, record, *, amount, service, payer, provider_id=None):
+        state = validate_transaction(record, amount=amount, service=service, payer=payer,
+                                     provider_id=provider_id)
+        if len(record['pk']) > 120 or len(str(record.get('status', ''))) > 40:
+            raise ReconciliationRequired('Malformed provider identifier/status.')
+        return state
+
+    def collection_amounts(self, record, *, amount):
+        return collection_amounts(record, amount=amount)
+
+    def verify_delivery(self, record, *, amount, service, phone, provider_id=None):
+        return delivery_evidence(record, amount=amount, service=service, phone=phone,
+                                 provider_id=provider_id)
+
+    def reference(self, record):
+        return record['pk']
+
+    def status(self, record):
+        return str(record.get('status', ''))[:40]
+
+    def evidence(self, record):
+        return safe_amount_evidence(record) if isinstance(record, dict) else {}
+
+    def failure(self, exc):
+        return submission_reason(exc)

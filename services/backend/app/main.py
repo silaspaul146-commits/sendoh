@@ -34,7 +34,7 @@ from app.payments.receiving import router as receiving_router
 from app.payments.person_orders import router as person_orders_router
 from app.payments.person_execution import router as person_execution_router
 from app.payments.mesomb_payments import configuration, router as mesomb_router, lifespan_with_payments
-from app.payments.providers.mesomb import MeSombClient
+from app.payments.gateway import build as build_gateway
 
 
 
@@ -59,7 +59,8 @@ def create_app(database_url=None):
     mesomb_config = configuration(settings)
     app = FastAPI(title='Sendoh API', version='0.6.0',
         lifespan=lifespan_with_payments(lifespan_for(sessions, sender, settings.environment), sessions, mesomb_config))
-    app.state.mesomb_client = MeSombClient(mesomb_config.credentials) if mesomb_config else None
+    # The payment provider's adapter (a PaymentGateway); tests swap in fakes here.
+    app.state.mesomb_client = build_gateway(mesomb_config)
     app.state.mesomb_config = mesomb_config
     app.state.sessions = sessions
     app.add_middleware(RequestSizeLimit)

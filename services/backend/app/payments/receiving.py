@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.models import User, PhoneIdentity, ReceivingDestination, MoneyRequest
 from app.identity.people import state, person
-from app.payments.providers.mesomb import local_phone
+from app.payments.gateway import local_phone
 from app.payments.fee_quotes import configured_policy
 from app.payments.person_execution_state import request_execution, enabled
 from app.payments.payout_guard import announce_change, hold_until

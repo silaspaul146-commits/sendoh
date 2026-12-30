@@ -37,7 +37,7 @@ from app.collections.contribution_state import money, current_round
 from app.notifications.inbox import notify
 from app.payments import pricing
 from app.payments.provider_claims import claim
-from app.payments.providers.mesomb import ReconciliationRequired, submission_reason
+from app.payments.gateway import ReconciliationRequired, as_gateway
 from app.payments.receiving import current_destination, destination_current
 from app.payments.payout_guard import hold_until
 
@@ -254,11 +254,12 @@ def submit_once(sessions, api, settlement_id):
     with sessions() as db:
         s = db.get(Settlement, settlement_id)
         args = dict(external_id=s.id, amount=s.payout_amount, receiver=s.phone, service=s.method)
+    gateway = as_gateway(api)
     try:
-        api.deposit(**args)
+        gateway.deposit(**args)
     except Exception as exc:
         # Unknown outcome: never resend. Lookups decide.
-        logger.warning('PAYOUT_SUBMISSION settlement=%s reason=%s', settlement_id, submission_reason(exc))
+        logger.warning('PAYOUT_SUBMISSION settlement=%s reason=%s', settlement_id, gateway.failure(exc))
         with sessions() as db:
             db.execute(update(Settlement).where(Settlement.id == settlement_id,
                 Settlement.payout_status == 'PENDING').values(review_reason='SUBMISSION_UNCERTAIN'))
@@ -281,12 +282,13 @@ def reconcile(sessions, config, api, settlement_id):
     desired = transaction = None
     reason = None
     try:
-        rows = api.lookup(settlement_id)
+        gateway = as_gateway(api)
+        rows = gateway.lookup(settlement_id)
         if len(rows) != 1:
             reason = 'NO_MATCH_YET' if not rows else 'MULTIPLE_MATCHES'
         else:
             transaction = rows[0]
-            desired, _, _ = delivery_evidence(transaction, leg)
+            desired, _, _ = delivery_evidence(transaction, leg, gateway)
     except ReconciliationRequired:
         reason = 'PAYOUT_EVIDENCE_UNVERIFIED'
     except Exception:
@@ -301,12 +303,12 @@ def reconcile(sessions, config, api, settlement_id):
         s.attempts += 1
         s.updated_at = int(time.time())
         if reason is None and desired is not None:
-            if not claim(db, config.application_hash, transaction['pk'], s.id):
+            if not claim(db, config.application_hash, gateway.reference(transaction), s.id):
                 reason = 'DUPLICATE_PROVIDER_TRANSACTION'
             elif s.payout_status != 'PENDING' and desired not in (s.payout_status, 'REFUNDED'):
                 reason = 'CONFLICTING_PROVIDER_OUTCOME'
         if reason is None and desired is not None:
-            s.provider_id = transaction['pk']
+            s.provider_id = gateway.reference(transaction)
             s.payout_status = desired
             if desired == 'SUCCEEDED' and s.state != 'DELIVERED':
                 s.state, s.review_reason = 'DELIVERED', None
