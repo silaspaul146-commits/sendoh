@@ -195,6 +195,18 @@ def _change(now, before):
     return round((now - before) / before * 100, 1)
 
 
+def money_waiting(db, now: int | None = None) -> dict:
+    """Money that may be stuck and needs a person to look. Also drives admin alerts."""
+    stuck = (now or int(time.time())) - STUCK_AFTER
+    return dict(
+        pending_contributions=_count(db, ProviderPayment, ProviderPayment.status == 'PENDING',
+                                     ProviderPayment.created_at < stuck),
+        payouts_in_review=_count(db, Settlement, Settlement.state == 'REVIEW'),
+        payouts_sending=_count(db, Settlement, Settlement.state == 'SENDING', Settlement.created_at < stuck),
+        person_payments_in_review=_count(db, PersonExecution, PersonExecution.state == 'REVIEW'),
+    )
+
+
 def overview(db, days: int = 30, now: int | None = None) -> dict:
     now = now or int(time.time())
     since = now - days * DAY
@@ -204,15 +216,7 @@ def overview(db, days: int = 30, now: int | None = None) -> dict:
     prev = _window(db, since - days * DAY, since)
     col, per, out = cur['col'], cur['per'], cur['out']
 
-    stuck = now - STUCK_AFTER
-    attention = dict(
-        pending_contributions=_count(db, ProviderPayment, ProviderPayment.status == 'PENDING',
-                                     ProviderPayment.created_at < stuck),
-        payouts_in_review=_count(db, Settlement, Settlement.state == 'REVIEW'),
-        payouts_sending=_count(db, Settlement, Settlement.state == 'SENDING', Settlement.created_at < stuck),
-        person_payments_in_review=_count(db, PersonExecution, PersonExecution.state == 'REVIEW'),
-        failed=cur['totals']['failed'],
-    )
+    attention = dict(money_waiting(db, now), failed=cur['totals']['failed'])
     refusals = dict(db.execute(select(AuditEvent.action, func.count()).where(
         AuditEvent.at >= since, AuditEvent.action.in_(('LIMIT_REACHED', 'PAYMENT_PAUSED')))
         .group_by(AuditEvent.action)).all())

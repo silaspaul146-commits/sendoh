@@ -1,6 +1,8 @@
 import 'package:sendoh_organizer/core/i18n.dart';
 import 'package:sendoh_organizer/features/people/person_payments.dart';
 import 'package:sendoh_organizer/features/account/signed_in_phones.dart';
+import 'package:sendoh_organizer/features/account/account.dart'
+    show openSendohPage;
 import 'package:sendoh_organizer/features/account/money_numbers.dart'
     show MoneyNumbersSection;
 import 'package:flutter/material.dart';
@@ -214,6 +216,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 body: ListView(padding: const EdgeInsets.all(20), children: [
                   MoneyNumbersSection(api: widget.api, showTitle: false)
                 ]))));
+      } else if (item['kind'] == 'ADMIN_ALERT') {
+        // For the people running Sendoh: the dashboard has the details.
+        await openSendohPage('/admin');
       } else if (item['kind'] == 'NEW_SIGN_IN') {
         await Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => SignedInPhonesScreen(api: widget.api)));

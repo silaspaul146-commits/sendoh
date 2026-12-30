@@ -63,6 +63,14 @@ confirmed cut, money still in collections, and what needs a look.
 - It shows amounts, counts and short references only: no names, no phone numbers.
 - Search engines are told not to index it.
 
+**Alerts.** Every 5 minutes the server checks for money that may be stuck: a
+contribution pending for over an hour, a payout or person payment waiting for
+review, a payout sending for over an hour. Each account named in
+`SENDOH_ADMIN_USERNAMES` then gets a notification and a push, at most once
+every 6 hours per problem. Tapping it opens `/admin`. The alert says only how
+many, never who or how much, and reads "cleared" once the problem is gone. No
+admin names set means no alerts.
+
 ## The app
 
 - **No screenshots or screen recording** on sign-in codes, Mobile Money numbers,

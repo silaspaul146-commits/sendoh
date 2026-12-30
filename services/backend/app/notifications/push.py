@@ -128,6 +128,9 @@ def process_one(sessions, sender, environment):
             from app.payments.person_execution_state import request_execution
             valid = bool(request and not request_execution(db, request.id) and request.status == 'PENDING' and
                 (request.expires_at is None or request.expires_at > now))
+        if valid and notification.kind == 'ADMIN_ALERT':
+            from app.admin.alerts import still_waiting
+            valid = still_waiting(db, notification)
         state, code = ('SKIPPED', 'NO_LONGER_ELIGIBLE') if not valid else ('SENT', None)
         invalidate = False
         if valid:
