@@ -128,6 +128,11 @@ def serialize(db, n):
         return dict(id=n.id, kind=n.kind, collection_name='Security',
             title=sign_in_title(db, n.event_key),
             created_at=n.created_at, read_at=n.read_at, invitation_available=False)
+    if n.kind == 'ADMIN_ALERT':
+        from app.admin.alerts import title as alert_title
+        return dict(id=n.id, kind=n.kind, collection_name='Sendoh admin',
+            title=alert_title(db, n.event_key),
+            created_at=n.created_at, read_at=n.read_at, invitation_available=False)
     if n.kind == 'RECEIVING_SETUP_NEEDED':
         payer = db.get(User, n.event_key.split(':')[1])
         return dict(id=n.id, kind=n.kind, collection_name='Receiving details',

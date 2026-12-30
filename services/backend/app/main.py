@@ -28,6 +28,7 @@ from app.admin.dashboard import router as admin_router
 from app.identity.money_numbers import router as money_numbers_router
 from app.identity.sms import router as sms_router
 from app.notifications.push import configured_sender, lifespan_for
+from app.admin.alerts import lifespan_with_alerts
 from app.payments.simulator import router as payment_router, enabled as test_payments_enabled
 from app.identity.people import router as people_router
 from app.payments.receiving import router as receiving_router
@@ -58,7 +59,8 @@ def create_app(database_url=None):
     sender = configured_sender()
     mesomb_config = configuration(settings)
     app = FastAPI(title='Sendoh API', version='0.6.0',
-        lifespan=lifespan_with_payments(lifespan_for(sessions, sender, settings.environment), sessions, mesomb_config))
+        lifespan=lifespan_with_alerts(lifespan_with_payments(
+            lifespan_for(sessions, sender, settings.environment), sessions, mesomb_config), sessions))
     # The payment provider's adapter (a PaymentGateway); tests swap in fakes here.
     app.state.mesomb_client = build_gateway(mesomb_config)
     app.state.mesomb_config = mesomb_config
