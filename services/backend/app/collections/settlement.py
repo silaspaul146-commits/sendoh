@@ -30,13 +30,14 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from sqlalchemy import select, update, func
 from sqlalchemy.exc import IntegrityError
 
+from app.payments.mode import active
 from app.core.models import (Activity, CashRecord, Collection, Participant, ProviderPayment,
                      Settlement, User)
 from app.collections.contribution_state import money, current_round
 from app.notifications.inbox import notify
 from app.payments import pricing
 from app.payments.provider_claims import claim
-from app.payments.providers.mesomb import ReconciliationRequired, submission_reason
+from app.payments.gateway import ReconciliationRequired, as_gateway
 from app.payments.receiving import current_destination, destination_current
 from app.payments.payout_guard import hold_until
 
@@ -89,7 +90,8 @@ def configured_policy():
 
 
 def enabled(config):
-    return config is not None and os.getenv(FLAG) == '1'
+    # Live payments carry live payouts: one switch, not two.
+    return config is not None and (config.mode == 'LIVE' or os.getenv(FLAG) == '1')
 
 
 def ceiling_div(n, d):
@@ -112,7 +114,7 @@ def round_settlement(db, c):
 
 def raised(db, c):
     paid = list(db.scalars(select(ProviderPayment).where(
-        ProviderPayment.collection_id == c.id, ProviderPayment.mode == 'SANDBOX',
+        ProviderPayment.collection_id == c.id, ProviderPayment.mode == active(),
         ProviderPayment.status == 'SUCCEEDED', current_round(ProviderPayment))))
     pending_rows = list(db.scalars(select(ProviderPayment).where(
         ProviderPayment.collection_id == c.id, ProviderPayment.status == 'PENDING',
@@ -171,7 +173,7 @@ def quote(db, c, organizer_id, config, policy):
     priced = c.pricing is not None
     if (policy is None and not priced) or not enabled(config):
         blockers.append('SETTLEMENT_NOT_AVAILABLE')
-    elif dest is not None and dest.phone not in config.test_phones:
+    elif dest is not None and not config.allows(dest.phone):
         blockers.append('SANDBOX_RECEIVER_NOT_ALLOWED')
     if dest is not None and hold_until(db, dest):
         blockers.append('RECEIVING_NUMBER_JUST_CHANGED')
@@ -219,7 +221,7 @@ def settlement_view(s):
                 state=s.state, payout_amount=s.payout_amount,
                 method=s.method, destination=masked(s.phone), amounts=s.amounts,
                 delivered=s.state == 'DELIVERED', review_reason=s.review_reason,
-                environment='SANDBOX', created_at=s.created_at, updated_at=s.updated_at)
+                environment=active(), created_at=s.created_at, updated_at=s.updated_at)
 
 
 def notify_settlement(db, s, c, newly_delivered=True):
@@ -252,11 +254,12 @@ def submit_once(sessions, api, settlement_id):
     with sessions() as db:
         s = db.get(Settlement, settlement_id)
         args = dict(external_id=s.id, amount=s.payout_amount, receiver=s.phone, service=s.method)
+    gateway = as_gateway(api)
     try:
-        api.deposit(**args)
+        gateway.deposit(**args)
     except Exception as exc:
         # Unknown outcome: never resend. Lookups decide.
-        logger.warning('PAYOUT_SUBMISSION settlement=%s reason=%s', settlement_id, submission_reason(exc))
+        logger.warning('PAYOUT_SUBMISSION settlement=%s reason=%s', settlement_id, gateway.failure(exc))
         with sessions() as db:
             db.execute(update(Settlement).where(Settlement.id == settlement_id,
                 Settlement.payout_status == 'PENDING').values(review_reason='SUBMISSION_UNCERTAIN'))
@@ -279,12 +282,13 @@ def reconcile(sessions, config, api, settlement_id):
     desired = transaction = None
     reason = None
     try:
-        rows = api.lookup(settlement_id)
+        gateway = as_gateway(api)
+        rows = gateway.lookup(settlement_id)
         if len(rows) != 1:
             reason = 'NO_MATCH_YET' if not rows else 'MULTIPLE_MATCHES'
         else:
             transaction = rows[0]
-            desired, _, _ = delivery_evidence(transaction, leg)
+            desired, _, _ = delivery_evidence(transaction, leg, gateway)
     except ReconciliationRequired:
         reason = 'PAYOUT_EVIDENCE_UNVERIFIED'
     except Exception:
@@ -299,12 +303,12 @@ def reconcile(sessions, config, api, settlement_id):
         s.attempts += 1
         s.updated_at = int(time.time())
         if reason is None and desired is not None:
-            if not claim(db, config.application_hash, transaction['pk'], s.id):
+            if not claim(db, config.application_hash, gateway.reference(transaction), s.id):
                 reason = 'DUPLICATE_PROVIDER_TRANSACTION'
             elif s.payout_status != 'PENDING' and desired not in (s.payout_status, 'REFUNDED'):
                 reason = 'CONFLICTING_PROVIDER_OUTCOME'
         if reason is None and desired is not None:
-            s.provider_id = transaction['pk']
+            s.provider_id = gateway.reference(transaction)
             s.payout_status = desired
             if desired == 'SUCCEEDED' and s.state != 'DELIVERED':
                 s.state, s.review_reason = 'DELIVERED', None
@@ -397,7 +401,7 @@ def router(database, actor, sessions, config):
                     settlement=settlement_view(s),
                     policy_version=(pricing.for_collection(c.pricing).version if c.pricing is not None
                                     else policy.version if policy else None),
-                    environment='SANDBOX')
+                    environment=active())
 
     @routes.get('/{collection_id}/settlement')
     def read(collection_id: str, user=Depends(actor), db=Depends(database)):

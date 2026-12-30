@@ -22,6 +22,7 @@ def participant_state(p):
 
 def participant_summary(db, p):
     from app.payments.mesomb_payments import sandbox_total
+    from app.payments.mode import active
     from app.core.models import ProviderPayment
     member = db.get(User, p.user_id) if p.user_id else None
     paid = int(db.scalar(select(func.coalesce(func.sum(TestPayment.amount), 0)).where(TestPayment.participant_id == p.id, TestPayment.status == 'SUCCEEDED')))
@@ -29,7 +30,7 @@ def participant_summary(db, p):
     sandbox_paid = sandbox_total(db, p.collection_id, p.id)
     # Awaiting provider confirmation: shown beside confirmed money, never added to it.
     sandbox_pending_amount = int(db.scalar(select(func.coalesce(func.sum(ProviderPayment.amount), 0)).where(
-        ProviderPayment.participant_id == p.id, ProviderPayment.mode == 'SANDBOX',
+        ProviderPayment.participant_id == p.id, ProviderPayment.mode == active(),
         ProviderPayment.status == 'PENDING', current_round(ProviderPayment))))
     sandbox_pending = sandbox_pending_amount > 0
     sandbox_state = ('Unpaid' if sandbox_paid == 0 else

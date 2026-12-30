@@ -49,3 +49,32 @@ Import app files as `package:sendoh_organizer/<folder>/<file>.dart`. Every strin
 - `scripts/` — build, branding and CI helpers.
 - `docs/` — current guides; `docs/history/` keeps the step-by-step notes from earlier increments.
 - `onboarding-repair/` — an older repair snapshot, kept as is.
+
+## Changing providers (payments and SMS)
+
+Sendoh talks to outside providers through one small interface each ("ports
+and adapters"). The money rules, limits, records and screens never name a
+provider, so a new one is one new file plus one line.
+
+**Payments.** The port is `PaymentGateway` in
+`services/backend/app/payments/gateway.py`: collect, deposit, lookup, check a
+record really matches what we asked for, read its reference, status and fee.
+MeSomb is its adapter (`app/payments/providers/mesomb.py`). To add a provider:
+
+1. Write an adapter with the same methods.
+2. Add it to `GATEWAYS` in `gateway.py`.
+3. On Render, set `SENDOH_PAYMENTS_PROVIDER` to its name.
+
+Each payment records which provider handled it (`provider` column), so old
+payments still reconcile against the provider that took them. An unknown name
+stops the server at startup. `tests/test_payment_gateway.py` runs a whole
+contribution through a made-up provider with a different record format, to
+prove no MeSomb detail is left in the flows. The webhook route is still
+MeSomb's own; a new provider adds its own route beside it.
+
+**SMS.** The port is `SmsSender` in `app/identity/otp.py`: send one code,
+return how it went out, raise if the provider refused it. Camoo, Infobip and
+the development senders are adapters in `SENDERS`. To add one, write the
+function, add it to `SENDERS` and to `VALID_OTP_PROVIDERS` in
+`app/core/config.py`, then set `OTP_PROVIDER`. Delivery reports are
+per provider (`/reports/camoo`).

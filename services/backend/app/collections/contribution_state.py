@@ -9,14 +9,14 @@ derive payment state from any other field. Rules:
 - An open contribution (no expected amount) has no invented personal target.
 - Legacy simulator records are excluded entirely.
 - Recurring collections run in rounds: every figure is for the current round.
-- `environment` says which money this is. Until live payments exist it is SANDBOX.
+- `environment` says which money this is: SANDBOX (test) or LIVE (real), from app.payments.mode.
 - Cash recorded by the organizer counts toward a share and the amount raised, but is
   always reported as `cash_amount`, never merged into provider-confirmed money.
 """
+from app.payments.mode import active
 from sqlalchemy import select, func
 from app.core.models import ProviderPayment
 
-ENVIRONMENT = 'SANDBOX'
 
 
 def current_round(model):
@@ -34,7 +34,7 @@ def _sums(db, collection_id, participant_id=None):
     def total(status):
         q = select(func.coalesce(func.sum(ProviderPayment.amount), 0)).where(
             ProviderPayment.collection_id == collection_id,
-            ProviderPayment.mode == ENVIRONMENT, ProviderPayment.status == status,
+            ProviderPayment.mode == active(), ProviderPayment.status == status,
             current_round(ProviderPayment))
         if participant_id is not None:
             q = q.where(ProviderPayment.participant_id == participant_id)
@@ -71,7 +71,7 @@ def member_position(db, participant, membership: str) -> dict:
         state = 'PARTIAL'
     else:
         state = 'FULFILLED'
-    return dict(state=state, membership=membership, environment=ENVIRONMENT,
+    return dict(state=state, membership=membership, environment=active(),
                 confirmed_amount=confirmed, pending_amount=pending,
                 # Cash is the organizer's declaration, reported separately from MeSomb evidence.
                 cash_amount=cash, paid_amount=paid,
@@ -81,7 +81,7 @@ def member_position(db, participant, membership: str) -> dict:
 def _contributors(db, collection_id):
     from app.core.models import CashRecord
     paid = set(db.scalars(select(ProviderPayment.participant_id).where(
-        ProviderPayment.collection_id == collection_id, ProviderPayment.mode == ENVIRONMENT,
+        ProviderPayment.collection_id == collection_id, ProviderPayment.mode == active(),
         ProviderPayment.status == 'SUCCEEDED', current_round(ProviderPayment))))
     paid |= set(db.scalars(select(CashRecord.participant_id).where(
         CashRecord.collection_id == collection_id, current_round(CashRecord))))
@@ -93,7 +93,7 @@ def collection_totals(db, collection) -> dict:
     cash = _cash(db, collection.id)
     raised = confirmed + cash
     target = collection.target_amount
-    return dict(environment=ENVIRONMENT, confirmed_amount=confirmed, pending_amount=pending,
+    return dict(environment=active(), confirmed_amount=confirmed, pending_amount=pending,
                 cash_amount=cash, raised_amount=raised, target_amount=target,
                 # People whose payment counted, not people who joined.
                 contributors=_contributors(db, collection.id),

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update, func, or_
 from sqlalchemy.exc import IntegrityError
 
+from app.payments.mode import active
 from app.core.models import User, MoneyRequest, PersonQuote, PersonOrder, ReceivingDestination, PersonExecution
 from app.payments.receiving import Preflight, identity_phone, current_destination, destination_current
 from app.identity.people import state, person
@@ -39,9 +40,9 @@ def quote_view(db, q, config=None, photos=True):
     # Why a payment can't start, in one word the app can explain; None when it can.
     if not enabled(config) or not payout_fee_budgeted(q):
         unavailable = 'PAUSED'
-    elif q.payer_phone not in config.test_phones:
+    elif not config.allows(q.payer_phone):
         unavailable = 'PAYER_NOT_TEST_NUMBER'
-    elif d.phone not in config.test_phones:
+    elif not config.allows(d.phone):
         unavailable = 'RECIPIENT_NOT_TEST_NUMBER'
     elif hold_until(db, d):
         unavailable = 'RECIPIENT_NUMBER_JUST_CHANGED'
@@ -56,7 +57,7 @@ def quote_view(db, q, config=None, photos=True):
         payer_masked=q.payer_phone[0] + '•••••' + q.payer_phone[-3:],
         amounts=q.amounts, fee_policy_version=q.policy['version'],
         created_at=q.created_at, expires_at=q.expires_at,
-        expired=not live, mode='SANDBOX', execution_available=bool(live and unavailable is None),
+        expired=not live, mode=active(), execution_available=bool(live and unavailable is None),
         unavailable_reason=unavailable)
 
 

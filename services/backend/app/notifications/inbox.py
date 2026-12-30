@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update, func, or_, and_
 from sqlalchemy.exc import IntegrityError
+from app.payments.mode import active
 from app.core.models import (Notification, PushDevice, PushDelivery, Participant, Collection,
                      PhoneIdentity, AuthSession, RefreshSession, User, MoneyRequest, PersonOrder, PersonQuote)
 
@@ -186,7 +187,7 @@ def settlement_notification(db, n):
     }[n.kind]
     return dict(id=n.id, kind=n.kind, title=title, collection_id=n.collection_id,
         collection_name=name, participant_id=n.participant_id, settlement_id=n.settlement_id,
-        environment='SANDBOX', created_at=n.created_at, read_at=n.read_at,
+        environment=active(), created_at=n.created_at, read_at=n.read_at,
         invitation_available=False)
 
 def contribution_view(db, n):
@@ -204,7 +205,7 @@ def contribution_view(db, n):
     # Sandbox money is labelled at the record, never passed off as real funds.
     return dict(id=n.id, kind=n.kind, title=title, collection_id=n.collection_id,
         collection_name=name, participant_id=n.participant_id, payment_id=n.payment_id,
-        environment='SANDBOX', created_at=n.created_at, read_at=n.read_at,
+        environment=active(), created_at=n.created_at, read_at=n.read_at,
         invitation_available=False)
 
 class RegisterDevice(BaseModel):

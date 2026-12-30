@@ -1,6 +1,7 @@
 import logging
 import os
 from pathlib import Path
+from typing import Protocol
 
 import httpx
 
@@ -57,26 +58,25 @@ def deliver_camoo(phone: str, challenge_id: str, code: str, receipt: dict | None
     return 'sms'
 
 
-def deliver_otp(settings: Settings, phone: str, challenge_id: str, code: str,
-                receipt: dict | None = None) -> str:
-    if settings.otp_provider == 'local':
-        directory = otp_directory()
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path = directory / challenge_id
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as stream:
-            stream.write(code)
-        return 'local-development'
+def deliver_local(phone: str, challenge_id: str, code: str, receipt: dict | None) -> str:
+    """Development: the code is written to a private file, never sent."""
+    directory = otp_directory()
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = directory / challenge_id
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as stream:
+        stream.write(code)
+    return 'local-development'
 
-    if settings.otp_provider == 'log':
-        # Staging only. Render redacts configured secrets, but this value is not
-        # a secret variable, so remove this mode before inviting public users.
-        logger.warning('SENDOH_STAGING_OTP challenge=%s phone=%s code=%s', challenge_id, phone, code)
-        return 'staging-log'
 
-    if settings.otp_provider == 'camoo':
-        return deliver_camoo(phone, challenge_id, code, receipt)
+def deliver_log(phone: str, challenge_id: str, code: str, receipt: dict | None) -> str:
+    # Staging only. Render redacts configured secrets, but this value is not
+    # a secret variable, so remove this mode before inviting public users.
+    logger.warning('SENDOH_STAGING_OTP challenge=%s phone=%s code=%s', challenge_id, phone, code)
+    return 'staging-log'
 
+
+def deliver_infobip(phone: str, challenge_id: str, code: str, receipt: dict | None) -> str:
     base_url = os.environ['INFOBIP_BASE_URL'].rstrip('/')
     response = httpx.post(
         f'{base_url}/sms/3/messages',
@@ -100,3 +100,27 @@ def deliver_otp(settings: Settings, phone: str, challenge_id: str, code: str,
         # HTTP 200 can still contain a rejected destination/sender result.
         raise RuntimeError('SMS provider did not accept this message.')
     return 'sms'
+
+
+class SmsSender(Protocol):
+    """The SMS port: send one code, fill receipt['provider_id'] when the provider
+    gives one, return how it went out ('sms' for a real message). Raise when the
+    provider did not accept the message. Limits, records and wording of errors
+    stay outside, so they don't change with the provider."""
+
+    def __call__(self, phone: str, challenge_id: str, code: str, receipt: dict | None) -> str: ...
+
+
+# One line per provider. OTP_PROVIDER picks the adapter; config.py checks the
+# name at startup (tests keep the two lists the same).
+SENDERS: dict[str, SmsSender] = {
+    'local': deliver_local,
+    'log': deliver_log,
+    'camoo': deliver_camoo,
+    'infobip': deliver_infobip,
+}
+
+
+def deliver_otp(settings: Settings, phone: str, challenge_id: str, code: str,
+                receipt: dict | None = None) -> str:
+    return SENDERS[settings.otp_provider](phone, challenge_id, code, receipt)
