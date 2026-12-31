@@ -137,6 +137,8 @@ hour (it logs an error when that happens), so a misused form cannot run up the b
 
 ## Production gate
 
+The step-by-step setup is in `PRODUCTION_SETUP.md`.
+
 Before real users or money. The server enforces what it can (it refuses to
 start live without real SMS, live keys and an explicit confirmation); the rest
 is set up by hand.

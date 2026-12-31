@@ -140,7 +140,7 @@ def router(database, actor):
             MoneyRequest.requester_id == user.id, MoneyRequest.recipient_id == recipient.id,
             MoneyRequest.created_at > timestamp - 86400))
         if same_person >= 3:
-            raise HTTPException(429, f'You’ve already asked {recipient.display_name} 3 times today. Try again tomorrow.')
+            raise HTTPException(429, 'You’ve already asked this person 3 times today. Try again tomorrow.')
         r = MoneyRequest(requester_id=user.id, recipient_id=recipient.id, amount=data.amount,
             reason=data.reason, expires_at=data.expires_at, status='PENDING',
             request_key=idempotency_key, fingerprint=digest, created_at=timestamp)
