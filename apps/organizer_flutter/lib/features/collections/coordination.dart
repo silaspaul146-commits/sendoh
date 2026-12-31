@@ -137,7 +137,9 @@ class JoinedCollectionCard extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 5),
-                        Text('By ${c['organizer_name']}',
+                        Text(
+                            t('Organized by {name}',
+                                {'name': c['organizer_name'] ?? ''}),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

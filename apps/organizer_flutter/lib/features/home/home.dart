@@ -734,7 +734,9 @@ class HomeCollectionCard extends StatelessWidget {
                         hasTarget
                             ? t('of {amount}',
                                     {'amount': coordinationMoney(target)}) +
-                                (showingProviderTest(data) ? ' · Sandbox' : '')
+                                (showingProviderTest(data)
+                                    ? ' · ${t('Sandbox')}'
+                                    : '')
                             : showingProviderTest(data)
                                 ? t('collected · Sandbox')
                                 : t('collected · No target'),

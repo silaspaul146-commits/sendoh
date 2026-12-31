@@ -318,11 +318,23 @@ class StatusBadge extends StatelessWidget {
         value.contains('unpaid') ||
         value.contains('pending') ||
         value.contains('test');
+    // Green only for money that is confirmed and done; never for anything waiting.
+    final done = !waiting &&
+        const {
+          'paid',
+          'delivered',
+          'payout delivered',
+          'settled',
+          'target reached',
+          'contributed',
+        }.contains(value);
     final foreground = failed
         ? SendohColors.red
         : waiting
             ? SendohColors.amber
-            : SendohColors.teal;
+            : done
+                ? SendohColors.green
+                : SendohColors.teal;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
@@ -330,7 +342,9 @@ class StatusBadge extends StatelessWidget {
               ? const Color(0xFFFCEBE9)
               : waiting
                   ? SendohColors.amberSoft
-                  : SendohColors.tealSoft,
+                  : done
+                      ? const Color(0xFFE5F3EA)
+                      : SendohColors.tealSoft,
           borderRadius: BorderRadius.circular(6)),
       child: Text(t(statusLabel(text)),
           style: TextStyle(

@@ -240,7 +240,7 @@ void main() {
     final api = PersonApi();
     await open(tester, api);
     expect(find.text('For Saturday dinner'), findsOneWidget);
-    expect(find.text('Paid to'), findsOneWidget);
+    expect(find.text('Goes to'), findsOneWidget);
     expect(find.text('MTN MoMo ••• 123'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Pay 5,179 FCFA'), 200,
         scrollable: find.byType(Scrollable).first);
