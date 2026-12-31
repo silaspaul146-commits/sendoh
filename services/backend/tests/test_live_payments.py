@@ -22,8 +22,8 @@ def env(monkeypatch, mode, **extra):
         monkeypatch.setenv(key, value)
 
 
-def settings(environment):
-    return SimpleNamespace(environment=environment)
+def settings(environment, otp_provider='camoo'):
+    return SimpleNamespace(environment=environment, otp_provider=otp_provider)
 
 
 def test_live_needs_an_explicit_confirmation(monkeypatch):
@@ -61,6 +61,19 @@ def test_production_never_runs_on_the_sandbox_and_bad_values_stop_startup(monkey
     monkeypatch.delenv('MESOMB_SECRET_KEY')
     with pytest.raises(RuntimeError, match='Missing MeSomb live credentials'):
         configuration(settings('production'))
+
+
+def test_live_money_needs_real_sign_in_codes(monkeypatch):
+    """With codes logged or shown, anyone could sign in as an organizer and redirect a payout."""
+    env(monkeypatch, 'live', SENDOH_LIVE_PAYMENTS_CONFIRMED='1', SENDOH_ALLOW_LIVE_ON_STAGING='1')
+    with pytest.raises(RuntimeError, match='OTP_PROVIDER=camoo or infobip'):
+        configuration(settings('staging', otp_provider='log'))
+    for flag in ('SENDOH_SHOW_TEST_CODES', 'SENDOH_STAGING_PUSH_OTP'):
+        monkeypatch.setenv(flag, '1')
+        with pytest.raises(RuntimeError, match='never run with test codes'):
+            configuration(settings('staging'))
+        monkeypatch.delenv(flag)
+    assert configuration(settings('staging')).mode == 'LIVE'
 
 
 @pytest.fixture

@@ -195,10 +195,20 @@ def _change(now, before):
     return round((now - before) / before * 100, 1)
 
 
+# A contribution held because the provider's record disagrees with ours: a
+# different amount, payer or network, a changed outcome, or one provider
+# transaction claimed twice. Money may have moved; a person must look.
+# Passing reasons (provider slow or unreachable, no record yet) are left out.
+FLAGGED = ('CONFLICTING_PROVIDER_OUTCOME', 'CONFLICTING_PROVIDER_ACCOUNTING',
+           'DUPLICATE_PROVIDER_TRANSACTION', 'MULTIPLE_PROVIDER_MATCHES', 'PROVIDER_UNVERIFIED',
+           'REVERSED_AFTER_PAYOUT')
+
+
 def money_waiting(db, now: int | None = None) -> dict:
     """Money that may be stuck and needs a person to look. Also drives admin alerts."""
     stuck = (now or int(time.time())) - STUCK_AFTER
     return dict(
+        contributions_flagged=_count(db, ProviderPayment, ProviderPayment.review_reason.in_(FLAGGED)),
         pending_contributions=_count(db, ProviderPayment, ProviderPayment.status == 'PENDING',
                                      ProviderPayment.created_at < stuck),
         payouts_in_review=_count(db, Settlement, Settlement.state == 'REVIEW'),

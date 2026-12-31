@@ -4,7 +4,7 @@ import os
 import hashlib
 import secrets
 import time
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +14,8 @@ from app.core.config import Settings
 from app.core.audit import audit
 from app.identity.otp import otp_directory, test_code
 from app.identity.sms import SmsLimit, send_code as send_sms_code
+from app.core.client import client_ip
+from app.core.rate import consume
 
 logger = logging.getLogger('sendoh.auth')
 
@@ -89,12 +91,22 @@ def profile(user, environment='development'):
             'profile_complete': bool(user.display_name and user.username), 'auth_mode': environment}
 
 
+def codes_per_ip() -> int:
+    return int(os.getenv('SENDOH_CODES_PER_IP_HOURLY', '20'))
+
+
 def router(database, actor, bearer, settings: Settings, push_sender=None):
     routes = APIRouter(prefix='/api/v1')
 
     @routes.post('/auth/code')
-    def send_code(data: PhoneInput, background_tasks: BackgroundTasks, db=Depends(database)):
+    def send_code(data: PhoneInput, background_tasks: BackgroundTasks, request: Request,
+                  db=Depends(database)):
         now = int(time.time())
+        # One connection can't run through many numbers: that would burn the SMS
+        # budget and hit the service-wide hourly ceiling, locking everyone out.
+        if not consume(db, 'otp-ip:' + client_ip(request), codes_per_ip(), 3600):
+            db.commit()
+            raise HTTPException(429, 'Too many codes from this connection. Try again in an hour.')
         challenge_id, code = uid(), f'{secrets.randbelow(1000000):06d}'
         values = dict(challenge_id=challenge_id, code_hash=digest(challenge_id + code),
                       sent_at=now, expires_at=now + 300, attempts=0)

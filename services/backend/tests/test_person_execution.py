@@ -204,8 +204,9 @@ def test_crash_after_collection_reservation_never_reissues_charge(flow,monkeypat
     def crash(*args):
         raise RuntimeError('process terminated after commit')
     monkeypatch.setattr('app.payments.person_execution.submit_once',crash)
-    with pytest.raises(RuntimeError):
-        start(c,o)
+    # The crash reaches the app as a server error; the reservation is already committed.
+    crashed = start(c,o)
+    assert crashed.status_code==500 and crashed.json()['error']['code']=='SERVER_ERROR'
     monkeypatch.undo()
     for _ in range(2):
         assert start(c,o).json()['status']=='COLLECTING'

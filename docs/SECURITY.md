@@ -33,6 +33,17 @@ money requests 20/hour and 3/day to the same person, people lookups 60/hour,
 invitations 20/minute, Near2Pay wrong codes (locked after a few), sign-in and
 number codes 1/minute plus daily SMS caps.
 
+Per connection: 20 sign-in codes an hour (`SENDOH_CODES_PER_IP_HOURLY`), so one
+script can't run through many numbers, burn the SMS budget and hit the
+service-wide hourly ceiling that would lock everyone out. The address is the one
+Render's edge saw (forged earlier hops are ignored); website visitors are told
+apart only through `SENDOH_PROXY_KEY`.
+
+Live money needs real sign-in: the server won't start live payments while codes
+are logged, pushed or shown on screen, since anyone could then sign in as an
+organizer and redirect a payout. The interactive API map (`/docs`) exists in
+development only.
+
 ## Audit log
 
 `audit_events` records sensitive actions: sign-ins and sign-outs, signing phones
@@ -70,6 +81,22 @@ review, a payout sending for over an hour. Each account named in
 every 6 hours per problem. Tapping it opens `/admin`. The alert says only how
 many, never who or how much, and reads "cleared" once the problem is gone. No
 admin names set means no alerts.
+
+Alerts also fire at once for a contribution the provider's record disagrees
+with (a different amount, payer or network, a changed outcome, one provider
+transaction claimed twice) and for a contribution reversed after the round's
+money was sent. That last flag stays until a person deals with it and runs
+`python -m app.payments.review <payment id> "what was done"` in the Render
+Shell. It clears the flag only, never the payment or its history, and the
+audit log keeps the note.
+
+**Money history is append-only** in PostgreSQL: the audit log, every payment
+state change, the provider-reference claims and the webhooks received. The
+database refuses edits and deletes on them.
+
+**Unexpected errors** return the usual error shape with a `request_id`; the log
+line carries the same ID, the route, the error's type and where it happened,
+never its message.
 
 ## The app
 

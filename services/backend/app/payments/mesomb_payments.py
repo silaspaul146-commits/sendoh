@@ -74,6 +74,14 @@ def configuration(settings):
             raise RuntimeError('Live payments on staging need SENDOH_ALLOW_LIVE_ON_STAGING=1.')
         if settings.environment not in ('production', 'staging'):
             raise RuntimeError('Live payments run only on production or staging.')
+        # Real money needs real sign-in. With codes logged, pushed or shown on screen,
+        # anyone could sign in as an organizer, add their own payout number (its code
+        # is shown too) and take the group's money.
+        if settings.otp_provider not in ('camoo', 'infobip'):
+            raise RuntimeError('Live payments need sign-in codes sent by SMS: OTP_PROVIDER=camoo or infobip.')
+        if os.getenv('SENDOH_SHOW_TEST_CODES') == '1' or os.getenv('SENDOH_STAGING_PUSH_OTP') == '1':
+            raise RuntimeError('Live payments never run with test codes: remove SENDOH_SHOW_TEST_CODES '
+                               'and SENDOH_STAGING_PUSH_OTP.')
         return PaymentConfig(creds, os.environ[names[3]], frozenset(), app_hash, mode=LIVE, provider=provider)
     if settings.environment == 'production':
         raise RuntimeError('Production never runs on the MeSomb sandbox.')
@@ -217,6 +225,17 @@ def announce(db, p, outcome):
     emit(db, p.payer_id, participant, 'CONTRIBUTION_RECEIPT', event_id=p.id, payment_id=p.id)
 
 
+# The provider reversed a contribution after the round's money was sent: Sendoh
+# paid out more than it holds for that round. A person must look.
+REVERSED_AFTER_PAYOUT = 'REVERSED_AFTER_PAYOUT'
+
+
+def paid_out(db, p) -> bool:
+    from app.core.models import Settlement
+    return db.scalar(select(Settlement.id).where(Settlement.collection_id == p.collection_id,
+        Settlement.round == p.round).limit(1)) is not None
+
+
 def unverified_reason(check: str) -> str:
     """Allowlisted, secret-free category for a failed provider check.
 
@@ -274,7 +293,10 @@ def reconcile(sessions, config, api, payment_id):
             return
         p.attempts += 1
         p.updated_at = int(time.time())
-        p.review_reason = reason
+        # A reversal after payout stays flagged until a person resolves it
+        # (python -m app.payments.review); everything else is re-judged each check.
+        if p.review_reason != REVERSED_AFTER_PAYOUT:
+            p.review_reason = reason
         if amounts is not None and p.accounting_verified_at is not None:
             saved = (p.confirmed_gross, p.confirmed_provider_fee, p.confirmed_net)
             if saved != amounts:
@@ -297,6 +319,8 @@ def reconcile(sessions, config, api, payment_id):
                     p.accounting_verified_at = p.updated_at
                 p.provider_id = gateway.reference(transaction)
                 p.provider_status = gateway.status(transaction)
+                if desired == 'REFUNDED' and p.status == 'SUCCEEDED' and paid_out(db, p):
+                    p.review_reason = REVERSED_AFTER_PAYOUT
                 if desired != p.status:
                     p.status = desired
                     db.add(ProviderPaymentEvent(payment_id=p.id, status=desired, created_at=p.updated_at))

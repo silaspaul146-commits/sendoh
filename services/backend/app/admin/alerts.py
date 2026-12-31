@@ -25,6 +25,9 @@ CHECK_EVERY = 300
 
 # (one, many, resolved), per dashboard count.
 TITLES = {
+    'contributions_flagged': ('A contribution doesn’t match the provider’s record',
+                              '{n} contributions don’t match the provider’s record',
+                              'Contributions that didn’t match are resolved'),
     'pending_contributions': ('A contribution has been pending for over an hour',
                               '{n} contributions have been pending for over an hour',
                               'Pending contributions have cleared'),

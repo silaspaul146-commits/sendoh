@@ -5,6 +5,12 @@ const cookie = 'sendoh_guest_session';
 // The private admin key, kept server-side in an http-only cookie for 30 days.
 const adminCookie = 'sendoh_admin_key';
 const adminMaxAge = 30 * 24 * 3600;
+/** The visitor's address for the server's abuse limits; believed only with the shared key. */
+function proxyHeaders(request: NextRequest): Record<string,string> {
+  const key = process.env.SENDOH_PROXY_KEY;
+  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return key && ip ? {'X-Sendoh-Proxy-Key': key, 'X-Sendoh-Client-IP': ip.slice(0,64)} : {};
+}
 // A narrow server proxy keeps access tokens out of browser JavaScript and URLs.
 export async function POST(request: NextRequest) {
   if (request.headers.get('origin') !== new URL(request.url).origin) {
@@ -79,7 +85,7 @@ export async function POST(request: NextRequest) {
     if (!base) throw new Error('Missing backend');
     const upstream = await fetch(`${base}/api/v1${path}`, {
       method, cache:'no-store', signal:AbortSignal.timeout(15000),
-      headers:{'Content-Type':'application/json', ...(!publicAction ? {Authorization:`Bearer ${session}`} : {}), ...(action === 'payment-create' ? {'Idempotency-Key': request_key as string} : {})},
+      headers:{'Content-Type':'application/json', ...proxyHeaders(request), ...(!publicAction ? {Authorization:`Bearer ${session}`} : {}), ...(action === 'payment-create' ? {'Idempotency-Key': request_key as string} : {})},
       ...(method === 'POST' ? {body:JSON.stringify(body)} : {}),
     });
     const data = await upstream.json();
