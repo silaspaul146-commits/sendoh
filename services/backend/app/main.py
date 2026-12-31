@@ -58,7 +58,10 @@ def create_app(database_url=None):
     sessions = sessionmaker(engine, expire_on_commit=False)
     sender = configured_sender()
     mesomb_config = configuration(settings)
+    # The interactive API map is for development only: no free map for attackers.
+    hidden = settings.environment != 'development'
     app = FastAPI(title='Sendoh API', version='0.6.0',
+        **(dict(docs_url=None, redoc_url=None, openapi_url=None) if hidden else {}),
         lifespan=lifespan_with_alerts(lifespan_with_payments(
             lifespan_for(sessions, sender, settings.environment), sessions, mesomb_config), sessions))
     # The payment provider's adapter (a PaymentGateway); tests swap in fakes here.

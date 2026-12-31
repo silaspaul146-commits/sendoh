@@ -13,6 +13,10 @@ The server refuses to start if the settings don't add up, so it never runs half 
 
 ## The switch, on Render (backend service → Environment)
 
+0. Sign-in must be real first: `OTP_PROVIDER` = `camoo` (with its keys), and
+   remove `SENDOH_SHOW_TEST_CODES` and `SENDOH_STAGING_PUSH_OTP`. With codes
+   shown or logged, anyone could sign in as an organizer and redirect a payout,
+   so the server refuses to start live without this.
 1. Replace the MeSomb keys with the **live** application's keys:
    `MESOMB_APPLICATION_KEY`, `MESOMB_ACCESS_KEY`, `MESOMB_SECRET_KEY`, `MESOMB_WEBHOOK_SECRET`.
 2. `SENDOH_MESOMB_MODE` = `live`

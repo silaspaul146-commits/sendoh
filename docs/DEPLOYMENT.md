@@ -119,7 +119,13 @@ SENDOH_SMS_REPORT_TOKEN=<a long random string you make up>
 SENDOH_SMS_SENDER=Sendoh
 SENDOH_SMS_PER_NUMBER_DAILY=8
 SENDOH_SMS_HOURLY_LIMIT=300
+SENDOH_CODES_PER_IP_HOURLY=20
 ```
+
+The website asks for codes from its own server, so set the same long random
+`SENDOH_PROXY_KEY` (32+ characters) on Render and on Vercel. The website then
+passes each visitor's address and every visitor gets their own 20 an hour;
+without it, website visitors share their server's allowance.
 
 4. Test run: send about 20 codes to MTN and Orange phones, then in the Render
    Shell run `python -m app.identity.sms_report 2` for how many arrived and how fast.
@@ -131,13 +137,22 @@ hour (it logs an error when that happens), so a misused form cannot run up the b
 
 ## Production gate
 
-Before real users or money:
+Before real users or money. The server enforces what it can (it refuses to
+start live without real SMS, live keys and an explicit confirmation); the rest
+is set up by hand.
 
-- use an always-on Render plan;
-- replace the staging database with an isolated production Neon database;
-- enable real SMS and disable logged OTPs;
-- configure a custom domain and HTTPS;
-- add rate limiting and monitoring;
-- finish CamPay webhook verification, idempotency, reconciliation, and failure
-  recovery;
-- create and protect Android and iOS signing credentials.
+- **Always-on server.** The free plan sleeps after 15 minutes: the first person
+  waits up to a minute, link previews fail, and payment checks and alerts pause
+  until someone wakes it. Use a paid, always-on instance for production.
+- **Separate production database** (its own Neon project), with daily backups
+  and one restore tried once, before launch. Never point production at staging data.
+- **Real SMS** (section 6) tested on MTN and Orange, then remove
+  `ALLOW_STAGING_LOG_OTP`, `SENDOH_SHOW_TEST_CODES` and `SENDOH_STAGING_PUSH_OTP`.
+- **`SENDOH_PROXY_KEY`** on Render and Vercel (section 6).
+- **Live payments** following `GOING_LIVE.md`, with MeSomb's written rates and
+  the webhook address set in MeSomb.
+- **Admin access:** `SENDOH_ADMIN_KEY` and `SENDOH_ADMIN_USERNAMES` set; alerts
+  reach the admin's phone.
+- **Custom domain** with HTTPS for the website, and `PUBLIC_WEB_URL`,
+  `CORS_ORIGINS` and `ALLOWED_HOSTS` set to it.
+- **Signing keys** for Android (and iOS) created, backed up offline, never in the repository.

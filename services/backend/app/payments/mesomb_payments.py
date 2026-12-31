@@ -74,6 +74,14 @@ def configuration(settings):
             raise RuntimeError('Live payments on staging need SENDOH_ALLOW_LIVE_ON_STAGING=1.')
         if settings.environment not in ('production', 'staging'):
             raise RuntimeError('Live payments run only on production or staging.')
+        # Real money needs real sign-in. With codes logged, pushed or shown on screen,
+        # anyone could sign in as an organizer, add their own payout number (its code
+        # is shown too) and take the group's money.
+        if settings.otp_provider not in ('camoo', 'infobip'):
+            raise RuntimeError('Live payments need sign-in codes sent by SMS: OTP_PROVIDER=camoo or infobip.')
+        if os.getenv('SENDOH_SHOW_TEST_CODES') == '1' or os.getenv('SENDOH_STAGING_PUSH_OTP') == '1':
+            raise RuntimeError('Live payments never run with test codes: remove SENDOH_SHOW_TEST_CODES '
+                               'and SENDOH_STAGING_PUSH_OTP.')
         return PaymentConfig(creds, os.environ[names[3]], frozenset(), app_hash, mode=LIVE, provider=provider)
     if settings.environment == 'production':
         raise RuntimeError('Production never runs on the MeSomb sandbox.')

@@ -33,6 +33,17 @@ money requests 20/hour and 3/day to the same person, people lookups 60/hour,
 invitations 20/minute, Near2Pay wrong codes (locked after a few), sign-in and
 number codes 1/minute plus daily SMS caps.
 
+Per connection: 20 sign-in codes an hour (`SENDOH_CODES_PER_IP_HOURLY`), so one
+script can't run through many numbers, burn the SMS budget and hit the
+service-wide hourly ceiling that would lock everyone out. The address is the one
+Render's edge saw (forged earlier hops are ignored); website visitors are told
+apart only through `SENDOH_PROXY_KEY`.
+
+Live money needs real sign-in: the server won't start live payments while codes
+are logged, pushed or shown on screen, since anyone could then sign in as an
+organizer and redirect a payout. The interactive API map (`/docs`) exists in
+development only.
+
 ## Audit log
 
 `audit_events` records sensitive actions: sign-ins and sign-outs, signing phones

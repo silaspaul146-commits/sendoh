@@ -104,9 +104,27 @@ def collection_totals(db, collection) -> dict:
 
 def member_counts(db, collection) -> dict:
     """How many joined, and how many of them have paid their part this round
-    (or anything, when there is no set share). Counts only, safe to show anyone."""
-    from app.core.models import Participant
-    joined = db.scalars(select(Participant).where(Participant.collection_id == collection.id,
-                                                 Participant.invitation_state == 'ACCEPTED')).all()
-    paid = sum(member_position(db, p, 'ACCEPTED')['state'] in ('FULFILLED', 'CONTRIBUTED') for p in joined)
+    (or anything, when there is no set share). Counts only, safe to show anyone.
+
+    Same rule as member_position (paid, nothing awaiting confirmation, share
+    covered), in three grouped queries so a big group stays cheap."""
+    from app.core.models import CashRecord, Participant
+    joined = db.execute(select(Participant.id, Participant.expected_amount).where(
+        Participant.collection_id == collection.id, Participant.invitation_state == 'ACCEPTED')).all()
+    if not joined:
+        return dict(members=0, members_paid=0)
+
+    def by_member(amount, *where):
+        return dict(db.execute(select(amount.table.c.participant_id, func.sum(amount)).where(
+            amount.table.c.collection_id == collection.id, *where)
+            .group_by(amount.table.c.participant_id)).all())
+    live = (ProviderPayment.mode == active(), current_round(ProviderPayment))
+    confirmed = by_member(ProviderPayment.amount, ProviderPayment.status == 'SUCCEEDED', *live)
+    pending = by_member(ProviderPayment.amount, ProviderPayment.status == 'PENDING', *live)
+    cash = by_member(CashRecord.amount, current_round(CashRecord))
+    paid = 0
+    for pid, expected in joined:
+        total = int(confirmed.get(pid) or 0) + int(cash.get(pid) or 0)
+        if total > 0 and not pending.get(pid) and (not expected or total >= expected):
+            paid += 1
     return dict(members=len(joined), members_paid=paid)

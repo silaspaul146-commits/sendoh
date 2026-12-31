@@ -96,3 +96,35 @@ def test_returning_user_and_isolation(client):
 @pytest.mark.parametrize('phone', ['670123456', '+123456789', '+237', '+237170123456'])
 def test_invalid_phone(client, phone):
     assert client.post('/api/v1/auth/code', json={'phone':phone}).status_code == 422
+
+
+def test_one_connection_cannot_run_through_many_numbers(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_CODES_PER_IP_HOURLY', '3')
+    attacker = {'X-Forwarded-For': '203.0.113.9'}
+    for n in range(3):
+        assert client.post('/api/v1/auth/code', headers=attacker,
+                           json={'phone': f'+23767000000{n}'}).status_code == 200
+    blocked = client.post('/api/v1/auth/code', headers=attacker, json={'phone': '+237670000009'})
+    assert blocked.status_code == 429
+    # Forging an earlier hop doesn't help: the edge's entry is the last one.
+    forged = {'X-Forwarded-For': '198.51.100.1, 203.0.113.9'}
+    assert client.post('/api/v1/auth/code', headers=forged, json={'phone': '+237670000008'}).status_code == 429
+    # Someone else on another connection is unaffected.
+    assert client.post('/api/v1/auth/code', headers={'X-Forwarded-For': '203.0.113.50'},
+                       json={'phone': '+237670000007'}).status_code == 200
+
+
+def test_the_website_passes_the_visitor_only_with_the_shared_key(client, monkeypatch):
+    monkeypatch.setenv('SENDOH_CODES_PER_IP_HOURLY', '1')
+    monkeypatch.setenv('SENDOH_PROXY_KEY', 'k' * 40)
+    web = {'X-Forwarded-For': '192.0.2.1', 'X-Sendoh-Proxy-Key': 'k' * 40}
+    assert client.post('/api/v1/auth/code', headers={**web, 'X-Sendoh-Client-IP': '203.0.113.1'},
+                       json={'phone': '+237670000001'}).status_code == 200
+    # A second visitor through the same website server has their own allowance.
+    assert client.post('/api/v1/auth/code', headers={**web, 'X-Sendoh-Client-IP': '203.0.113.2'},
+                       json={'phone': '+237670000002'}).status_code == 200
+    # Without the key, the claimed visitor address is ignored.
+    fake = {'X-Forwarded-For': '192.0.2.9', 'X-Sendoh-Proxy-Key': 'wrong', 'X-Sendoh-Client-IP': '203.0.113.3'}
+    assert client.post('/api/v1/auth/code', headers=fake, json={'phone': '+237670000003'}).status_code == 200
+    assert client.post('/api/v1/auth/code', headers={**fake, 'X-Sendoh-Client-IP': '203.0.113.4'},
+                       json={'phone': '+237670000004'}).status_code == 429
