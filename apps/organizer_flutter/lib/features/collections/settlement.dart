@@ -114,14 +114,14 @@ class SettlementSummary extends StatelessWidget {
         FilledButton(
             onPressed: onNextRound, child: Text(t('Start next round'))),
         const SizedBox(height: 8),
-        OutlinedButton(onPressed: onReview, child: Text(t('View settlement'))),
+        OutlinedButton(onPressed: onReview, child: Text(t('View payout'))),
       ] else if (open && totals.raised == 0)
         // Nothing to settle yet: still reachable, but not the main action.
-        OutlinedButton(onPressed: onReview, child: Text(t('Review settlement')))
+        OutlinedButton(onPressed: onReview, child: Text(t('Review payout')))
       else
         FilledButton(
             onPressed: onReview,
-            child: Text(open ? t('Review settlement') : t('View settlement'))),
+            child: Text(open ? t('Review payout') : t('View payout'))),
     ]);
   }
 }
@@ -481,7 +481,7 @@ class _SettlementScreenState extends State<SettlementScreen>
     return Scaffold(
         appBar: AppBar(
             title: Text(s == null
-                ? t('Review settlement')
+                ? t('Review payout')
                 : '${widget.collectionName}${s['round'] != null && (overview?['recurring'] == true) ? ' · Round ${s['round']}' : ''}')),
         body: RefreshIndicator(
             onRefresh: () => load(lookup: s != null),
@@ -876,8 +876,7 @@ class _MemberShareCardState extends State<MemberShareCard> {
         Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-                t('Settlement delivered to {organizer}.',
-                    {'organizer': organizer}),
+                t('Payout delivered to {organizer}.', {'organizer': organizer}),
                 style: SendohTextStyles.bodyMedium)),
     ]));
   }

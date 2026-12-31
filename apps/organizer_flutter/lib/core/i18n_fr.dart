@@ -651,7 +651,7 @@ const Map<String, String> frenchStrings = {
   'Review invitation': 'Voir l’invitation',
   'Review new quote': 'Vérifier le nouveau devis',
   'Review payment': 'Vérifier le paiement',
-  'Review settlement': 'Vérifier le règlement',
+  'Review payout': 'Vérifier le versement',
   'Review the delivery details in the next step before sending.':
       'Vérifiez les détails du versement à l’étape suivante avant d’envoyer.',
   'Review who invited you and choose which collections to join.':
@@ -719,7 +719,7 @@ const Map<String, String> frenchStrings = {
   'Settle this round before starting the next one.':
       'Réglez ce tour avant de lancer le suivant.',
   'Settled': 'Réglée',
-  'Settlement delivered to {organizer}.': 'Règlement versé à {organizer}.',
+  'Payout delivered to {organizer}.': 'Versement reçu par {organizer}.',
   'Settlements': 'Règlements',
   'Share on WhatsApp': 'Partager sur WhatsApp',
   'Share the copied link in WhatsApp or any messaging app.':
@@ -868,7 +868,7 @@ const Map<String, String> frenchStrings = {
   'View receipt': 'Voir le reçu',
   'View record': 'Voir le relevé',
   'View request': 'Voir la demande',
-  'View settlement': 'Voir le règlement',
+  'View payout': 'Voir le versement',
   'Wait 60 seconds before requesting another code.':
       'Patientez 60 secondes avant de demander un autre code.',
   'Waiting for {name} · {amount} confirming':
@@ -1371,8 +1371,9 @@ const Map<String, String> frenchStrings = {
   'Not yet': 'Pas encore',
   '1 person has given': '1 personne a donné',
   '{count} people have given': '{count} personnes ont donné',
+  // Worded so it reads right for 0, 1 or many (no plural endings).
   '{paid} of {total} paid · {left} left':
-      '{paid} sur {total} ont payé · {left} restants',
+      'Payé : {paid} sur {total} · encore {left}',
   'Remind 1 person': 'Relancer 1 personne',
   'Remind {count} people': 'Relancer {count} personnes',
   '{name}: give what you can here {url}':
@@ -1398,7 +1399,7 @@ const Map<String, String> frenchStrings = {
   'Payment status': 'Statut du paiement',
   'Receipt': 'Reçu',
   'Total approved': 'Total approuvé',
-  'Paid to': 'Payé à',
+  'Goes to': 'Arrive sur',
   'Create a collection': 'Créer une collecte',
   'No one has joined yet': 'Personne n’a encore rejoint',
   'No one here yet': 'Personne pour l’instant',

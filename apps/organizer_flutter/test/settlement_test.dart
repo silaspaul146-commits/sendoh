@@ -143,7 +143,7 @@ void main() {
     expect(find.text('Your 5,000 FCFA share is paid'), findsOneWidget);
     expect(find.text('4,000 FCFA'), findsOneWidget);
     expect(find.text('Cash recorded by Daniel'), findsOneWidget);
-    expect(find.text('Settlement delivered to Daniel.'), findsOneWidget);
+    expect(find.text('Payout delivered to Daniel.'), findsOneWidget);
     await tester.tap(find.text('Flag a cash error'));
     await tester.pumpAndSettle();
     expect(find.text('Daniel has been told'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
     expect(find.text('48,000 FCFA'), findsOneWidget);
     expect(find.text('6,000 FCFA'), findsOneWidget);
     expect(find.text('Target reached'), findsOneWidget);
-    expect(find.text('Review settlement'), findsOneWidget);
+    expect(find.text('Review payout'), findsOneWidget);
     expect(find.text('Start next round'), findsNothing);
   });
 

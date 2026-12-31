@@ -662,8 +662,9 @@ class _PersonCheckoutState extends State<PersonCheckout>
         const SizedBox(height: 28),
         if (ready && !isRecipient) ...[
           paymentSurface([
+            // Before approval nothing is paid yet: say where it will go.
             paymentRow(
-                t('Paid to'),
+                t('Goes to'),
                 '${walletLabel(q['receiving_method'])} ${q['receiving_masked'] ?? ''}'
                     .trim()),
             // Every charge is listed; the payer covers them all.
