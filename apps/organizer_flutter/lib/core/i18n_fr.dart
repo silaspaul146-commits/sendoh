@@ -966,6 +966,15 @@ const Map<String, String> frenchStrings = {
   'Your share': 'Votre part',
   'Your share is paid': 'Votre part est payée',
   'Your share: {amount}.': 'Votre part : {amount}.',
+  'Give what you can.': 'Donnez ce que vous pouvez.',
+  '{paid} of {members} paid': '{paid} sur {members} ont payé',
+  '{raised} of {target}': '{raised} sur {target}',
+  '{raised} raised': '{raised} collectés',
+  'part paid': 'en partie',
+  '+ {count} more': '+ {count} autres',
+  'Pay here: {link}': 'Payez ici : {link}',
+  'Sendoh · the list updates itself':
+      'Sendoh · la liste se met à jour toute seule',
   'Your unique Sendoh username': 'Votre nom d’utilisateur Sendoh unique',
   'Your username cannot be changed yet.':
       'Votre nom d’utilisateur ne peut pas encore être modifié.',

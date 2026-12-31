@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {useRouter} from 'next/navigation';
 import GuestIdentity,{guestRequest,GuestRequestError} from '../../guest-identity';
 import ProviderCheckout from '../../test-checkout';
 import {GuestChrome,Avatar} from '../../components';
@@ -37,6 +38,19 @@ export default function ContributionFlow({collection,token}:{collection:Collecti
   // Revalidate only when opening a different shared link.
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[token]);
+ // Live progress: the page catches up on its own while it is open and visible.
+ const router=useRouter();
+ useEffect(()=>{setCollection(collection);},[collection]);
+ useEffect(()=>{
+  if(!token||step!=='collection')return;
+  const id=setInterval(()=>{
+   if(document.visibilityState!=='visible')return;
+   router.refresh();
+   if(verified)void identityReady().catch(()=>{/* Keep what is shown; the next tick retries. */});
+  },30000);
+  return()=>clearInterval(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[token,step,verified]);
  const fail=(e:unknown,fallback:string)=>setError(e instanceof Error?t(e.message):t(fallback));
  async function continueContribution(){
   if(!token||busy)return;setBusy(true);setError('');
@@ -64,6 +78,7 @@ export default function ContributionFlow({collection,token}:{collection:Collecti
     <div className="collection-progress coordination-progress" aria-label={t('Group collection progress')}>
      <strong className="collection-amount">{money(collected)}</strong>
      {c.target_amount!==null&&c.target_amount>0?<><p>{t('of {target}',{target:money(c.target_amount)})}</p><progress aria-label={t('Collection progress')} value={Math.min(collected,c.target_amount)} max={c.target_amount}/><p>{collected>=c.target_amount?t('Target reached'):t('{amount} remaining',{amount:money(c.target_amount-collected)})}</p></>:<p>{t('Collected')}</p>}
+     {(c.totals?.members??0)>0&&<p className="members-paid">{t('{paid} of {members} paid',{paid:c.totals?.members_paid??0,members:c.totals?.members??0})}</p>}
      {totals.cash>0&&<p className="helper">{t('{mobile} Mobile Money · {cash} cash recorded by {organizer}',{mobile:money(totals.confirmed),cash:money(totals.cash),organizer:c.organizer_name})}</p>}
      {totals.pending>0&&<p className="helper">{t('{amount} awaiting confirmation',{amount:money(totals.pending)})}</p>}
      {closed&&<p><strong>{c.status==='SETTLED'?(recurring?t('Round {round} settled · delivered to {organizer}',{round,organizer:c.organizer_name}):t('Settled · delivered to {organizer}',{organizer:c.organizer_name})):(recurring?t('Round {round} closed · no new contributions',{round}):t('Closed · no new contributions'))}</strong></p>}

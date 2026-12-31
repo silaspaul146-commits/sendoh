@@ -1,7 +1,7 @@
 /** Backend payment-state contract for one member (see services/backend/app/contribution_state.py). */
 export type Position={state:string;membership:string;environment:string;confirmed_amount:number;pending_amount:number;cash_amount?:number;paid_amount?:number;expected_amount:number|null;remaining_amount:number|null};
 /** Backend payment-state contract for one collection. */
-export type Totals={environment:string;confirmed_amount:number;pending_amount:number;raised_amount?:number;target_amount:number|null;remaining_amount:number|null;target_reached:boolean;cash_amount:number|null};
+export type Totals={environment:string;confirmed_amount:number;pending_amount:number;raised_amount?:number;target_amount:number|null;remaining_amount:number|null;target_reached:boolean;cash_amount:number|null;members?:number;members_paid?:number};
 export type ContributionSummary={position?:Position;live_available?:boolean;confirmed_amount?:number|null;sandbox_paid_amount?:number;payment_pending?:boolean;sandbox_payment_pending?:boolean;sandbox_pending_amount?:number};
 export function personalContribution(summary:ContributionSummary|null,expected:number|null){
  const p=summary?.position;

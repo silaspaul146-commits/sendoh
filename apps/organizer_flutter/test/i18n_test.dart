@@ -16,7 +16,8 @@ import 'package:sendoh_organizer/features/collections/settlement.dart';
 Set<String> shownStrings() {
   final found = <String>{};
   final call = RegExp(r"\bt\(\s*'((?:[^'\\]|\\.)*)'");
-  for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
+  for (final file
+      in Directory('lib').listSync(recursive: true).whereType<File>()) {
     if (!file.path.endsWith('.dart') || file.path.contains('i18n')) continue;
     for (final m in call.allMatches(file.readAsStringSync())) {
       found.add(m.group(1)!.replaceAll(r"\'", "'"));
@@ -123,6 +124,49 @@ void main() {
         }),
         'Njangi · Le tour 2 est ouvert. Votre part : 6 000 FCFA. '
         'Contribuez ici : https://sendoh.vercel.app/c/abc');
+  });
+
+  test('the group message lists who paid, only when members may see it', () {
+    appLanguage.value = AppLanguage.en;
+    Map member(String name, String state) => {
+          'name': name,
+          'invitation_state': 'ACCEPTED',
+          'position': {'state': state}
+        };
+    final data = {
+      'name': 'Office njangi',
+      'expected_amount': 10000,
+      'target_amount': 30000,
+      'share_url': 'https://sendoh.vercel.app/c/abc',
+      'members_see_status': true,
+      'totals': {
+        'members': 3,
+        'members_paid': 1,
+        'confirmed_amount': 15000,
+        'cash_amount': 0
+      },
+      'participants': [
+        member('Ama', 'FULFILLED'),
+        member('Ben', 'PARTIAL'),
+        member('Chi', 'NOT_STARTED'),
+        {'name': 'Dee', 'invitation_state': 'PENDING'},
+      ],
+    };
+    expect(
+        groupMessage(data),
+        '*Office njangi*\n'
+        'Your share: 10,000 FCFA.\n'
+        '1 of 3 paid · 15,000 FCFA of 30,000 FCFA\n'
+        '\n'
+        '✅ Ama\n'
+        '🟡 Ben (part paid)\n'
+        '⏳ Chi\n'
+        '\n'
+        'Pay here: https://sendoh.vercel.app/c/abc\n'
+        '_Sendoh · the list updates itself_');
+    final private = groupMessage({...data, 'members_see_status': false});
+    expect(private, isNot(contains('Ama')));
+    expect(private, contains('1 of 3 paid'));
   });
 
   testWidgets('French fits a compact phone at large text', (tester) async {

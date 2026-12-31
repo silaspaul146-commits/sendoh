@@ -98,4 +98,15 @@ def collection_totals(db, collection) -> dict:
                 # People whose payment counted, not people who joined.
                 contributors=_contributors(db, collection.id),
                 remaining_amount=max(0, target - raised) if target else None,
-                target_reached=bool(target) and raised >= target)
+                target_reached=bool(target) and raised >= target,
+                **member_counts(db, collection))
+
+
+def member_counts(db, collection) -> dict:
+    """How many joined, and how many of them have paid their part this round
+    (or anything, when there is no set share). Counts only, safe to show anyone."""
+    from app.core.models import Participant
+    joined = db.scalars(select(Participant).where(Participant.collection_id == collection.id,
+                                                 Participant.invitation_state == 'ACCEPTED')).all()
+    paid = sum(member_position(db, p, 'ACCEPTED')['state'] in ('FULFILLED', 'CONTRIBUTED') for p in joined)
+    return dict(members=len(joined), members_paid=paid)
