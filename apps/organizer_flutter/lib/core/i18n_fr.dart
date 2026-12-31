@@ -1537,4 +1537,25 @@ const Map<String, String> frenchStrings = {
       '{name} la verra dans Sendoh. Nous vous préviendrons quand cette personne paiera.',
   'People give what they choose. Sending the money to you is free.':
       'Chacun donne ce qu’il veut. L’envoi de l’argent vers vous est gratuit.',
+  // Messages from the server
+  'Too many codes from this connection. Try again in an hour.':
+      'Trop de codes demandés depuis cette connexion. Réessayez dans une heure.',
+  'Something went wrong on our side. Please try again.':
+      'Un problème est survenu de notre côté. Veuillez réessayer.',
+  'You’ve looked up a lot of people. Wait a while, then try again.':
+      'Vous avez recherché beaucoup de personnes. Patientez un moment, puis réessayez.',
+  'You’ve already asked this person 3 times today. Try again tomorrow.':
+      'Vous avez déjà fait 3 demandes à cette personne aujourd’hui. Réessayez demain.',
+  'You’ve already paid your share. There’s nothing more to pay.':
+      'Vous avez déjà payé votre part. Il n’y a plus rien à payer.',
+  'That’s more than what’s left of your share.':
+      'C’est plus que ce qui reste de votre part.',
+  'They just changed where they receive money. For safety, try again in a day. No money has moved.':
+      'Cette personne vient de changer le numéro où elle reçoit l’argent. Par sécurité, réessayez dans un jour. Aucun argent n’a bougé.',
+  'Enter an amount.': 'Saisissez un montant.',
+  'Enter an amount for each person.':
+      'Saisissez un montant pour chaque personne.',
+  'Choose how many people.': 'Choisissez le nombre de personnes.',
+  'In the sandbox, both people must use 600000001 (MTN MoMo) as their Mobile Money number.':
+      'En test, les deux personnes doivent utiliser le 600000001 (MTN MoMo) comme numéro Mobile Money.',
 };

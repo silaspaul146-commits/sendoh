@@ -419,4 +419,10 @@ export const FR:Record<string,string>={
  'You’ve already paid your share. There’s nothing more to pay.':'Vous avez déjà payé votre part. Il n’y a plus rien à payer.',
  'Total':'Total',
  'That’s more than what’s left of your share.':'C’est plus que ce qui reste de votre part.',
+ // Messages from the server
+ 'Too many codes from this connection. Try again in an hour.':'Trop de codes demandés depuis cette connexion. Réessayez dans une heure.',
+ 'Something went wrong on our side. Please try again.':'Un problème est survenu de notre côté. Veuillez réessayer.',
+ 'This invitation has already changed. Refresh your invitations.':'Cette invitation a déjà changé. Actualisez vos invitations.',
+ 'You already have a participant entry. Ask the organizer to review it.':'Vous figurez déjà dans cette collecte. Demandez à l’organisateur de vérifier.',
+ 'The organizer keeps this list private.':'L’organisateur garde cette liste privée.',
 };
