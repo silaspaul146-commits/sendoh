@@ -12,6 +12,67 @@ Future<void> openSendohPage(String path) =>
     launchUrl(Uri.parse('${SendohConfig.webBaseUrl}$path'),
         mode: LaunchMode.externalApplication);
 
+/// The message the organizer sends to the group: the link, and where the group
+/// stands right now. Names (paid or not, never amounts) only when the organizer
+/// lets members see who paid; otherwise counts only. Sharing again sends the
+/// latest list.
+String groupMessage(Map data) {
+  final url = data['share_url'] ?? '';
+  final each = data['expected_amount'] as num?;
+  final totals = (data['totals'] as Map?) ?? const {};
+  final members = (totals['members'] as num?)?.toInt() ?? 0;
+  final paid = (totals['members_paid'] as num?)?.toInt() ?? 0;
+  final raised = ((totals['confirmed_amount'] as num?) ?? 0) +
+      ((totals['cash_amount'] as num?) ?? 0);
+  final target = data['target_amount'] as num?;
+  final title = [
+    '*${data['name'] ?? ''}*',
+    if (data['recurring'] == true)
+      t('Round {round}', {'round': data['round'] ?? 1}),
+  ].join(' · ');
+  final lines = <String>[
+    title,
+    if (each != null)
+      t('Your share: {amount}.', {'amount': fcfa(each)})
+    else
+      t('Give what you can.'),
+  ];
+  if (members > 0) {
+    lines.add([
+      t('{paid} of {members} paid', {'paid': paid, 'members': members}),
+      if (target != null && target > 0)
+        t('{raised} of {target}',
+            {'raised': fcfa(raised), 'target': fcfa(target)})
+      else if (raised > 0)
+        t('{raised} raised', {'raised': fcfa(raised)}),
+    ].join(' · '));
+    if (data['members_see_status'] == true) {
+      final joined = ((data['participants'] as List?) ?? const [])
+          .whereType<Map>()
+          .where((p) => p['invitation_state'] == 'ACCEPTED')
+          .toList();
+      lines.add('');
+      for (final p in joined.take(40)) {
+        final state = (p['position'] as Map?)?['state'];
+        final name = p['name'] ?? '';
+        lines.add(switch (state) {
+          'FULFILLED' || 'CONTRIBUTED' => '✅ $name',
+          'PARTIAL' => '🟡 $name (${t('part paid')})',
+          _ => '⏳ $name',
+        });
+      }
+      if (joined.length > 40) {
+        lines.add(t('+ {count} more', {'count': joined.length - 40}));
+      }
+    }
+  }
+  lines
+    ..add('')
+    ..add(t('Pay here: {link}', {'link': url}))
+    ..add('_${t('Sendoh · the list updates itself')}_');
+  return lines.join('\n');
+}
+
 /// The message an organizer sends when a new round opens, in their language.
 String newRoundMessage(Map data) {
   final expected = data['expected_amount'];

@@ -933,13 +933,13 @@ class _CollectionDetailState extends State<CollectionDetail> {
 
   /// The group lives on WhatsApp: one tap opens it with the link ready to send.
   Future<void> shareOnWhatsApp() async {
+    // Send where the group stands now, not when the screen opened.
+    try {
+      await refresh();
+    } catch (_) {}
+    if (!mounted) return;
     final url = data['share_url'] as String;
-    final each = data['expected_amount'] as num?;
-    final message = each == null
-        ? t('{name}: give what you can here {url}',
-            {'name': data['name'], 'url': url})
-        : t('{name}: your share is {amount}. Pay here {url}',
-            {'name': data['name'], 'amount': money(each.toInt()), 'url': url});
+    final message = groupMessage(data);
     final uri =
         Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
     try {
