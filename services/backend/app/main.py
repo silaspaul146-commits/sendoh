@@ -1,4 +1,4 @@
-import hashlib, os, uuid, time
+import hashlib, logging, os, traceback, uuid, time
 from fastapi import FastAPI, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -104,7 +104,22 @@ def create_app(database_url=None):
     @app.middleware('http')
     async def request_id(request: Request, call_next):
         request.state.request_id = str(uuid.uuid4())
-        response = await call_next(request)
+        started = time.monotonic()
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            # An unexpected failure: the person gets the usual error shape with an ID
+            # support can find in the logs. The log names the error's type and where
+            # it happened, never its message (database errors can quote phone numbers).
+            frame = traceback.extract_tb(exc.__traceback__)[-1] if exc.__traceback__ else None
+            where = f'{os.path.basename(frame.filename)}:{frame.lineno}' if frame else '?'
+            route = getattr(request.scope.get('route'), 'path', 'unmatched')
+            logging.getLogger('sendoh.api').error(
+                'UNHANDLED request_id=%s %s %s error=%s at=%s ms=%d', request.state.request_id,
+                request.method, route, type(exc).__name__, where, (time.monotonic() - started) * 1000)
+            return JSONResponse(status_code=500, headers={'X-Request-ID': request.state.request_id},
+                content={'error': {'code': 'SERVER_ERROR', 'request_id': request.state.request_id,
+                         'message': 'Something went wrong on our side. Please try again.'}})
         response.headers['X-Request-ID'] = request.state.request_id
         if request.method == 'POST' and response.status_code < 400:
             wake = getattr(app.state, 'push_wake', None)

@@ -32,6 +32,7 @@ const dayLabel = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('e
 const when = (ts: number) => new Date(ts * 1000).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 const KIND: Record<string, string> = {CONTRIBUTION: 'Contribution', PERSON_PAYMENT: 'Person payment', PAYOUT: 'Payout'};
 const ATTENTION: [string, string][] = [
+  ['contributions_flagged', 'Contributions that don’t match the provider'],
   ['pending_contributions', 'Contributions pending over an hour'],
   ['payouts_sending', 'Payouts sending over an hour'],
   ['payouts_in_review', 'Payouts in review'],

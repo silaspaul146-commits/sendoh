@@ -82,6 +82,22 @@ every 6 hours per problem. Tapping it opens `/admin`. The alert says only how
 many, never who or how much, and reads "cleared" once the problem is gone. No
 admin names set means no alerts.
 
+Alerts also fire at once for a contribution the provider's record disagrees
+with (a different amount, payer or network, a changed outcome, one provider
+transaction claimed twice) and for a contribution reversed after the round's
+money was sent. That last flag stays until a person deals with it and runs
+`python -m app.payments.review <payment id> "what was done"` in the Render
+Shell. It clears the flag only, never the payment or its history, and the
+audit log keeps the note.
+
+**Money history is append-only** in PostgreSQL: the audit log, every payment
+state change, the provider-reference claims and the webhooks received. The
+database refuses edits and deletes on them.
+
+**Unexpected errors** return the usual error shape with a `request_id`; the log
+line carries the same ID, the route, the error's type and where it happened,
+never its message.
+
 ## The app
 
 - **No screenshots or screen recording** on sign-in codes, Mobile Money numbers,

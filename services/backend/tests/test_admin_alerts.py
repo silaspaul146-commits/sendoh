@@ -68,3 +68,25 @@ def test_nothing_waiting_nothing_sent(client, monkeypatch):
     with client.app.state.sessions() as db:
         assert check(db) == 0
         assert alerts(db) == []
+
+
+def test_a_contribution_the_provider_disagrees_with_alerts_at_once(client, monkeypatch):
+    """Held for review (e.g. a different amount): money may have moved, so a person must look."""
+    from app.admin.dashboard import money_waiting
+    monkeypatch.setenv('SENDOH_ADMIN_USERNAMES', 'alice')
+    pid = stuck_contribution(client)
+    with client.app.state.sessions() as db:
+        p = db.get(ProviderPayment, pid)
+        p.created_at = int(time.time())  # not old: the flag alone is enough
+        p.review_reason = 'CONFLICTING_PROVIDER_OUTCOME'
+        db.commit()
+        assert money_waiting(db)['contributions_flagged'] == 1
+        assert check(db) == 1
+    inbox = client.get('/api/v1/me/notifications', headers=headers('alice')).json()
+    assert [i['title'] for i in inbox['items'] if i['kind'] == 'ADMIN_ALERT'] == [
+        'A contribution doesn’t match the provider’s record']
+    with client.app.state.sessions() as db:
+        # A passing reason (provider briefly unreachable) is not an alert.
+        db.get(ProviderPayment, pid).review_reason = 'PROVIDER_UNREACHABLE'
+        db.commit()
+        assert money_waiting(db)['contributions_flagged'] == 0
