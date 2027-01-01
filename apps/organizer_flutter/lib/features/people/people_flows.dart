@@ -518,7 +518,7 @@ class _PeopleFlowState extends State<PeopleFlow> {
                                 request
                                     ? t('Request amount')
                                     : t('Payment amount'),
-                                '${amount.text} FCFA'),
+                                fcfa(amount.text)),
                             if (note.text.trim().isNotEmpty)
                               detail(request ? t('Reason') : t('Note'),
                                   note.text.trim()),
